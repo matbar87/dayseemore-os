@@ -1,0 +1,12 @@
+// Bezpieczna aktualizacja firmware przez WWW (kompatybilna z /update ze stocku) + kopie zapasowe flash.
+#pragma once
+#include <ESP8266WebServer.h>
+
+namespace Ota {
+  // Rejestruje: GET/POST /update, GET /api/info, GET /backup/flash.bin, GET /backup/fs.bin
+  void setup(ESP8266WebServer& server);
+  void loop();  // restart po udanej aktualizacji
+  bool inProgress();
+  // Wolne miejsce na obraz w trybie OTA (bajty): stary i nowy firmware muszą się zmieścić razem w 1 MB.
+  uint32_t freeOtaSpace();
+}

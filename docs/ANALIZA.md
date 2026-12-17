@@ -1,0 +1,172 @@
+# Analiza: własny firmware dla GeekMagic SmallTV Ultra
+
+Analiza na podstawie oficjalnych obrazów firmware z repozytorium producenta
+[GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra) (wersje 9.0.24–9.0.50),
+kodu źródłowego Arduino ESP8266 core oraz konfiguracji urządzenia z bazy ESPHome.
+
+## 1. Wniosek w skrócie
+
+**Da się to zrobić, i to bez rozkręcania urządzenia.** Własny firmware można wgrać i podmieniać przez WiFi.
+Powrót do oryginału też odbywa się przez WiFi. Warunki:
+
+1. Budujemy na **tym samym rdzeniu** co producent (Arduino ESP8266 core 3.1.x) i z **tym samym układem flash**
+   (4 MB, „FS: 3 MB / OTA: ~512 KB”).
+2. Pilnujemy **budżetu rozmiaru**. Stary i nowy firmware muszą się zmieścić *jednocześnie* w 1 MB,
+   w obie strony (sekcja 5).
+3. Nasz firmware **zawsze** wystawia stronę `/update`: w normalnej pracy, w trybie punktu dostępowego
+   i w trybie ratunkowym.
+4. Nie ruszamy danych oryginału w LittleFS (zdjęcia, GIF-y, ustawienia, CSS/JS panelu).
+
+Szkielet takiego firmware jest w `firmware/geekmagic_custom/`. Kompiluje się (414 KB).
+Jego pierwsze 4 KB (bootloader) są bajt w bajt identyczne z oryginałem.
+**Nie był jeszcze uruchomiony na fizycznym urządzeniu** (sekcja 9).
+
+## 2. Sprzęt
+
+| Element | Wartość |
+|---|---|
+| SoC | ESP8266EX (moduł ESP-12F), 80 KB RAM na dane |
+| Flash | 4 MB, tryb DIO, 40 MHz (z nagłówka obrazu) |
+| Ekran | ST7789V 240×240, SPI sprzętowe, **bez linii CS**, SPI mode 3, inwersja kolorów, BGR |
+| SPI | CLK = GPIO14, MOSI = GPIO13, DC = GPIO0, RST = GPIO2 |
+| Podświetlenie | GPIO5, PWM, aktywne stanem **niskim** |
+| Przyciski / dotyk | brak |
+| USB | tylko zasilanie (brak konwertera USB-UART) |
+
+Źródło pinów: konfiguracja „geekmagic-ultra” w [esphome-devices](https://github.com/esphome/esphome-devices).
+Uwaga: DC na GPIO0 oznacza, że ekran współdzieli pin z wyborem trybu bootowania.
+Do flashowania przez UART trzeba zewrzeć GPIO0 z GND przy włączaniu.
+
+## 3. Co jest w oryginalnym firmware
+
+Ustalone z analizy binarek (nagłówki, stringi, stałe w kodzie):
+
+* **Arduino ESP8266 core 3.1.x.** Segment bootloadera `eboot` jest identyczny z wydaniami 3.1.0–3.1.2,
+  a różni się od 3.0.x i 2.7.x. SDK: NONOS 2.2.2-dev(38a443e).
+* **Układ flash `eagle.flash.4m3m.ld`.** W kodzie obok siebie leżą stałe `_FS_end = 0x405FA000`
+  i `_FS_start = 0x40300000`. Tak samo we wszystkich wersjach 9.0.24–9.0.50.
+* **System plików LittleFS.** Leżą w nim m.in. `/wifi.json` (`{"a":"SSID","p":"hasło"}`),
+  `/brt.json`, `/city.json`, `/key.json`, `/album.json`, `/theme_list.json`, `/image/*`, `/gif/*`
+  oraz zasoby panelu WWW (`css/style.css`, `js/settings.js`, `js/jquery.min.js` …).
+* **Panel WWW.** 4 strony HTML (czas, pogoda, zdjęcia, ustawienia) są **wkompilowane w binarkę** (gzip).
+  Pozostałe zasoby są w LittleFS. API ma postać `GET /set?klucz=wartość` oraz `/*.json` (odczyt).
+* **Aktualizacja.** Standardowy `ESP8266HTTPUpdateServer` pod `/update`:
+  * **bez hasła** („Unauthenticated Update”), tak jak cały panel,
+  * przyjmuje `.bin` **oraz `.bin.gz`**,
+  * **nie sprawdza modelu urządzenia** (stąd ostrzeżenia producenta „sprawdź model”).
+    Komunikat „Firmware ONLY supports ESP8266!!!” pochodzi z SDK, nie z walidacji,
+  * formularz „Update FileSystem” jest zakomentowany w HTML. Sam handler biblioteki najpewniej nadal go
+    obsługuje (pole `filesystem`), czego nie zweryfikowano.
+* Po starcie bez WiFi oryginał wystawia przez minutę AP „GIFTV”.
+
+## 4. Mapa pamięci flash (4 MB)
+
+```
+0x000000 ┌──────────────────────────────┐
+         │ eboot (bootloader, 4 KB)     │  ← nadpisywany przy KAŻDEJ aktualizacji (jest częścią obrazu)
+0x001000 │ aplikacja (bieżący firmware) │
+         │ ...wolne...                  │  ← tu Updater zapisuje nowy obraz (na końcu obszaru)
+0x100000 ├──────────────────────────────┤  FS_start
+         │ LittleFS (~2,98 MB)          │  dane oryginału + nasz katalog /custom
+0x3FA000 ├──────────────────────────────┤  FS_end
+         │ EEPROM (4 KB)                │
+0x3FB000 │ kalibracja RF / param. SDK   │  ← m.in. zapamiętane WiFi (SDK)
+0x400000 └──────────────────────────────┘
+```
+
+### Jak działa OTA na ESP8266 (i dlaczego jest bezpieczne)
+
+1. Nowy obraz jest zapisywany **do wolnego miejsca za bieżącym firmware**. Działający program nie jest
+   ruszany. Przerwanie przesyłania (zanik WiFi, zamknięta karta) niczego nie psuje.
+2. Dopiero gdy cały plik dotrze i przejdzie weryfikację, `Update.end()` zapisuje w pamięci RTC
+   polecenie dla bootloadera.
+3. Po restarcie `eboot` kopiuje (i ewentualnie rozpakowuje gzip) obraz na adres 0x0.
+   **To jedyne kilka sekund, w których zanik zasilania może uszkodzić urządzenie.**
+   Wtedy potrzebny jest UART (sekcja 8).
+
+ESP8266 nie ma partycji A/B ani automatycznego wycofania aktualizacji. Jeśli nowy obraz w ogóle się nie
+uruchamia, przez WiFi nic się już nie zrobi. Dlatego walidujemy obraz **przed** wgraniem.
+
+## 5. Budżet rozmiaru (najważniejsze ograniczenie)
+
+Updater wymaga, aby `rozmiar_bieżącego (zaokr. do 4 KB) + rozmiar_nowego ≤ 1 MB`.
+Strona `/update` oryginału odejmuje dodatkowo 4 KB.
+
+| Wielkość | Bajty |
+|---|---|
+| Obszar na firmware (`FS_start`) | 1 048 576 |
+| Oryginał 9.0.50 (`.bin`) | 505 200 |
+| Oryginał 9.0.50 po `gzip -9` | 363 845 |
+| **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
+| Nasz firmware (szkielet) | 414 688 (`.gz`: 294 286) |
+| Wolne na OTA, gdy działa nasz firmware | 630 784 → oryginał wraca nawet jako surowy `.bin` |
+| **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** (oryginał jako `.gz`) | ≈ 679 936 |
+
+Wnioski:
+* Wgranie naszego obrazu z oryginału wymaga, by plik `.bin` lub `.bin.gz` miał ≤ 524 KB.
+  Skompresowany obraz może więc rozpakować się nawet do ~660 KB.
+* Firmware większy niż ~664 KB byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
+  Strona `/update` naszego firmware i `tools/check_image.py` **blokują** takie obrazy.
+* Zostaje ~250 KB zapasu na rozwój. Przy ESP8266 to dużo, bo większym ograniczeniem będzie RAM (~80 KB).
+
+## 6. Ryzyka i zabezpieczenia
+
+| Scenariusz | Skutek bez zabezpieczeń | Zabezpieczenie w projekcie |
+|---|---|---|
+| Wgranie obrazu dla ESP32, bez bootloadera eboot, śmieci | urządzenie nie startuje → UART | Walidacja nagłówka w przeglądarce **i** na urządzeniu (magic 0xE9, rozmiar flash ≤ 4 MB, pierwszy segment = eboot @0x4010F000). Obrazy `.gz` są rozpakowywane w przeglądarce i sprawdzane tak samo. |
+| Obraz za duży na powrót do oryginału | brak powrotu przez WiFi | Blokada „droga w jedną stronę” (strona `/update`, `check_image.py`) |
+| Obraz za duży na OTA | błąd „Not enough space” | Strona sama kompresuje obraz gzipem w przeglądarce. Sprawdzono, że gzip z Chromium rozpakowuje się kodem `uzlib` z bootloadera do identycznego obrazu. |
+| Przerwany/niepełny upload | (w stocku `end(true)` może przyjąć krótszy plik) | Przeglądarka podaje `?size=`, urządzenie wymaga dokładnie tylu bajtów. Opcjonalnie `?md5=`. |
+| Nowy firmware nie łączy się z WiFi | brak dostępu | Po 25 s otwiera AP `GeekMagic-Setup` (captive portal, http://192.168.4.1) z `/update`. WiFi bierze z własnej konfiguracji, z zapisu SDK albo z `/wifi.json` oryginału (tylko odczyt). |
+| Błąd w kodzie aplikacji → pętla restartów | brak dostępu | **Tryb ratunkowy**: po 3 restartach z wyjątkiem/watchdogiem albo po 4 szybkich włączeniach zasilania startuje tylko WiFi, AP i `/update` (bez ekranu i aplikacji). |
+| Awaria przed `SafeBoot::begin()` (bardzo wczesna) | → UART | Minimalny kod przed tym punktem. Testy na urządzeniu z podpiętym UART-em przed udostępnieniem wersji. |
+| Zanik zasilania podczas kopiowania przez eboot | → UART | Nie da się wyeliminować na ESP8266. Okno trwa kilka sekund. |
+| Uszkodzenie/sformatowanie LittleFS | oryginał traci CSS/JS panelu, zdjęcia, ustawienia | LittleFS montowany **bez autoformatowania**. Zapis tylko do `/custom/`. Kopie zapasowe `/backup/fs.bin` i `/backup/flash.bin` (pełne 4 MB). |
+| Inny układ flash niż w oryginale | oryginał nie znalazłby swojego FS | Ten sam `eagle.flash.4m3m.ld`. `/api/info` pokazuje `layout_ok`. |
+| Ktoś w sieci wgrywa dowolny firmware | (tak samo w oryginale) | Opcjonalne hasło panelu (HTTP Basic, użytkownik `admin`). Otwarty AP jest wyłączany, gdy działa połączenie z siecią. |
+
+## 7. Powrót do oryginalnego firmware
+
+1. Pobierz paczkę z [GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra)
+   (np. `Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip`) i wypakuj `FW-Smalltv-Ultra-V9.0.50.bin`.
+   Opcjonalnie sprawdź plik: `python3 tools/check_image.py FW-Smalltv-Ultra-V9.0.50.bin --current-size 414688`
+   (skrypt przyjmuje też bezpośrednio `.zip`).
+2. Otwórz `http://<IP urządzenia>/update` (albo `http://192.168.4.1/update` w trybie AP),
+   wybierz plik i kliknij „Sprawdź i wgraj”. Strona rozpozna „Oryginalny firmware GeekMagic SmallTV-Ultra-V9.0.50”.
+3. Po restarcie oryginał startuje z dotychczasowymi ustawieniami, bo jego pliki w LittleFS nie były ruszane.
+
+## 8. Ostatnia deska ratunku: UART
+
+Gdy urządzenie w ogóle nie startuje (np. zanik prądu w trakcie kopiowania):
+1. Rozkręć obudowę (2 śruby od spodu). Podłącz konwerter USB-UART 3,3 V do TX, RX, GND i 3V3
+   (punkty lutownicze opisane na zdjęciu w bazie ESPHome).
+2. Zewrzyj GPIO0 z GND i włącz zasilanie.
+3. Wgraj kopię: `esptool --chip esp8266 write_flash 0x0 geekmagic-flash-4MB.bin`
+   (zrzut z `/backup/flash.bin`) albo sam oryginał: `esptool write_flash 0x0 FW-Smalltv-Ultra-V9.0.50.bin`.
+
+**Zalecenie:** zaraz po pierwszym uruchomieniu własnego firmware pobierz `/backup/flash.bin`
+i `/backup/fs.bin` i zachowaj je.
+
+## 9. Stan prac i co trzeba sprawdzić na urządzeniu
+
+Gotowe i sprawdzone w tym środowisku:
+* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43): 414 688 B, RAM statyczny 34,6 KB z 80 KB,
+* bootloader i nagłówek identyczne z oryginałem; budżet OTA w obie strony z zapasem,
+* logika strony `/update` w Chromium na atrapie urządzenia: przepuszcza oryginał (rozpoznany jako
+  „SmallTV-Ultra-V9.0.50”) i nasz `.gz`; blokuje obraz „w jedną stronę”, obraz bez eboot i śmieci;
+  automatycznie kompresuje za duży obraz,
+* gzip z przeglądarki i `gzip -9` rozpakowują się kodem `uzlib` bootloadera bajt w bajt.
+
+Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruchomieniu z podpiętym UART-em:
+* kolory i orientacja ekranu (`TFT_RGB_ORDER`, `TFT_INVERSION_ON`, `setRotation`). W razie problemu
+  wystarczy poprawić flagi w `build.sh`,
+* polaryzacja podświetlenia,
+* faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),
+* stabilność przy WiFi + serwerze WWW + ekranie (RAM).
+
+## 10. Kierunki rozwoju
+
+Na szkielecie można budować własne „ekrany”: zegar, pogoda (np. open-meteo bez klucza API), wyświetlanie
+zdjęć/GIF-ów z istniejącego albumu w LittleFS, liczniki, powiadomienia, MQTT/Home Assistant,
+REST API do wysyłania tekstu/obrazów. Ograniczeniem jest RAM (~40 KB wolnej sterty w trakcie pracy).
+Pełny bufor ramki 240×240×16 bit (115 KB) się nie zmieści, dlatego rysujemy bezpośrednio albo małymi sprite'ami.
