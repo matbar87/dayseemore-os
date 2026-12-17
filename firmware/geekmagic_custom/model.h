@@ -51,6 +51,7 @@ struct ScreenState {
   const char* ip = "";
   const char* apSsid = nullptr;      // != nullptr: brak WiFi, działa punkt dostępowy
   bool showIp = false;               // ta faza naprzemiennego wyświetlania: IP zamiast daty
+  bool showUv = false;               // ta faza: indeks UV zamiast jakości powietrza (gdy są oba)
   const char* city = "";
   bool locationSet = false;
   const WeatherData* wx = nullptr;

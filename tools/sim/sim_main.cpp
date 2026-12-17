@@ -54,6 +54,10 @@ int main(int argc, char** argv) {
   ScreenState s2 = s; s2.wx = &sunny; s2.hour = 12; s2.minute = 5; s2.wday = 3; s2.mday = 1; s2.mon = 6;
   s2.city = "Gdańsk";
   render(path("03_las_slonecznie").c_str(), s2, preset("Las"));
+  sunny.uvMax = 7.4f;
+  s2.showUv = true;
+  render(path("03b_las_uv").c_str(), s2, preset("Las"));
+  s2.showUv = false;
 
   WeatherData rain = w;
   rain.temp = 9.8f; rain.feels = 6.1f; rain.tmin = 7.0f; rain.tmax = 11.4f; rain.code = 63; rain.humidity = 96;
@@ -86,37 +90,37 @@ int main(int argc, char** argv) {
   // Minutnik ręczny w trakcie, do terminu (cyklicznie), stoper, oczekiwanie na start, alarm
   {
     TimerView tv; tv.active = true; tv.remaining = 4 * 60 + 59; tv.total = 10 * 60;
-    snprintf(tv.status, sizeof tv.status, "Odliczanie");
-    snprintf(tv.info, sizeof tv.info, "ustawiono 00:10:00");
+    snprintf(tv.status, sizeof tv.status, Lang::pl ? "Odliczanie" : "Counting down");
+    snprintf(tv.info, sizeof tv.info, Lang::pl ? "ustawiono 00:10:00" : "set to 00:10:00");
     HostCanvas c(240, 240); Screen::drawTimer(c, s, tv, preset("Granat"), true);
     c.writePpm(path("11_minutnik").c_str());
 
-    TimerView td; td.name = "Koniec pracy"; td.active = true; td.remaining = 2 * 3600 + 23 * 60 + 5;
-    snprintf(td.status, sizeof td.status, "Do terminu: dziś 17:00");
+    TimerView td; td.name = Lang::pl ? "Koniec pracy" : "End of work"; td.active = true; td.remaining = 2 * 3600 + 23 * 60 + 5;
+    snprintf(td.status, sizeof td.status, Lang::pl ? "Do terminu: dziś 17:00" : "Until today 17:00");
     Schedule sc; sc.repeat = R_WORKDAYS; sc.hour = 17; sc.minute = 0; sc.describe(td.info, sizeof td.info);
     HostCanvas c2(240, 240); Screen::drawTimer(c2, s, td, preset("Las"), true);
     c2.writePpm(path("12_minutnik_do_terminu").c_str());
 
-    TimerView tp; tp.name = "Pranie"; tp.remaining = 45 * 60; tp.total = 45 * 60;  // planowany start, czeka
-    snprintf(tp.status, sizeof tp.status, "Start: jutro 07:00");
+    TimerView tp; tp.name = Lang::pl ? "Pranie" : "Laundry"; tp.remaining = 45 * 60; tp.total = 45 * 60;  // planowany start, czeka
+    snprintf(tp.status, sizeof tp.status, Lang::pl ? "Start: jutro 07:00" : "Starts tomorrow 07:00");
     Schedule sp; sp.repeat = R_DAILY; sp.hour = 7; sp.minute = 0;
     sp.describe(tp.info, sizeof tp.info);
     HostCanvas c7(240, 240); Screen::drawTimer(c7, s, tp, preset("Grafit"), true);
     c7.writePpm(path("12b_minutnik_planowany_start").c_str());
 
-    StopwatchView sv; sv.running = true; sv.elapsed = 3 * 86400 + 5 * 3600 + 7 * 60 + 42; sv.name = "Bez papierosa";
-    snprintf(sv.status, sizeof sv.status, "Liczy od 14.12 08:00");
-    snprintf(sv.info, sizeof sv.info, "jednorazowo");
+    StopwatchView sv; sv.running = true; sv.elapsed = 3 * 86400 + 5 * 3600 + 7 * 60 + 42; sv.name = Lang::pl ? "Bez papierosa" : "Smoke-free";
+    snprintf(sv.status, sizeof sv.status, Lang::pl ? "Liczy od 14.12 08:00" : "Counting since 12/14 08:00");
+    snprintf(sv.info, sizeof sv.info, Lang::pl ? "jednorazowo" : "once");
     HostCanvas c3(240, 240); Screen::drawStopwatch(c3, s, sv, preset("Zmierzch"), true);
     c3.writePpm(path("13_stoper_od_terminu").c_str());
 
-    StopwatchView sw; sw.waiting = true; sw.untilStart = 41 * 60 + 9; sw.name = "Trening";
-    snprintf(sw.status, sizeof sw.status, "Start za");
+    StopwatchView sw; sw.waiting = true; sw.untilStart = 41 * 60 + 9; sw.name = Lang::pl ? "Trening" : "Workout";
+    snprintf(sw.status, sizeof sw.status, Lang::pl ? "Start za" : "Starts in");
     Schedule s2c; s2c.repeat = R_DAILY; s2c.hour = 15; s2c.minute = 18; s2c.describe(sw.info, sizeof sw.info);
     HostCanvas c4(240, 240); Screen::drawStopwatch(c4, s, sw, preset("Grafit"), true);
     c4.writePpm(path("14_stoper_oczekuje").c_str());
 
-    TimerView ta; ta.alarm = true; ta.name = "Herbata";
+    TimerView ta; ta.alarm = true; ta.name = Lang::pl ? "Herbata" : "Tea";
     HostCanvas c5(240, 240); Screen::drawAlarm(c5, ta, preset("Granat"), true);
     c5.writePpm(path("15_alarm_a").c_str());
     HostCanvas c6(240, 240); Screen::drawAlarm(c6, ta, preset("Granat"), false);

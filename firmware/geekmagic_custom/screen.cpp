@@ -495,7 +495,7 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
     c.text(dir, lx + 14, T1_Y + 34, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
     snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w->pressure));
-    valueTile(c, 162 + tw / 2, T1_Y, buf, nullptr, TR("ciśn. hPa", "pressure hPa"), k.text, k);
+    valueTile(c, 162 + tw / 2, T1_Y, buf, RS("hPa"), TR("ciśnienie", "pressure"), k.text, k);
   } else {
     valueTile(c, 6 + tw / 2, T1_Y, RS("--"), nullptr, TR("wilgotność", "humidity"), k.muted, k);
     valueTile(c, 84 + tw / 2, T1_Y, RS("--"), nullptr, TR("wiatr", "wind"), k.muted, k);
@@ -503,16 +503,27 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   }
 
   // Rząd 2: wschód + zachód słońca | jakość powietrza
-  const int sw = 124, aw = 228 - sw - 6;
+  const int sw = 124;
   tile(c, 6, T2_Y, sw, k);
-  tile(c, 6 + sw + 6, T2_Y, aw, k);
   fmtTime(buf, sizeof buf, w ? w->sunrise : -1);
   fmtTime(buf2, sizeof buf2, w ? w->sunset : -1);
   valueTile(c, 6 + sw / 4 + 1, T2_Y, buf, nullptr, TR("wschód", "sunrise"), w ? k.warm : k.muted, k);
   valueTile(c, 6 + sw * 3 / 4 - 1, T2_Y, buf2, nullptr, TR("zachód", "sunset"), w ? k.text : k.muted, k);
 
+  drawAirTile(c, s, t);
+}
+
+// Kafelek jakości powietrza / indeksu UV. Gdy są oba, ScreenState::showUv wybiera, który
+// pokazać (zmiana co kilka sekund, przerysowywany tylko ten kafelek).
+void Screen::drawAirTile(Canvas& c, const ScreenState& s, const Theme& t) {
+  const Colors k(t);
+  const WeatherData* w = (s.wx && s.wx->valid) ? s.wx : nullptr;
+  char buf[48];
+  const int sw = 124, aw = 228 - sw - 6;
   const int ax = 6 + sw + 6, acx = ax + aw / 2;
-  if (w && w->aqi >= 0) {
+  tile(c, ax, T2_Y, aw, k);
+  const bool uv = w && w->uvMax >= 0 && (w->aqi < 0 || s.showUv);
+  if (w && w->aqi >= 0 && !uv) {
     const uint16_t col = rgb565(aqiColor(w->aqi));
     snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
     if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] = buf[0] - 'a' + 'A';  // wielka litera
@@ -523,7 +534,7 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
     c.text(buf, x0 + 11, T2_Y + 21, f, col, k.card, L_BASE, 0, false);
     snprintf_P(buf, sizeof buf, TRP("powietrze %d", "air quality %d"), w->aqi);
     c.text(buf, acx, T2_Y + 34, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
-  } else if (w && w->uvMax >= 0) {
+  } else if (uv) {
     snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w->uvMax));
     valueTile(c, acx, T2_Y, buf, nullptr, TR("indeks UV", "UV index"), k.text, k);
   } else {

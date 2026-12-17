@@ -5,8 +5,7 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALIZA.md](docs/ANALIZA.md)**.
 
-> Status: wersja 0.2.0. Kompiluje się, układ ekranów sprawdzony w symulatorze, panel w przeglądarce na atrapie API.
-> **Nie był jeszcze uruchomiony na fizycznym SmallTV Ultra.**
+> Status: wersja 0.4.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -14,21 +13,25 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 
 * **ekran pogody** (wszystko na jednym widoku): zegar, data na zmianę z adresem panelu, temperatura teraz
   i odczuwalna, min/max dziś, ikona, wilgotność, wiatr z kierunkiem, ciśnienie, wschód i zachód słońca,
-  jakość powietrza (European AQI, gdy dostępna; inaczej indeks UV). Dane: Open-Meteo, bez klucza API,
+  szansa opadów dziś (parasol + %), jakość powietrza (European AQI) na zmianę z indeksem UV (co 6 s, gdy są oba).
+  Dane: Open-Meteo, bez klucza API,
 * **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
   dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
 * **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
 * **kalendarz Google**: bieżące / najbliższe dzisiejsze wydarzenie i kolejne, z wybranych kalendarzy,
-  przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md),
+  przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md);
+  wydarzenia na ekranie zmieniają się co ustawioną liczbę sekund, odświeżanie co 5 min … raz na dobę,
+  po awarii pobierania automatyczne ponowienie (10/20 min), po 3 awariach z rzędu pauza do odświeżenia w panelu,
 * **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
   prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność),
 * przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
   (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
-* **panel WWW po polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
+* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
-  hasło panelu, restart, reset ustawień, aktualizacja firmware,
+  hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
+  test kolorów z opcją zamiany kanałów czerwony/niebieski (gdy kolory na ekranie nie zgadzają się z podglądem),
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
@@ -52,9 +55,9 @@ a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 
 ### Gotowy plik z GitHuba
 
-Workflow `.github/workflows/firmware.yml` przy każdym pushu uruchamia testy i build. Na gałęzi `main`
-publikuje wydanie **Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), sumami SHA-256
-i wynikiem `check_image.py`. Dla innych gałęzi pliki są w zakładce Actions (artefakt `firmware`).
+Workflow `.github/workflows/firmware.yml` uruchamia testy i build **tylko** po pushu na `main`, tagu `v*`
+albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` publikuje wydanie
+**Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), sumami SHA-256 i wynikiem `check_image.py`.
 
 ## Pierwsze wgranie (z oryginalnego firmware)
 
@@ -106,8 +109,9 @@ firmware/geekmagic_custom/   kod firmware:
   timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
   settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
   ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
-web/panel.html               panel WWW (pakowany gzipem do web_panel.h przez tools/make_web.py)
-fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> czcionki wygładzane z polskimi znakami (fonts.cpp)
+web/panel.html, update.html  panel WWW i strona /update (pakowane gzipem do web_panel.h / web_update.h przez tools/make_web.py)
+fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
+                             rysowany przez font_render.cpp (wspólny z symulatorem)
 tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania

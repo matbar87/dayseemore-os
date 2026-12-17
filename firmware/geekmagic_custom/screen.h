@@ -10,6 +10,7 @@ namespace Screen {
   void drawClock(Canvas& c, const ScreenState& s, const Theme& t);     // co minutę
   void drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t);  // data <-> IP
   void drawWeather(Canvas& c, const ScreenState& s, const Theme& t);   // po aktualizacji pogody
+  void drawAirTile(Canvas& c, const ScreenState& s, const Theme& t);   // powietrze <-> UV
 
   // Minutnik / stoper: full=true rysuje cały ekran, false tylko zmieniające się pola (co sekundę).
   void drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full);

@@ -21,6 +21,7 @@ uint32_t shownSinceMs = 0;
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
 int lastMinute = -1;
 bool lastIpPhase = false;
+bool lastUvPhase = false;
 int lastNet = -1;
 uint32_t lastSecond = UINT32_MAX;
 
@@ -59,6 +60,8 @@ void buildState(ScreenState& s) {
   s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;
   // IP przez 4 s co 12 s (w trybie AP zawsze - inaczej nie da się trafić do panelu)
   s.showIp = ipBuf[0] && (settings.showIp || net == 2) && (millis() / 1000) % 12 >= 8;
+  // Jakość powietrza 6 s, indeks UV 6 s (jeśli są oba).
+  s.showUv = (millis() / 1000) % 12 >= 6;
   s.city = settings.city.c_str();
   s.locationSet = settings.locationSet();
   s.wx = &Weather::data();
@@ -251,6 +254,7 @@ void Ui::loop() {
       Screen::drawAll(c, s, th);
       lastMinute = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
       lastIpPhase = s.showIp;
+      lastUvPhase = s.showUv;
     } else {
       const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
       if (minuteKey != lastMinute) {
@@ -262,7 +266,14 @@ void Ui::loop() {
         lastIpPhase = s.showIp;
         Screen::drawInfoLine(c, s, th);
       }
-      if (Weather::consumeChanged()) Screen::drawWeather(c, s, th);
+      if (Weather::consumeChanged()) {
+        Screen::drawWeather(c, s, th);
+        lastUvPhase = s.showUv;
+      } else if (s.showUv != lastUvPhase) {
+        lastUvPhase = s.showUv;
+        const WeatherData& w = Weather::data();
+        if (w.valid && w.aqi >= 0 && w.uvMax >= 0) Screen::drawAirTile(c, s, th);
+      }
     }
     needFull = false;
     return;
