@@ -47,6 +47,12 @@ Przy pierwszym uruchomieniu `tools/setup_toolchain.sh` pobierze do `.sdk/` z Git
 (np. `apt install universal-ctags`). Wynik trafia do `build/geekmagic_custom.bin` i `.bin.gz`,
 a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 
+### Gotowy plik z GitHuba
+
+Workflow `.github/workflows/firmware.yml` przy każdym pushu uruchamia testy i build. Na gałęzi `main`
+publikuje wydanie **Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), sumami SHA-256
+i wynikiem `check_image.py`. Dla innych gałęzi pliki są w zakładce Actions (artefakt `firmware`).
+
 ## Pierwsze wgranie (z oryginalnego firmware)
 
 1. Sprawdź obraz:
