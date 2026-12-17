@@ -15,6 +15,7 @@
 #include "screen.h"
 #include "screen_common.h"
 #include "schedule.h"
+#include "pstr.h"
 
 namespace {
 
@@ -24,20 +25,20 @@ const int BIG_BASE = 138, BAR_Y = 151, BAR_X = 26, BAR_W = 188, BAR_H = 6;
 void hms(char* buf, size_t n, long sec) {
   if (sec < 0) sec = 0;
   sec %= 86400;
-  snprintf(buf, n, "%02ld:%02ld:%02ld", sec / 3600, (sec / 60) % 60, sec % 60);
+  snprintf_P(buf, n, PSTR("%02ld:%02ld:%02ld"), sec / 3600, (sec / 60) % 60, sec % 60);
 }
 
 void header(Canvas& c, const ScreenState& s, const char* name, const Colors& k) {
   char buf[8];
   c.text(name, 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
-  if (s.timeValid) snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
-  else snprintf(buf, sizeof buf, "--:--");
+  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
+  else snprintf_P(buf, sizeof buf, PSTR("--:--"));
   c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
 }
 
 void daysLine(Canvas& c, long sec, const Colors& k) {
   char buf[24] = "";
-  if (sec >= 86400) snprintf(buf, sizeof buf, "+ %ld %s", sec / 86400, daysWord(sec / 86400));
+  if (sec >= 86400) snprintf_P(buf, sizeof buf, PSTR("+ %ld %s"), sec / 86400, daysWord(sec / 86400));
   c.text(buf, 120, 70, FONT_TEXT, k.muted, k.bg, C_BASE, 200);
 }
 
@@ -99,7 +100,7 @@ void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase
   const uint16_t fg = phase ? k.bg : k.warm;
   c.fillRect(0, 0, 240, 240, bg);
   c.text(v.name, 120, 70, FONT_TEXT, fg, bg, C_BASE);
-  c.text("00:00:00", 120, 136, FONT_TEMP, fg, bg, C_BASE);
-  c.text("Czas minął!", 120, 180, FONT_TEXT, fg, bg, C_BASE);
-  c.text("wycisz w panelu", 120, 206, FONT_SMALL, fg, bg, C_BASE);
+  c.text(RS("00:00:00"), 120, 136, FONT_TEMP, fg, bg, C_BASE);
+  c.text(RS("Czas minął!"), 120, 180, FONT_TEXT, fg, bg, C_BASE);
+  c.text(RS("wycisz w panelu"), 120, 206, FONT_SMALL, fg, bg, C_BASE);
 }

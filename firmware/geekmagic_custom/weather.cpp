@@ -4,6 +4,7 @@
 #include <ESP8266WiFi.h>
 #include "screen.h"
 #include "settings.h"
+#include "pstr.h"
 
 namespace {
 
@@ -43,7 +44,7 @@ String fetch(const String& url, JsonDocument& doc, const JsonDocument& filter) {
 
 void update() {
   char ll[48];
-  snprintf(ll, sizeof ll, "latitude=%.4f&longitude=%.4f", settings.lat, settings.lon);
+  snprintf_P(ll, sizeof ll, PSTR("latitude=%.4f&longitude=%.4f"), settings.lat, settings.lon);
 
   String url = F("http://api.open-meteo.com/v1/forecast?");
   url += ll;
@@ -164,11 +165,10 @@ bool Weather::consumeChanged() {
 void Weather::toJson(String& out) {
   char b[480];
   const WeatherData& w = wx;
-  snprintf(b, sizeof b,
-           "{\"valid\":%s,\"temp\":%.1f,\"feels\":%.1f,\"tmin\":%.1f,\"tmax\":%.1f,\"humidity\":%d,"
+  snprintf_P(b, sizeof b, PSTR("{\"valid\":%s,\"temp\":%.1f,\"feels\":%.1f,\"tmin\":%.1f,\"tmax\":%.1f,\"humidity\":%d,"
            "\"wind\":%.1f,\"wind_dir\":%d,\"wind_dir_txt\":\"%s\",\"pressure\":%.0f,\"code\":%d,\"desc\":\"%s\","
            "\"is_day\":%s,\"sunrise\":%d,\"sunset\":%d,\"aqi\":%d,\"aqi_txt\":\"%s\",\"pm25\":%.1f,\"pm10\":%.1f,"
-           "\"uv\":%.1f,\"ago\":%ld,",
+           "\"uv\":%.1f,\"ago\":%ld,"),
            w.valid ? "true" : "false", w.temp, w.feels, w.tmin, w.tmax, w.humidity, w.wind, w.windDir,
            Screen::windDirection(w.windDir), w.pressure, w.code, Screen::weatherDescription(w.code),
            w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), w.pm25, w.pm10,
@@ -177,9 +177,8 @@ void Weather::toJson(String& out) {
   out += F("\"days\":[");
   for (int d = 0; d < 2; d++) {
     const DayForecast& f = w.days[d];
-    snprintf(b, sizeof b,
-             "%s{\"valid\":%s,\"code\":%d,\"desc\":\"%s\",\"tmin\":%.1f,\"tmax\":%.1f,\"tday\":%s,\"pop\":%d,"
-             "\"precip\":%.1f,\"wind\":%.0f}",
+    snprintf_P(b, sizeof b, PSTR("%s{\"valid\":%s,\"code\":%d,\"desc\":\"%s\",\"tmin\":%.1f,\"tmax\":%.1f,\"tday\":%s,\"pop\":%d,"
+             "\"precip\":%.1f,\"wind\":%.0f}"),
              d ? "," : "", f.valid ? "true" : "false", f.code, Screen::weatherDescription(f.code), f.tmin, f.tmax,
              f.hasDay ? String(f.tday, 1).c_str() : "null", f.pop, f.precip, f.windMax);
     out += b;

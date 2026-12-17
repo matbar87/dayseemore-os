@@ -7,6 +7,7 @@
 #include "screen.h"
 #include "timers.h"
 #include "weather.h"
+#include "pstr.h"
 
 namespace {
 
@@ -48,8 +49,8 @@ void buildState(ScreenState& s) {
     s.mon = t.tm_mon;
   }
   const int net = netState();
-  if (net == 1) snprintf(ipBuf, sizeof ipBuf, "%s", WiFi.localIP().toString().c_str());
-  else if (net == 2) snprintf(ipBuf, sizeof ipBuf, "%s", WiFi.softAPIP().toString().c_str());
+  if (net == 1) snprintf_P(ipBuf, sizeof ipBuf, PSTR("%s"), WiFi.localIP().toString().c_str());
+  else if (net == 2) snprintf_P(ipBuf, sizeof ipBuf, PSTR("%s"), WiFi.softAPIP().toString().c_str());
   else ipBuf[0] = 0;
   s.ip = ipBuf;
   s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;

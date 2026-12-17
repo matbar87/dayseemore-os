@@ -4,9 +4,11 @@
 #include <ESP8266WiFi.h>
 #include <WiFiClientSecureBearSSL.h>
 #include <time.h>
+#include "display.h"
 #include "google_roots.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "pstr.h"
 
 namespace {
 
@@ -46,7 +48,7 @@ String urlEncode(const String& s) {
 }
 
 void setError(const String& e) {
-  snprintf(cal.error, sizeof cal.error, "%s", e.c_str());
+  snprintf_P(cal.error, sizeof cal.error, PSTR("%s"), e.c_str());
   changed = true;
 }
 
@@ -73,6 +75,7 @@ bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
   // TLS potrzebuje ok. 33 KB: stos BearSSL (5,7 KB), bufor odbioru 16,7 KB w jednym kawałku,
   // konteksty SSL/X.509 (~7 KB), certyfikaty główne i bufory HTTP. Brak pamięci w trakcie
   // połączenia kończy się restartem, więc sprawdzamy z zapasem i wolimy zgłosić błąd.
+  Display::canvas().releaseFont();  // tablice czcionki wrócą przy następnym rysowaniu
   const uint32_t heap = ESP.getFreeHeap(), block = ESP.getMaxFreeBlockSize();
   if (heap < 36000 || block < 20000) {
     err = String(F("za mało pamięci na HTTPS (wolne ")) + heap + F(" B, blok ") + block + F(" B)");
@@ -164,7 +167,7 @@ void update() {
   for (JsonObject e : doc["events"].as<JsonArray>()) {
     if (n.count >= CalendarData::MAX) break;
     CalEvent& x = n.ev[n.count++];
-    snprintf(x.title, sizeof x.title, "%s", e["t"] | "");
+    snprintf_P(x.title, sizeof x.title, PSTR("%s"), e["t"] | "");
     x.start = e["s"] | 0LL;
     x.end = e["e"] | 0LL;
     x.allDay = (e["a"] | 0) != 0;
@@ -183,7 +186,11 @@ bool Calendar::configured() { return settings.calUrl.length() > 0 && settings.ca
 void Calendar::loop() {
   if (!configured()) {
     if (cal.configured || cal.valid) {
-      cal = CalendarData();
+      // Bez "cal = CalendarData()": tymczasowy obiekt kopiowałby 0,8 KB wzorca trzymanego w RAM.
+      cal.configured = false;
+      cal.valid = false;
+      cal.error[0] = 0;
+      cal.count = 0;
       changed = true;
     }
     return;
@@ -260,7 +267,7 @@ void Calendar::toJson(String& out) {
       if (*p == '"' || *p == '\\') out += '\\';
       if ((uint8_t)*p >= 0x20) out += *p;
     }
-    snprintf(b, sizeof b, "\",\"s\":%ld,\"e\":%ld,\"a\":%d,\"c\":\"#%06lX\"}", (long)e.start, (long)e.end, e.allDay ? 1 : 0,
+    snprintf_P(b, sizeof b, PSTR("\",\"s\":%ld,\"e\":%ld,\"a\":%d,\"c\":\"#%06lX\"}"), (long)e.start, (long)e.end, e.allDay ? 1 : 0,
              (unsigned long)e.color);
     out += b;
   }

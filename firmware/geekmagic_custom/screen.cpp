@@ -17,6 +17,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "pstr.h"
 
 const char* const ScreenUtil::DAYS[7] = {"Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"};
 const char* const ScreenUtil::MONTHS[12] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
@@ -59,8 +60,8 @@ int roundTemp(float v) {
 }
 
 void fmtTime(char* buf, size_t n, int minutes) {
-  if (minutes < 0) snprintf(buf, n, "--:--");
-  else snprintf(buf, n, "%02d:%02d", minutes / 60, minutes % 60);
+  if (minutes < 0) snprintf_P(buf, n, PSTR("--:--"));
+  else snprintf_P(buf, n, PSTR("%02d:%02d"), minutes / 60, minutes % 60);
 }
 
 // ---------------------------------------------------------------- ikony pogody
@@ -225,12 +226,12 @@ void minMax(Canvas& c, int x, int base, float tmin, float tmax, const Colors& k)
   char buf[12];
   // ▼ min
   c.fillTriangle(x, base - 10, x + 9, base - 10, x + 4, base - 2, k.cold);
-  snprintf(buf, sizeof buf, "%d" DEG, roundTemp(tmin));
+  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmin));
   c.text(buf, x + 13, base, FONT_TEXT, k.cold, k.card, L_BASE, 0, false);
   x += 13 + c.textWidth(buf, FONT_TEXT) + 12;
   // ▲ max
   c.fillTriangle(x + 4, base - 11, x, base - 3, x + 9, base - 3, k.warm);
-  snprintf(buf, sizeof buf, "%d" DEG, roundTemp(tmax));
+  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmax));
   c.text(buf, x + 13, base, FONT_TEXT, k.warm, k.card, L_BASE, 0, false);
 }
 
@@ -244,46 +245,66 @@ void cardMessage(Canvas& c, const char* l1, const char* l2, const char* l3, cons
 
 // ---------------------------------------------------------------- API
 
+namespace {
+// Opisy kodów WMO; tabela we flash (patrz pstr.h).
+struct WmoText {
+  uint8_t code;
+  char text[27];
+};
+const WmoText WMO_TEXT[] PROGMEM = {
+    {0, "Bezchmurnie"},
+    {1, "Pogodnie"},
+    {2, "Przejaśnienia"},
+    {3, "Pochmurno"},
+    {45, "Mgła"},
+    {48, "Mgła osadzająca szadź"},
+    {51, "Słaba mżawka"},
+    {53, "Mżawka"},
+    {55, "Gęsta mżawka"},
+    {56, "Marznąca mżawka"},
+    {57, "Marznąca mżawka"},
+    {61, "Słaby deszcz"},
+    {63, "Deszcz"},
+    {65, "Ulewa"},
+    {66, "Marznący deszcz"},
+    {67, "Marznący deszcz"},
+    {71, "Słaby śnieg"},
+    {73, "Śnieg"},
+    {75, "Śnieżyca"},
+    {77, "Krupa śnieżna"},
+    {80, "Przelotny deszcz"},
+    {81, "Przelotne opady"},
+    {82, "Gwałtowna ulewa"},
+    {85, "Przelotny śnieg"},
+    {86, "Intensywny śnieg"},
+    {95, "Burza"},
+    {96, "Burza z gradem"},
+    {99, "Burza z gradem"},
+};
+const char AQI_TEXT[][14] PROGMEM = {"brak danych", "bardzo dobra", "dobra", "umiarkowana", "dostateczna", "zła", "bardzo zła"};
+}  // namespace
+
+// Wynik w buforze statycznym: ważny do następnego wywołania (wystarcza do skopiowania/wypisania).
 const char* Screen::weatherDescription(int code) {
-  switch (code) {
-    case 0: return "Bezchmurnie";
-    case 1: return "Pogodnie";
-    case 2: return "Przejaśnienia";
-    case 3: return "Pochmurno";
-    case 45: return "Mgła";
-    case 48: return "Mgła osadzająca szadź";
-    case 51: return "Słaba mżawka";
-    case 53: return "Mżawka";
-    case 55: return "Gęsta mżawka";
-    case 56: case 57: return "Marznąca mżawka";
-    case 61: return "Słaby deszcz";
-    case 63: return "Deszcz";
-    case 65: return "Ulewa";
-    case 66: case 67: return "Marznący deszcz";
-    case 71: return "Słaby śnieg";
-    case 73: return "Śnieg";
-    case 75: return "Śnieżyca";
-    case 77: return "Krupa śnieżna";
-    case 80: return "Przelotny deszcz";
-    case 81: return "Przelotne opady";
-    case 82: return "Gwałtowna ulewa";
-    case 85: return "Przelotny śnieg";
-    case 86: return "Intensywny śnieg";
-    case 95: return "Burza";
-    case 96: case 99: return "Burza z gradem";
-    default: return "-";
+  static char buf[sizeof(WmoText::text)];
+  strcpy(buf, "-");
+  for (const WmoText& e : WMO_TEXT) {
+    if (pgm_read_byte(&e.code) == code) {
+      strncpy_P(buf, e.text, sizeof buf - 1);
+      buf[sizeof buf - 1] = 0;
+      break;
+    }
   }
+  return buf;
 }
 
 // European AQI (Open-Meteo / CAMS), nazwy kategorii jak w polskim indeksie jakości powietrza.
 const char* Screen::aqiCategory(int aqi) {
-  if (aqi < 0) return "brak danych";
-  if (aqi <= 20) return "bardzo dobra";
-  if (aqi <= 40) return "dobra";
-  if (aqi <= 60) return "umiarkowana";
-  if (aqi <= 80) return "dostateczna";
-  if (aqi <= 100) return "zła";
-  return "bardzo zła";
+  static char buf[sizeof(AQI_TEXT[0])];
+  const int i = aqi < 0 ? 0 : aqi <= 20 ? 1 : aqi <= 40 ? 2 : aqi <= 60 ? 3 : aqi <= 80 ? 4 : aqi <= 100 ? 5 : 6;
+  strncpy_P(buf, AQI_TEXT[i], sizeof buf - 1);
+  buf[sizeof buf - 1] = 0;
+  return buf;
 }
 
 uint32_t Screen::aqiColor(int aqi) {
@@ -304,8 +325,8 @@ const char* Screen::windDirection(int deg) {
 void Screen::drawClock(Canvas& c, const ScreenState& s, const Theme& t) {
   const Colors k(t);
   char buf[8];
-  if (s.timeValid) snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
-  else snprintf(buf, sizeof buf, "--:--");
+  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
+  else snprintf_P(buf, sizeof buf, PSTR("--:--"));
   c.text(buf, CLOCK_X, CLOCK_BASE, FONT_CLOCK, k.accent, k.bg, L_BASE, CLOCK_PAD);
 }
 
@@ -314,15 +335,15 @@ void Screen::drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t) {
   char buf[48];
   uint16_t col = k.text;
   if (s.showIp) {
-    snprintf(buf, sizeof buf, "Panel: %s", s.ip);
+    snprintf_P(buf, sizeof buf, PSTR("Panel: %s"), s.ip);
     col = k.accent;
   } else if (s.apSsid) {
-    snprintf(buf, sizeof buf, "Wi-Fi: %s", s.apSsid);
+    snprintf_P(buf, sizeof buf, PSTR("Wi-Fi: %s"), s.apSsid);
     col = k.warm;
   } else if (s.timeValid) {
-    snprintf(buf, sizeof buf, "%s, %d %s", DAYS[s.wday % 7], s.mday, MONTHS[s.mon % 12]);
+    snprintf_P(buf, sizeof buf, PSTR("%s, %d %s"), DAYS[s.wday % 7], s.mday, MONTHS[s.mon % 12]);
   } else {
-    snprintf(buf, sizeof buf, "Synchronizacja czasu...");
+    snprintf_P(buf, sizeof buf, PSTR("Synchronizacja czasu..."));
     col = k.muted;
   }
   // Pole na całą szerokość: kasuje też miasto, które dorysowujemy przy dacie.
@@ -330,7 +351,7 @@ void Screen::drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t) {
   if (!s.showIp && !s.apSsid && s.city && *s.city) {
     const int dateW = c.textWidth(buf, FONT_TEXT);
     char city[40];
-    snprintf(city, sizeof city, "%s", s.city);
+    snprintf_P(city, sizeof city, PSTR("%s"), s.city);
     const int maxW = 232 - (8 + dateW + 10);
     if (maxW > 24) {
       fitText(c, city, FONT_SMALL, maxW);
@@ -357,28 +378,28 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   c.fillRoundRect(CARD_X, CARD_Y, CARD_W, CARD_H, RADIUS + 2, k.card, k.bg);
   if (!w) {
     if (s.apSsid) {
-      cardMessage(c, "Brak połączenia z Wi-Fi", "Połącz się z siecią", s.apSsid, k);
+      cardMessage(c, RS("Brak połączenia z Wi-Fi"), RS("Połącz się z siecią"), s.apSsid, k);
     } else if (!s.locationSet) {
-      snprintf(buf, sizeof buf, "http://%s", s.ip);
-      cardMessage(c, "Ustaw lokalizację", "w panelu w przeglądarce:", buf, k);
+      snprintf_P(buf, sizeof buf, PSTR("http://%s"), s.ip);
+      cardMessage(c, RS("Ustaw lokalizację"), RS("w panelu w przeglądarce:"), buf, k);
     } else if (s.wxError && *s.wxError) {
-      snprintf(buf, sizeof buf, "%s", s.wxError);
+      snprintf_P(buf, sizeof buf, PSTR("%s"), s.wxError);
       fitText(c, buf, FONT_SMALL, CARD_W - 16);
-      cardMessage(c, "Brak danych pogody", buf, "ponowię próbę za chwilę", k);
+      cardMessage(c, RS("Brak danych pogody"), buf, RS("ponowię próbę za chwilę"), k);
     } else {
-      cardMessage(c, "Pobieranie pogody...", nullptr, nullptr, k);
+      cardMessage(c, RS("Pobieranie pogody..."), nullptr, nullptr, k);
     }
   } else {
-    snprintf(buf, sizeof buf, "%d" DEG, roundTemp(w->temp));
+    snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(w->temp));
     c.text(buf, (CARD_X + COL2_X) / 2 + 2, CARD_Y + 47, FONT_TEMP, k.text, k.card, C_BASE, 0, false);
 
-    snprintf(buf, sizeof buf, "%s", weatherDescription(w->code));
+    snprintf_P(buf, sizeof buf, PSTR("%s"), weatherDescription(w->code));
     const int colW = CARD_X + CARD_W - COL2_X - 8;
     const uint8_t* f = c.textWidth(buf, FONT_TEXT) <= colW ? FONT_TEXT : FONT_SMALL;
     fitText(c, buf, f, colW);
     c.text(buf, COL2_X, CARD_Y + 20, f, k.text, k.card, L_BASE, 0, false);
 
-    snprintf(buf, sizeof buf, "Odczuwalna %d" DEG, roundTemp(w->feels));
+    snprintf_P(buf, sizeof buf, PSTR("Odczuwalna %d" DEG), roundTemp(w->feels));
     c.text(buf, COL2_X, CARD_Y + 38, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
     minMax(c, COL2_X, CARD_Y + 56, w->tmin, w->tmax, k);
@@ -388,23 +409,23 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   const int tw = 72;
   for (int i = 0; i < 3; i++) tile(c, 6 + i * (tw + 6), T1_Y, tw, k);
   if (w) {
-    snprintf(buf, sizeof buf, "%d%%", w->humidity);
-    valueTile(c, 6 + tw / 2, T1_Y, buf, nullptr, "wilgotność", k.text, k);
+    snprintf_P(buf, sizeof buf, PSTR("%d%%"), w->humidity);
+    valueTile(c, 6 + tw / 2, T1_Y, buf, nullptr, RS("wilgotność"), k.text, k);
 
-    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->wind));
-    valueTile(c, 84 + tw / 2, T1_Y, buf, "km/h", nullptr, k.text, k);
+    snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w->wind));
+    valueTile(c, 84 + tw / 2, T1_Y, buf, RS("km/h"), nullptr, k.text, k);
     const char* dir = windDirection(w->windDir);
     const int dw = c.textWidth(dir, FONT_SMALL);
     const int lx = 84 + tw / 2 - (dw + 14) / 2;
     arrow(c, lx + 5, T1_Y + 30, (w->windDir + 180) % 360, k.muted, k.card);
     c.text(dir, lx + 14, T1_Y + 34, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
-    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->pressure));
-    valueTile(c, 162 + tw / 2, T1_Y, buf, nullptr, "ciśn. hPa", k.text, k);
+    snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w->pressure));
+    valueTile(c, 162 + tw / 2, T1_Y, buf, nullptr, RS("ciśn. hPa"), k.text, k);
   } else {
-    valueTile(c, 6 + tw / 2, T1_Y, "--", nullptr, "wilgotność", k.muted, k);
-    valueTile(c, 84 + tw / 2, T1_Y, "--", nullptr, "wiatr", k.muted, k);
-    valueTile(c, 162 + tw / 2, T1_Y, "--", nullptr, "ciśnienie", k.muted, k);
+    valueTile(c, 6 + tw / 2, T1_Y, RS("--"), nullptr, RS("wilgotność"), k.muted, k);
+    valueTile(c, 84 + tw / 2, T1_Y, RS("--"), nullptr, RS("wiatr"), k.muted, k);
+    valueTile(c, 162 + tw / 2, T1_Y, RS("--"), nullptr, RS("ciśnienie"), k.muted, k);
   }
 
   // Rząd 2: wschód + zachód słońca | jakość powietrza
@@ -413,26 +434,26 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   tile(c, 6 + sw + 6, T2_Y, aw, k);
   fmtTime(buf, sizeof buf, w ? w->sunrise : -1);
   fmtTime(buf2, sizeof buf2, w ? w->sunset : -1);
-  valueTile(c, 6 + sw / 4 + 1, T2_Y, buf, nullptr, "wschód", w ? k.warm : k.muted, k);
-  valueTile(c, 6 + sw * 3 / 4 - 1, T2_Y, buf2, nullptr, "zachód", w ? k.text : k.muted, k);
+  valueTile(c, 6 + sw / 4 + 1, T2_Y, buf, nullptr, RS("wschód"), w ? k.warm : k.muted, k);
+  valueTile(c, 6 + sw * 3 / 4 - 1, T2_Y, buf2, nullptr, RS("zachód"), w ? k.text : k.muted, k);
 
   const int ax = 6 + sw + 6, acx = ax + aw / 2;
   if (w && w->aqi >= 0) {
     const uint16_t col = rgb565(aqiColor(w->aqi));
-    snprintf(buf, sizeof buf, "%s", aqiCategory(w->aqi));
+    snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
     buf[0] = buf[0] - 'a' + 'A';  // wielka litera (kategorie zaczynają się od a-z)
     const uint8_t* f = c.textWidth(buf, FONT_TEXT) <= aw - 22 ? FONT_TEXT : FONT_SMALL;
     const int tw2 = c.textWidth(buf, f);
     const int x0 = acx - (tw2 + 11) / 2;
     c.fillCircle(x0 + 3.5f, T2_Y + 15, 3.5f, col, k.card);
     c.text(buf, x0 + 11, T2_Y + 21, f, col, k.card, L_BASE, 0, false);
-    snprintf(buf, sizeof buf, "powietrze %d", w->aqi);
+    snprintf_P(buf, sizeof buf, PSTR("powietrze %d"), w->aqi);
     c.text(buf, acx, T2_Y + 34, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
   } else if (w && w->uvMax >= 0) {
-    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->uvMax));
-    valueTile(c, acx, T2_Y, buf, nullptr, "indeks UV", k.text, k);
+    snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w->uvMax));
+    valueTile(c, acx, T2_Y, buf, nullptr, RS("indeks UV"), k.text, k);
   } else {
-    valueTile(c, acx, T2_Y, "--", nullptr, "powietrze", k.muted, k);
+    valueTile(c, acx, T2_Y, RS("--"), nullptr, RS("powietrze"), k.muted, k);
   }
 }
 
@@ -458,10 +479,10 @@ void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, con
   c.fillRoundRect(CARD_X, y, CARD_W, FC_H, RADIUS + 2, k.card, k.bg);
   c.text(label, CARD_X + 10, y + 17, FONT_SMALL, k.accent, k.card, L_BASE, 0, false);
   if (!f.valid) {
-    c.text("brak danych", CARD_X + CARD_W / 2, y + 52, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+    c.text(RS("brak danych"), CARD_X + CARD_W / 2, y + 52, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
     return;
   }
-  snprintf(buf, sizeof buf, "wiatr %d km/h", (int)lroundf(f.windMax));
+  snprintf_P(buf, sizeof buf, PSTR("wiatr %d km/h"), (int)lroundf(f.windMax));
   c.text(buf, CARD_X + CARD_W - 10, y + 17, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
 
   Canvas* layer = c.createLayer(ICON_S, ICON_S);
@@ -472,7 +493,7 @@ void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, con
   }
 
   const int colW = CARD_X + CARD_W - 8 - FC_TX;
-  snprintf(buf, sizeof buf, "%s", Screen::weatherDescription(f.code));
+  snprintf_P(buf, sizeof buf, PSTR("%s"), Screen::weatherDescription(f.code));
   const uint8_t* font = c.textWidth(buf, FONT_TEXT) <= colW ? FONT_TEXT : FONT_SMALL;
   fitText(c, buf, font, colW);
   c.text(buf, FC_TX, y + 40, font, k.text, k.card, L_BASE, 0, false);
@@ -481,18 +502,18 @@ void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, con
 
   // Wiersz: "w dzień 2° · opady 80% 3 mm" - skracany stopniowo, aż się zmieści.
   char mm[12] = "";
-  if (f.precip >= 0.95f) snprintf(mm, sizeof mm, " %d mm", (int)lroundf(f.precip));
-  else if (f.precip >= 0.1f) snprintf(mm, sizeof mm, " <1 mm");
+  if (f.precip >= 0.95f) snprintf_P(mm, sizeof mm, PSTR(" %d mm"), (int)lroundf(f.precip));
+  else if (f.precip >= 0.1f) snprintf_P(mm, sizeof mm, PSTR(" <1 mm"));
   const int td = f.hasDay ? roundTemp(f.tday) : 0;
   for (int v = 0; v < 4; v++) {
     const char* day = v < 2 ? "w dzień " : "dzień ";
     const char* m = v == 0 || v == 2 ? mm : "";
     char rain[32] = "";
-    if (f.pop >= 0) snprintf(rain, sizeof rain, "%s%d%%%s", v < 3 ? "opady " : "", f.pop, m);
-    else if (mm[0]) snprintf(rain, sizeof rain, "opady%s", mm);
-    if (f.hasDay && rain[0]) snprintf(buf, sizeof buf, "%s%d" DEG " · %s", day, td, rain);
-    else if (f.hasDay) snprintf(buf, sizeof buf, "w dzień %d" DEG, td);
-    else snprintf(buf, sizeof buf, "%s", rain);
+    if (f.pop >= 0) snprintf_P(rain, sizeof rain, PSTR("%s%d%%%s"), v < 3 ? "opady " : "", f.pop, m);
+    else if (mm[0]) snprintf_P(rain, sizeof rain, PSTR("opady%s"), mm);
+    if (f.hasDay && rain[0]) snprintf_P(buf, sizeof buf, PSTR("%s%d" DEG " · %s"), day, td, rain);
+    else if (f.hasDay) snprintf_P(buf, sizeof buf, PSTR("w dzień %d" DEG), td);
+    else snprintf_P(buf, sizeof buf, PSTR("%s"), rain);
     if (c.textWidth(buf, FONT_SMALL) <= colW) break;
   }
   fitText(c, buf, FONT_SMALL, colW);
@@ -504,11 +525,11 @@ void Screen::drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool 
   const Colors k(t);
   char buf[48];
   if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  c.text("Prognoza", 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
-  if (s.timeValid) snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
-  else snprintf(buf, sizeof buf, "--:--");
+  c.text(RS("Prognoza"), 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
+  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
+  else snprintf_P(buf, sizeof buf, PSTR("--:--"));
   c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
-  snprintf(buf, sizeof buf, "%s", s.city ? s.city : "");
+  snprintf_P(buf, sizeof buf, PSTR("%s"), s.city ? s.city : "");
   fitText(c, buf, FONT_SMALL, 216);
   c.text(buf, 12, 50, FONT_SMALL, k.muted, k.bg, L_BASE, 216);
   if (!full) return;  // co minutę tylko zegar; karty przy pełnym przerysowaniu
@@ -518,20 +539,20 @@ void Screen::drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool 
     c.fillRoundRect(CARD_X, FC_Y0, CARD_W, FC_H * 2 + FC_GAP, RADIUS + 2, k.card, k.bg);
     const int cy = FC_Y0 + FC_H - 10;
     if (s.apSsid) {
-      c.text("Brak połączenia z Wi-Fi", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+      c.text(RS("Brak połączenia z Wi-Fi"), 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
       c.text(s.apSsid, 120, cy + 22, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
     } else if (!s.locationSet) {
-      c.text("Ustaw lokalizację", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
-      c.text("w panelu w przeglądarce", 120, cy + 22, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+      c.text(RS("Ustaw lokalizację"), 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+      c.text(RS("w panelu w przeglądarce"), 120, cy + 22, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
     } else {
-      c.text("Pobieranie prognozy...", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+      c.text(RS("Pobieranie prognozy..."), 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
     }
     return;
   }
   char label[40];
-  snprintf(label, sizeof label, "Jutro · %s", DAYS[(s.wday + 1) % 7]);
+  snprintf_P(label, sizeof label, PSTR("Jutro · %s"), DAYS[(s.wday + 1) % 7]);
   forecastCard(c, FC_Y0, s.timeValid ? label : "Jutro", w->days[0], t, k);
-  snprintf(label, sizeof label, "Pojutrze · %s", DAYS[(s.wday + 2) % 7]);
+  snprintf_P(label, sizeof label, PSTR("Pojutrze · %s"), DAYS[(s.wday + 2) % 7]);
   forecastCard(c, FC_Y0 + FC_H + FC_GAP, s.timeValid ? label : "Pojutrze", w->days[1], t, k);
 }
 

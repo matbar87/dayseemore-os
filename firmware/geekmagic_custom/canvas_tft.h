@@ -32,6 +32,12 @@ class TftCanvas : public Canvas {
 
  private:
   void useFont(const uint8_t* font);
+
+ public:
+  // Zwalnia tablice załadowanej czcionki (~1-2 KB RAM); następny tekst załaduje ją ponownie.
+  void releaseFont();
+
+ private:
   TFT_eSPI& g_;
   TFT_eSprite* self_;
   const uint8_t* font_ = nullptr;  // aktualnie załadowana czcionka (ładowanie kosztuje malloc + parsowanie)

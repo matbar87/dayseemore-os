@@ -32,7 +32,7 @@ jobs:
 
       - name: Testy na PC (sprawdzanie obrazów, harmonogramy, symulator ekranu)
         run: |
-          g++ -std=c++17 -I firmware/geekmagic_custom tools/sim/test_schedule.cpp firmware/geekmagic_custom/schedule.cpp -o /tmp/test_schedule
+          g++ -std=c++17 -I tools/sim -I firmware/geekmagic_custom tools/sim/test_schedule.cpp firmware/geekmagic_custom/schedule.cpp -o /tmp/test_schedule
           /tmp/test_schedule
           bash tools/sim/render.sh /tmp/sim_img
 

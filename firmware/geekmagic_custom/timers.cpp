@@ -1,6 +1,7 @@
 #include "timers.h"
 #include "settings.h"
 #include <time.h>
+#include "pstr.h"
 
 namespace {
 
@@ -64,9 +65,9 @@ void fmtWhen(char* buf, size_t n, time_t t) {
   const time_t nw = now();
   localtime_r(&t, &a);
   localtime_r(&nw, &b);
-  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) snprintf(buf, n, "dziś %02d:%02d", a.tm_hour, a.tm_min);
-  else if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday + 1) snprintf(buf, n, "jutro %02d:%02d", a.tm_hour, a.tm_min);
-  else snprintf(buf, n, "%02d.%02d %02d:%02d", a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
+  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) snprintf_P(buf, n, PSTR("dziś %02d:%02d"), a.tm_hour, a.tm_min);
+  else if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday + 1) snprintf_P(buf, n, PSTR("jutro %02d:%02d"), a.tm_hour, a.tm_min);
+  else snprintf_P(buf, n, PSTR("%02d.%02d %02d:%02d"), a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
 }
 
 }  // namespace
@@ -153,18 +154,18 @@ void Timers::timerView(TimerView& v) {
     v.total = d;
     v.active = tmRunning;
     v.paused = !tmRunning && tmUsed && v.remaining > 0;
-    snprintf(v.info, sizeof v.info, "ustawiono %02ld:%02ld:%02ld", d / 3600, (d / 60) % 60, d % 60);
-    if (tmRunning) snprintf(v.status, sizeof v.status, "Odliczanie");
-    else if (v.paused) snprintf(v.status, sizeof v.status, "Pauza");
-    else if (tmUsed) snprintf(v.status, sizeof v.status, "Koniec");
-    else snprintf(v.status, sizeof v.status, "Gotowy - start w panelu");
+    snprintf_P(v.info, sizeof v.info, PSTR("ustawiono %02ld:%02ld:%02ld"), d / 3600, (d / 60) % 60, d % 60);
+    if (tmRunning) snprintf_P(v.status, sizeof v.status, PSTR("Odliczanie"));
+    else if (v.paused) snprintf_P(v.status, sizeof v.status, PSTR("Pauza"));
+    else if (tmUsed) snprintf_P(v.status, sizeof v.status, PSTR("Koniec"));
+    else snprintf_P(v.status, sizeof v.status, PSTR("Gotowy - start w panelu"));
   } else if (settings.tmMode == 2) {
     const long d = settings.tmDuration;
     settings.tmAt.describe(v.info, sizeof v.info);
     v.total = d;
     v.remaining = d;
     if (!timeValid()) {
-      snprintf(v.status, sizeof v.status, "Czekam na synchronizację czasu");
+      snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
     } else {
       const time_t nw = now();
       updateStartCache(nw);
@@ -172,27 +173,27 @@ void Timers::timerView(TimerView& v) {
       if (rem > 0) {
         v.active = true;
         v.remaining = rem;
-        snprintf(v.status, sizeof v.status, "Odliczanie");
+        snprintf_P(v.status, sizeof v.status, PSTR("Odliczanie"));
       } else if (tmNext > 0) {
         fmtWhen(hm, sizeof hm, tmNext);
-        snprintf(v.status, sizeof v.status, "Start: %s", hm);
+        snprintf_P(v.status, sizeof v.status, PSTR("Start: %s"), hm);
       } else {
         v.remaining = 0;
-        snprintf(v.status, sizeof v.status, "Termin minął");
+        snprintf_P(v.status, sizeof v.status, PSTR("Termin minął"));
       }
     }
   } else {
     settings.tmAt.describe(v.info, sizeof v.info);
     if (!timeValid()) {
-      snprintf(v.status, sizeof v.status, "Czekam na synchronizację czasu");
+      snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
     } else if (tmTarget > 0) {
       v.remaining = (long)(tmTarget - now());
       v.active = true;
       fmtWhen(hm, sizeof hm, tmTarget);
-      snprintf(v.status, sizeof v.status, "Do terminu: %s", hm);
+      snprintf_P(v.status, sizeof v.status, PSTR("Do terminu: %s"), hm);
     } else {
       v.remaining = 0;
-      snprintf(v.status, sizeof v.status, "Termin minął");
+      snprintf_P(v.status, sizeof v.status, PSTR("Termin minął"));
     }
   }
 }
@@ -227,13 +228,13 @@ void Timers::swView(StopwatchView& v) {
     v.elapsed = (long)((swElapsedMs + (swRunning ? millis() - swStartMs : 0)) / 1000);
     v.running = swRunning;
     v.paused = !swRunning && swElapsedMs > 0;
-    snprintf(v.status, sizeof v.status, "%s", swRunning ? "Liczy" : (v.paused ? "Pauza" : "Gotowy - start w panelu"));
-    snprintf(v.info, sizeof v.info, "tryb ręczny");
+    snprintf_P(v.status, sizeof v.status, PSTR("%s"), swRunning ? "Liczy" : (v.paused ? "Pauza" : "Gotowy - start w panelu"));
+    snprintf_P(v.info, sizeof v.info, PSTR("tryb ręczny"));
     return;
   }
   settings.swAt.describe(v.info, sizeof v.info);
   if (!timeValid()) {
-    snprintf(v.status, sizeof v.status, "Czekam na synchronizację czasu");
+    snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
     return;
   }
   const time_t nw = now();
@@ -247,12 +248,12 @@ void Timers::swView(StopwatchView& v) {
     v.running = true;
     v.elapsed = (long)(nw - prev);
     fmtWhen(hm, sizeof hm, prev);
-    snprintf(v.status, sizeof v.status, "Liczy od %s", hm);
+    snprintf_P(v.status, sizeof v.status, PSTR("Liczy od %s"), hm);
   } else {
     const time_t nx = swNext;
     v.waiting = nx > 0;
     v.untilStart = nx > 0 ? (long)(nx - nw) : 0;
-    snprintf(v.status, sizeof v.status, "do startu");
+    snprintf_P(v.status, sizeof v.status, PSTR("do startu"));
   }
 }
 
@@ -263,27 +264,27 @@ void Timers::stateJson(String& out) {
   swView(s);
   out = "{\"timer\":{\"active\":";
   out += t.active ? "true" : "false";
-  out += ",\"paused\":";
+  out += F(",\"paused\":");
   out += t.paused ? "true" : "false";
-  out += ",\"alarm\":";
+  out += F(",\"alarm\":");
   out += t.alarm ? "true" : "false";
-  out += ",\"remaining\":";
+  out += F(",\"remaining\":");
   out += t.remaining;
-  out += ",\"status\":\"";
+  out += F(",\"status\":\"");
   out += t.status;
-  out += "\",\"info\":\"";
+  out += F("\",\"info\":\"");
   out += t.info;
-  out += "\"},\"stopwatch\":{\"running\":";
+  out += F("\"},\"stopwatch\":{\"running\":");
   out += s.running ? "true" : "false";
-  out += ",\"paused\":";
+  out += F(",\"paused\":");
   out += s.paused ? "true" : "false";
-  out += ",\"waiting\":";
+  out += F(",\"waiting\":");
   out += s.waiting ? "true" : "false";
-  out += ",\"elapsed\":";
+  out += F(",\"elapsed\":");
   out += s.waiting ? s.untilStart : s.elapsed;
-  out += ",\"status\":\"";
+  out += F(",\"status\":\"");
   out += s.status;
-  out += "\",\"info\":\"";
+  out += F("\",\"info\":\"");
   out += s.info;
-  out += "\"}}";
+  out += F("\"}}");
 }

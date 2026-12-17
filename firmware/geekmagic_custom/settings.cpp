@@ -1,6 +1,7 @@
 #include "settings.h"
 #include "config.h"
 #include <LittleFS.h>
+#include "pstr.h"
 
 Settings settings;
 
@@ -9,70 +10,85 @@ namespace {
 enum Type : uint8_t { T_STR, T_INT, T_BOOL, T_COLOR, T_FLOAT, T_SCHED_AT, T_SCHED_REP };
 enum : uint8_t { F_SECRET = 1, F_RESTART = 2 };
 
+// Tabela pól leży we flash (PROGMEM), żeby nie zajmować RAM potrzebnego na HTTPS;
+// pojedyncze pole kopiujemy do RAM funkcją fieldAt().
 struct Field {
-  const char* key;
+  char key[12];
   Type type;
+  uint8_t flags;
   void* ptr;
   int32_t min, max;
-  uint8_t flags;
 };
 
-Settings& S = settings;
-const Field FIELDS[] = {
-    {"ssid", T_STR, &S.ssid, 0, 0, F_RESTART},
-    {"pass", T_STR, &S.pass, 0, 0, F_SECRET | F_RESTART},
-    {"hostname", T_STR, &S.hostname, 0, 0, F_RESTART},
-    {"nowifi", T_BOOL, &S.noWifi, 0, 1, F_RESTART},
-    {"tz", T_STR, &S.tz, 0, 0, 0},
-    {"admin", T_STR, &S.adminPass, 0, 0, F_SECRET},
-    {"brightness", T_INT, &S.brightness, 0, 100, 0},
-    {"night_en", T_BOOL, &S.nightEn, 0, 1, 0},
-    {"night_from", T_INT, &S.nightFrom, 0, 1439, 0},
-    {"night_to", T_INT, &S.nightTo, 0, 1439, 0},
-    {"night_brt", T_INT, &S.nightBrightness, 0, 100, 0},
-    {"show_ip", T_BOOL, &S.showIp, 0, 1, 0},
-    {"city", T_STR, &S.city, 0, 0, 0},
-    {"lat", T_FLOAT, &S.lat, -90, 90, 0},
-    {"lon", T_FLOAT, &S.lon, -180, 180, 0},
-    {"wx_int", T_INT, &S.wxInterval, 5, 180, 0},
-    {"theme", T_STR, &S.themeName, 0, 0, 0},
-    {"c_bg", T_COLOR, &S.theme.bg, 0, 0, 0},
-    {"c_card", T_COLOR, &S.theme.card, 0, 0, 0},
-    {"c_text", T_COLOR, &S.theme.text, 0, 0, 0},
-    {"c_muted", T_COLOR, &S.theme.muted, 0, 0, 0},
-    {"c_accent", T_COLOR, &S.theme.accent, 0, 0, 0},
-    {"c_cold", T_COLOR, &S.theme.cold, 0, 0, 0},
-    {"c_warm", T_COLOR, &S.theme.warm, 0, 0, 0},
-    {"rot", T_BOOL, &S.rotation, 0, 1, 0},
-    {"s0_en", T_BOOL, &S.scrEnabled[SCR_WEATHER], 0, 1, 0},
-    {"s0_sec", T_INT, &S.scrSeconds[SCR_WEATHER], 3, 3600, 0},
-    {"s1_en", T_BOOL, &S.scrEnabled[SCR_TIMER], 0, 1, 0},
-    {"s1_sec", T_INT, &S.scrSeconds[SCR_TIMER], 3, 3600, 0},
-    {"s2_en", T_BOOL, &S.scrEnabled[SCR_STOPWATCH], 0, 1, 0},
-    {"s2_sec", T_INT, &S.scrSeconds[SCR_STOPWATCH], 3, 3600, 0},
-    {"s3_en", T_BOOL, &S.scrEnabled[SCR_CALENDAR], 0, 1, 0},
-    {"s3_sec", T_INT, &S.scrSeconds[SCR_CALENDAR], 3, 3600, 0},
-    {"s4_en", T_BOOL, &S.scrEnabled[SCR_FORECAST], 0, 1, 0},
-    {"s4_sec", T_INT, &S.scrSeconds[SCR_FORECAST], 3, 3600, 0},
-    {"alarm_sec", T_INT, &S.alarmSeconds, 5, 3600, 0},
-    {"tm_name", T_STR, &S.tmName, 0, 0, 0},
-    {"tm_mode", T_INT, &S.tmMode, 0, 2, 0},
-    {"tm_dur", T_INT, &S.tmDuration, 1, 99 * 3600 + 59 * 60 + 59, 0},
-    {"tm_at", T_SCHED_AT, &S.tmAt, 0, 0, 0},
-    {"tm_rep", T_SCHED_REP, &S.tmAt, 0, 5, 0},
-    {"sw_name", T_STR, &S.swName, 0, 0, 0},
-    {"sw_mode", T_INT, &S.swMode, 0, 1, 0},
-    {"sw_at", T_SCHED_AT, &S.swAt, 0, 0, 0},
-    {"sw_rep", T_SCHED_REP, &S.swAt, 0, 5, 0},
-    {"cal_url", T_STR, &S.calUrl, 0, 200, 0},     // dla T_STR: max = maks. długość (0 = 64)
-    {"cal_token", T_STR, &S.calToken, 0, 64, 0},
-    {"cal_int", T_INT, &S.calInterval, 5, 240, 0},
+// constexpr: kompilator musi wyliczyć tabelę w czasie kompilacji (zapis do flash w czasie
+// działania kończyłby się wyjątkiem).
+constexpr Field FIELDS[] PROGMEM = {
+    {"ssid", T_STR, F_RESTART, &settings.ssid, 0, 0},
+    {"pass", T_STR, F_SECRET | F_RESTART, &settings.pass, 0, 0},
+    {"hostname", T_STR, F_RESTART, &settings.hostname, 0, 0},
+    {"nowifi", T_BOOL, F_RESTART, &settings.noWifi, 0, 1},
+    {"tz", T_STR, 0, &settings.tz, 0, 0},
+    {"admin", T_STR, F_SECRET, &settings.adminPass, 0, 0},
+    {"brightness", T_INT, 0, &settings.brightness, 0, 100},
+    {"night_en", T_BOOL, 0, &settings.nightEn, 0, 1},
+    {"night_from", T_INT, 0, &settings.nightFrom, 0, 1439},
+    {"night_to", T_INT, 0, &settings.nightTo, 0, 1439},
+    {"night_brt", T_INT, 0, &settings.nightBrightness, 0, 100},
+    {"show_ip", T_BOOL, 0, &settings.showIp, 0, 1},
+    {"city", T_STR, 0, &settings.city, 0, 0},
+    {"lat", T_FLOAT, 0, &settings.lat, -90, 90},
+    {"lon", T_FLOAT, 0, &settings.lon, -180, 180},
+    {"wx_int", T_INT, 0, &settings.wxInterval, 5, 180},
+    {"theme", T_STR, 0, &settings.themeName, 0, 0},
+    {"c_bg", T_COLOR, 0, &settings.theme.bg, 0, 0},
+    {"c_card", T_COLOR, 0, &settings.theme.card, 0, 0},
+    {"c_text", T_COLOR, 0, &settings.theme.text, 0, 0},
+    {"c_muted", T_COLOR, 0, &settings.theme.muted, 0, 0},
+    {"c_accent", T_COLOR, 0, &settings.theme.accent, 0, 0},
+    {"c_cold", T_COLOR, 0, &settings.theme.cold, 0, 0},
+    {"c_warm", T_COLOR, 0, &settings.theme.warm, 0, 0},
+    {"rot", T_BOOL, 0, &settings.rotation, 0, 1},
+    {"s0_en", T_BOOL, 0, &settings.scrEnabled[SCR_WEATHER], 0, 1},
+    {"s0_sec", T_INT, 0, &settings.scrSeconds[SCR_WEATHER], 3, 3600},
+    {"s1_en", T_BOOL, 0, &settings.scrEnabled[SCR_TIMER], 0, 1},
+    {"s1_sec", T_INT, 0, &settings.scrSeconds[SCR_TIMER], 3, 3600},
+    {"s2_en", T_BOOL, 0, &settings.scrEnabled[SCR_STOPWATCH], 0, 1},
+    {"s2_sec", T_INT, 0, &settings.scrSeconds[SCR_STOPWATCH], 3, 3600},
+    {"s3_en", T_BOOL, 0, &settings.scrEnabled[SCR_CALENDAR], 0, 1},
+    {"s3_sec", T_INT, 0, &settings.scrSeconds[SCR_CALENDAR], 3, 3600},
+    {"s4_en", T_BOOL, 0, &settings.scrEnabled[SCR_FORECAST], 0, 1},
+    {"s4_sec", T_INT, 0, &settings.scrSeconds[SCR_FORECAST], 3, 3600},
+    {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
+    {"tm_name", T_STR, 0, &settings.tmName, 0, 0},
+    {"tm_mode", T_INT, 0, &settings.tmMode, 0, 2},
+    {"tm_dur", T_INT, 0, &settings.tmDuration, 1, 99 * 3600 + 59 * 60 + 59},
+    {"tm_at", T_SCHED_AT, 0, &settings.tmAt, 0, 0},
+    {"tm_rep", T_SCHED_REP, 0, &settings.tmAt, 0, 5},
+    {"sw_name", T_STR, 0, &settings.swName, 0, 0},
+    {"sw_mode", T_INT, 0, &settings.swMode, 0, 1},
+    {"sw_at", T_SCHED_AT, 0, &settings.swAt, 0, 0},
+    {"sw_rep", T_SCHED_REP, 0, &settings.swAt, 0, 5},
+    {"cal_url", T_STR, 0, &settings.calUrl, 0, 200},     // dla T_STR: max = maks. długość (0 = 64)
+    {"cal_token", T_STR, 0, &settings.calToken, 0, 64},
+    {"cal_int", T_INT, 0, &settings.calInterval, 5, 240},
 };
 
-const Field* find(const String& key) {
-  for (const Field& f : FIELDS)
-    if (key == f.key) return &f;
-  return nullptr;
+const size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
+
+Field fieldAt(size_t i) {
+  Field f;
+  memcpy_P(&f, &FIELDS[i], sizeof f);
+  return f;
+}
+
+bool find(const String& key, Field& out) {
+  for (size_t i = 0; i < FIELD_COUNT; i++) {
+    if (strcmp_P(key.c_str(), FIELDS[i].key) == 0) {
+      out = fieldAt(i);
+      return true;
+    }
+  }
+  return false;
 }
 
 String valueOf(const Field& f) {
@@ -81,7 +97,7 @@ String valueOf(const Field& f) {
     case T_STR: return *static_cast<String*>(f.ptr);
     case T_INT: return String(*static_cast<int*>(f.ptr));
     case T_BOOL: return *static_cast<bool*>(f.ptr) ? "1" : "0";
-    case T_COLOR: snprintf(buf, sizeof buf, "#%06lX", (unsigned long)*static_cast<uint32_t*>(f.ptr)); return buf;
+    case T_COLOR: snprintf_P(buf, sizeof buf, PSTR("#%06lX"), (unsigned long)*static_cast<uint32_t*>(f.ptr)); return buf;
     case T_FLOAT: {
       const float v = *static_cast<float*>(f.ptr);
       return isnan(v) ? String() : String(v, 4);
@@ -194,9 +210,9 @@ void Settings::load() {
     const int eq = line.indexOf('=');
     if (eq <= 0) continue;
     const String key = line.substring(0, eq);
-    const Field* fld = find(key);
-    if (!fld) continue;
-    setValue(*fld, line.substring(eq + 1));
+    Field fld;
+    if (!find(key, fld)) continue;
+    setValue(fld, line.substring(eq + 1));
     if (key == "ssid") ownSsid = ssid;
   }
   f.close();
@@ -227,7 +243,8 @@ static bool writeConfig(const String& content) {
 bool Settings::save() const {
   String out;
   out.reserve(1600);
-  for (const Field& fld : FIELDS) {
+  for (size_t i = 0; i < FIELD_COUNT; i++) {
+    const Field fld = fieldAt(i);
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
       continue;  // nie kopiuj danych Wi-Fi stocku do naszego pliku, dopóki użytkownik ich nie zmieni
     out += fld.key;
@@ -242,28 +259,29 @@ void Settings::toJson(String& out) const {
   out.reserve(1400);
   out = "{";
   bool first = true;
-  for (const Field& fld : FIELDS) {
+  for (size_t i = 0; i < FIELD_COUNT; i++) {
+    const Field fld = fieldAt(i);
     if (fld.flags & F_SECRET) continue;
     if (!first) out += ',';
     first = false;
     out += '"';
     out += fld.key;
-    out += "\":";
+    out += F("\":");
     jsonString(out, valueOf(fld));
   }
-  out += ",\"has_pass\":";
+  out += F(",\"has_pass\":");
   out += pass.length() ? "true" : "false";
-  out += ",\"has_admin\":";
+  out += F(",\"has_admin\":");
   out += adminPass.length() ? "true" : "false";
   out += '}';
 }
 
 bool Settings::apply(const String& key, const String& value, bool& needRestart) {
-  const Field* f = find(key);
-  if (!f) return false;
-  if ((f->flags & F_SECRET) && value.length() == 0) return true;  // puste hasło = bez zmian
-  const bool changed = setValue(*f, value);
-  if (changed && (f->flags & F_RESTART)) needRestart = true;
+  Field f;
+  if (!find(key, f)) return false;
+  if ((f.flags & F_SECRET) && value.length() == 0) return true;  // puste hasło = bez zmian
+  const bool changed = setValue(f, value);
+  if (changed && (f.flags & F_RESTART)) needRestart = true;
   if (changed && (key == "ssid" || key == "pass")) {
     ownWifi = true;
     noWifi = false;

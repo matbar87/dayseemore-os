@@ -15,6 +15,11 @@ void TftCanvas::useFont(const uint8_t* font) {
   font_ = font;
 }
 
+void TftCanvas::releaseFont() {
+  if (font_) g_.unloadFont();
+  font_ = nullptr;
+}
+
 void TftCanvas::text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
                      int padding, bool fill) {
   useFont(font);

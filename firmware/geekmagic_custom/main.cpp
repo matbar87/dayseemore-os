@@ -28,6 +28,7 @@
 #include "web_auth.h"
 #include "web_pages.h"
 #include "web_panel.h"
+#include "pstr.h"
 
 static ESP8266WebServer server(80);
 static DNSServer dns;
@@ -227,9 +228,8 @@ static void handleThemes() {
   char buf[200];
   for (int i = 0; i < THEME_PRESET_COUNT; i++) {
     const Theme& t = THEME_PRESETS[i].t;
-    snprintf(buf, sizeof buf,
-             "%s{\"name\":\"%s\",\"c_bg\":\"#%06lX\",\"c_card\":\"#%06lX\",\"c_text\":\"#%06lX\","
-             "\"c_muted\":\"#%06lX\",\"c_accent\":\"#%06lX\",\"c_cold\":\"#%06lX\",\"c_warm\":\"#%06lX\"}",
+    snprintf_P(buf, sizeof buf, PSTR("%s{\"name\":\"%s\",\"c_bg\":\"#%06lX\",\"c_card\":\"#%06lX\",\"c_text\":\"#%06lX\","
+             "\"c_muted\":\"#%06lX\",\"c_accent\":\"#%06lX\",\"c_cold\":\"#%06lX\",\"c_warm\":\"#%06lX\"}"),
              i ? "," : "", THEME_PRESETS[i].name, (unsigned long)t.bg, (unsigned long)t.card, (unsigned long)t.text,
              (unsigned long)t.muted, (unsigned long)t.accent, (unsigned long)t.cold, (unsigned long)t.warm);
     j += buf;
@@ -264,7 +264,7 @@ static void handleScan() {
     j += WiFi.encryptionType(i) == ENC_TYPE_NONE ? "true" : "false";
     j += '}';
   }
-  j += "]}";
+  j += F("]}");
   WiFi.scanDelete();
   sendJson(j);
 }
@@ -378,78 +378,113 @@ static void calendarProxy(const String& query) {
   sendJson(j);
 }
 
+// Trasy API w tabeli we flash zamiast server.on(): każda trasa server.on() to kilka obiektów
+// na stercie (~100 B), a RAM jest potrzebny na HTTPS. Trasy z wysyłaniem plików (Ota, StockFw)
+// zostają przy server.on().
+struct Route {
+  char path[24];
+  HTTPMethod method;
+  void (*fn)();
+};
+constexpr Route ROUTES[] PROGMEM = {
+    // Panel: strona skompresowana gzipem w czasie budowania (tools/make_web.py).
+    {"/", HTTP_GET, []() {
+        if (!auth()) return;
+        server.sendHeader(F("Content-Encoding"), F("gzip"));
+        server.sendHeader(F("Cache-Control"), F("no-cache"));
+        server.send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(PANEL_GZ), PANEL_GZ_LEN);
+      }},
+    {"/style.css", HTTP_GET, []() { server.send_P(200, PSTR("text/css"), PAGE_CSS); }},
+    {"/api/state", HTTP_GET, handleState},
+    {"/api/settings", HTTP_GET, handleSettingsGet},
+    {"/api/settings", HTTP_POST, handleSettingsPost},
+    {"/api/themes", HTTP_GET, handleThemes},
+    {"/api/scan", HTTP_GET, handleScan},
+    {"/api/screen.bmp", HTTP_GET, handleScreenshot},
+    {"/api/screen", HTTP_POST, []() {
+        if (!auth()) return;
+        Ui::show(server.arg("id").toInt());
+        sendOk();
+      }},
+    {"/api/brightness", HTTP_POST, []() {  // podgląd suwaka (bez zapisu)
+        if (!auth()) return;
+        Ui::previewBrightness(server.arg("v").toInt());
+        sendOk();
+      }},
+    {"/api/weather/refresh", HTTP_POST, []() {
+        if (!auth()) return;
+        Weather::refreshNow(false);
+        sendOk();
+      }},
+    {"/api/calendar/list", HTTP_GET, []() {
+        if (!auth()) return;
+        calendarProxy(F("&list=1"));
+      }},
+    {"/api/calendar/select", HTTP_POST, []() {
+        if (!auth()) return;
+        String ids = server.arg("ids"), enc;
+        for (char ch : ids) {  // identyfikatory kalendarzy: litery, cyfry, @ . _ - # i przecinki
+          if (isalnum((unsigned char)ch) || ch == '.' || ch == '_' || ch == '-' || ch == ',') enc += ch;
+          else if (ch == '@') enc += F("%40");
+          else if (ch == '#') enc += F("%23");
+        }
+        calendarProxy(String(F("&select=")) + enc);
+        Calendar::refreshNow();
+      }},
+    {"/api/calendar/refresh", HTTP_POST, []() {
+        if (!auth()) return;
+        Calendar::refreshNow();
+        sendOk();
+      }},
+    {"/api/timer", HTTP_POST, handleTimer},
+    {"/api/stopwatch", HTTP_POST, handleStopwatch},
+    {"/api/reboot", HTTP_POST, []() {
+        if (!auth()) return;
+        sendOk();
+        restartAt = millis() + 500;
+      }},
+    {"/api/rescue", HTTP_POST, []() {
+        if (!auth()) return;
+        sendOk();
+        delay(200);
+        SafeBoot::rebootIntoRescue();
+      }},
+    {"/api/factory", HTTP_POST, []() {
+        if (!auth()) return;
+        if (!settings.factoryReset(server.arg("keepwifi") == "1")) {
+          server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
+          return;
+        }
+        sendOk();
+        restartAt = millis() + 800;
+      }},
+};
+
+class RouteTable : public esp8266webserver::RequestHandler<WiFiServer> {
+ public:
+  bool canHandle(HTTPMethod method, const String& uri) override { return find(method, uri) >= 0; }
+  bool handle(ESP8266WebServer&, HTTPMethod method, const String& uri) override {
+    const int i = find(method, uri);
+    if (i < 0) return false;
+    void (*fn)();
+    memcpy_P(&fn, &ROUTES[i].fn, sizeof fn);
+    fn();
+    return true;
+  }
+
+ private:
+  static int find(HTTPMethod method, const String& uri) {
+    for (size_t i = 0; i < sizeof ROUTES / sizeof ROUTES[0]; i++) {
+      HTTPMethod m;
+      memcpy_P(&m, &ROUTES[i].method, sizeof m);
+      if ((m == HTTP_ANY || m == method) && strcmp_P(uri.c_str(), ROUTES[i].path) == 0) return (int)i;
+    }
+    return -1;
+  }
+};
+
 static void setupWeb() {
-  // Panel: strona skompresowana gzipem w czasie budowania (tools/make_web.py).
-  server.on(F("/"), HTTP_GET, []() {
-    if (!auth()) return;
-    server.sendHeader(F("Content-Encoding"), F("gzip"));
-    server.sendHeader(F("Cache-Control"), F("no-cache"));
-    server.send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(PANEL_GZ), PANEL_GZ_LEN);
-  });
-  server.on(F("/style.css"), HTTP_GET, []() { server.send_P(200, PSTR("text/css"), PAGE_CSS); });
-  server.on(F("/api/state"), HTTP_GET, handleState);
-  server.on(F("/api/settings"), HTTP_GET, handleSettingsGet);
-  server.on(F("/api/settings"), HTTP_POST, handleSettingsPost);
-  server.on(F("/api/themes"), HTTP_GET, handleThemes);
-  server.on(F("/api/scan"), HTTP_GET, handleScan);
-  server.on(F("/api/screen.bmp"), HTTP_GET, handleScreenshot);
-  server.on(F("/api/screen"), HTTP_POST, []() {
-    if (!auth()) return;
-    Ui::show(server.arg("id").toInt());
-    sendOk();
-  });
-  server.on(F("/api/brightness"), HTTP_POST, []() {  // podgląd suwaka (bez zapisu)
-    if (!auth()) return;
-    Ui::previewBrightness(server.arg("v").toInt());
-    sendOk();
-  });
-  server.on(F("/api/weather/refresh"), HTTP_POST, []() {
-    if (!auth()) return;
-    Weather::refreshNow(false);
-    sendOk();
-  });
-  server.on(F("/api/calendar/list"), HTTP_GET, []() {
-    if (!auth()) return;
-    calendarProxy(F("&list=1"));
-  });
-  server.on(F("/api/calendar/select"), HTTP_POST, []() {
-    if (!auth()) return;
-    String ids = server.arg("ids"), enc;
-    for (char ch : ids) {  // identyfikatory kalendarzy: litery, cyfry, @ . _ - # i przecinki
-      if (isalnum((unsigned char)ch) || ch == '.' || ch == '_' || ch == '-' || ch == ',') enc += ch;
-      else if (ch == '@') enc += F("%40");
-      else if (ch == '#') enc += F("%23");
-    }
-    calendarProxy(String(F("&select=")) + enc);
-    Calendar::refreshNow();
-  });
-  server.on(F("/api/calendar/refresh"), HTTP_POST, []() {
-    if (!auth()) return;
-    Calendar::refreshNow();
-    sendOk();
-  });
-  server.on(F("/api/timer"), HTTP_POST, handleTimer);
-  server.on(F("/api/stopwatch"), HTTP_POST, handleStopwatch);
-  server.on(F("/api/reboot"), HTTP_POST, []() {
-    if (!auth()) return;
-    sendOk();
-    restartAt = millis() + 500;
-  });
-  server.on(F("/api/rescue"), HTTP_POST, []() {
-    if (!auth()) return;
-    sendOk();
-    delay(200);
-    SafeBoot::rebootIntoRescue();
-  });
-  server.on(F("/api/factory"), HTTP_POST, []() {
-    if (!auth()) return;
-    if (!settings.factoryReset(server.arg("keepwifi") == "1")) {
-      server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
-      return;
-    }
-    sendOk();
-    restartAt = millis() + 800;
-  });
+  server.addHandler(new RouteTable());
   WebAuth::setup(server);
   Ota::setup(server);
   StockFw::setup(server, []() {

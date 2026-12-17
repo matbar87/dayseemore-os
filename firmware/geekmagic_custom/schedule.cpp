@@ -1,5 +1,6 @@
 #include "schedule.h"
 #include <stdio.h>
+#include "pstr.h"
 
 namespace {
 
@@ -69,7 +70,7 @@ bool Schedule::parse(const char* iso) {
 }
 
 void Schedule::format(char* buf, size_t n) const {
-  snprintf(buf, n, "%04d-%02d-%02dT%02d:%02d", year, mon, day, hour, minute);
+  snprintf_P(buf, n, PSTR("%04d-%02d-%02dT%02d:%02d"), year, mon, day, hour, minute);
 }
 
 time_t Schedule::first() const { return makeLocal(year, mon, day, hour, minute); }
@@ -78,20 +79,20 @@ time_t Schedule::next(time_t now) const { return search(*this, now, +1); }
 
 void Schedule::describe(char* buf, size_t n) const {
   char hm[8];
-  snprintf(hm, sizeof hm, "%02d:%02d", hour, minute);
+  snprintf_P(hm, sizeof hm, PSTR("%02d:%02d"), hour, minute);
   switch (repeat) {
-    case R_DAILY: snprintf(buf, n, "codziennie o %s", hm); break;
-    case R_WORKDAYS: snprintf(buf, n, "w dni robocze o %s", hm); break;
+    case R_DAILY: snprintf_P(buf, n, PSTR("codziennie o %s"), hm); break;
+    case R_WORKDAYS: snprintf_P(buf, n, PSTR("w dni robocze o %s"), hm); break;
     case R_WEEKLY: {
       struct tm f = {};
       time_t ft = first();
       localtime_r(&ft, &f);
-      snprintf(buf, n, "co tydzień (%s) o %s", WDAY_SHORT[f.tm_wday % 7], hm);
+      snprintf_P(buf, n, PSTR("co tydzień (%s) o %s"), WDAY_SHORT[f.tm_wday % 7], hm);
       break;
     }
-    case R_MONTHLY: snprintf(buf, n, "co miesiąc %d. dnia o %s", day, hm); break;
-    case R_YEARLY: snprintf(buf, n, "co roku %02d.%02d o %s", day, mon, hm); break;
-    default: snprintf(buf, n, "%02d.%02d.%04d o %s", day, mon, year, hm); break;
+    case R_MONTHLY: snprintf_P(buf, n, PSTR("co miesiąc %d. dnia o %s"), day, hm); break;
+    case R_YEARLY: snprintf_P(buf, n, PSTR("co roku %02d.%02d o %s"), day, mon, hm); break;
+    default: snprintf_P(buf, n, PSTR("%02d.%02d.%04d o %s"), day, mon, year, hm); break;
   }
 }
 

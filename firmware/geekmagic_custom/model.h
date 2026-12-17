@@ -86,7 +86,7 @@ struct CalEvent {
   long long start = 0;      // epoch (s)
   long long end = 0;
   bool allDay = false;
-  uint32_t color = 0x7DD3FC;  // kolor kalendarza 0xRRGGBB
+  uint32_t color = 0;  // kolor kalendarza 0xRRGGBB (zero domyślnie: obiekt bez wzorca w RAM)
 };
 
 struct CalendarData {
