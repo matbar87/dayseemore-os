@@ -14,6 +14,7 @@ struct RtcState {
   uint32_t crashCount;
   uint32_t forceRescue;
   uint32_t risky;  // SafeBoot::Risk trwającej operacji
+  uint32_t riskCrashes;  // awarie z rzędu w ryzykownej operacji (zerowane po udanej operacji)
   uint32_t adminLen;
   char admin[64];  // hasło panelu z ostatniego normalnego startu (dla głębokiego trybu ratunkowego)
   uint32_t check;
@@ -26,6 +27,7 @@ static bool fsOk = false;
 static bool deep = false;
 static bool physical = false;
 static SafeBoot::Risk lastCrashRisk = SafeBoot::RISK_NONE;
+static uint8_t lastCrashReason = 0, lastCrashCause = 0;
 static const char* rescueReason = "";
 
 static uint32_t checksum(const RtcState& s) {
@@ -72,7 +74,12 @@ bool SafeBoot::begin() {
   // Restart w trakcie ryzykownej operacji (synchronicznej - nasz kod nie restartuje wtedy urządzenia)
   // to awaria także wtedy, gdy SDK zgłasza "software restart" (abort() przy braku pamięci).
   const bool riskyCrash = rtc.risky && !powerOn;
-  if (riskyCrash) lastCrashRisk = static_cast<SafeBoot::Risk>(rtc.risky);
+  if (riskyCrash) {
+    lastCrashRisk = static_cast<SafeBoot::Risk>(rtc.risky);
+    lastCrashReason = ri->reason;
+    lastCrashCause = ri->exccause;
+    rtc.riskCrashes++;
+  }
   if (crashed || riskyCrash) rtc.crashCount++;
   else rtc.crashCount = 0;
   rtc.risky = 0;
@@ -162,3 +169,19 @@ void SafeBoot::clearRisky() {
 }
 
 SafeBoot::Risk SafeBoot::crashedIn() { return lastCrashRisk; }
+uint32_t SafeBoot::riskCrashes() { return rtc.riskCrashes; }
+
+void SafeBoot::riskSucceeded() {
+  if (!rtc.riskCrashes) return;
+  rtc.riskCrashes = 0;
+  rtcSave();
+}
+
+void SafeBoot::crashText(char* buf, size_t n) {
+  switch (lastCrashReason) {
+    case REASON_EXCEPTION_RST: snprintf_P(buf, n, PSTR("wyjątek %u"), lastCrashCause); break;
+    case REASON_SOFT_WDT_RST: snprintf_P(buf, n, PSTR("watchdog programowy")); break;
+    case REASON_WDT_RST: snprintf_P(buf, n, PSTR("watchdog sprzętowy")); break;
+    default: snprintf_P(buf, n, PSTR("brak pamięci?")); break;
+  }
+}

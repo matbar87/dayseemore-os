@@ -198,7 +198,7 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
-    if (k.startsWith("cal_")) calChanged = true;
+    if (k.startsWith("cal_") && k != "cal_cycle") calChanged = true;
   }
   const bool save = !server.hasArg("nosave");
   if (save && !settings.save()) {
@@ -409,6 +409,11 @@ constexpr Route ROUTES[] PROGMEM = {
     {"/api/brightness", HTTP_POST, []() {  // podgląd suwaka (bez zapisu)
         if (!auth()) return;
         Ui::previewBrightness(server.arg("v").toInt());
+        sendOk();
+      }},
+    {"/api/colortest", HTTP_POST, []() {
+        if (!auth()) return;
+        Ui::colorTest(15);
         sendOk();
       }},
     {"/api/weather/refresh", HTTP_POST, []() {

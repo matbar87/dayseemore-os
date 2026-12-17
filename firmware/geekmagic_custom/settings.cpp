@@ -31,6 +31,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"admin", T_STR, F_SECRET, &settings.adminPass, 0, 0},
     {"brightness", T_INT, 0, &settings.brightness, 0, 100},
     {"shift_y", T_INT, 0, &settings.shiftY, 0, 14},
+    {"swap_rb", T_BOOL, 0, &settings.swapRB, 0, 1},
     {"night_en", T_BOOL, 0, &settings.nightEn, 0, 1},
     {"night_from", T_INT, 0, &settings.nightFrom, 0, 1439},
     {"night_to", T_INT, 0, &settings.nightTo, 0, 1439},
@@ -72,7 +73,8 @@ constexpr Field FIELDS[] PROGMEM = {
     {"sw_rep", T_SCHED_REP, 0, &settings.swAt, 0, 5},
     {"cal_url", T_STR, 0, &settings.calUrl, 0, 200},     // dla T_STR: max = maks. długość (0 = 64)
     {"cal_token", T_STR, 0, &settings.calToken, 0, 64},
-    {"cal_int", T_INT, 0, &settings.calInterval, 5, 240},
+    {"cal_int", T_INT, 0, &settings.calInterval, 5, 1440},
+    {"cal_cycle", T_INT, 0, &settings.calCycle, 0, 120},
 };
 
 const size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);

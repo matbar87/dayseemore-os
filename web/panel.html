@@ -314,8 +314,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <h2>2. Połączenie</h2>
     <label>URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)</label><input id="cal_url" maxlength="200" spellcheck="false">
     <label>Odświeżanie</label>
-    <select id="cal_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option></select>
-    <div class="btns"><button class="pri" data-save="cal_url,cal_token,cal_int">Zapisz i połącz</button><span class="msg"></span></div>
+    <select id="cal_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option><option value="360">co 6 godzin</option><option value="720">co 12 godzin</option><option value="1440">raz na dobę</option></select>
+    <label>Na ekranie: następne wydarzenie co</label>
+    <select id="cal_cycle"><option value="0">nie przełączaj</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option></select>
+    <div class="btns"><button class="pri" data-save="cal_url,cal_token,cal_int,cal_cycle">Zapisz i połącz</button><span class="msg"></span></div>
     <p class="note">Zmiana tokenu wymaga wklejenia nowej wersji skryptu i <b>Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa</b> (adres /exec się nie zmienia).</p>
   </div>
   <div class="card">
@@ -377,6 +379,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <div><label>Jasność nocna <span id="brtNightV"></span></label><input type="range" min="0" max="100" id="night_brt"></div>
     </div>
     <div class="btns"><button class="pri" data-save="brightness,night_en,night_from,night_to,night_brt">Zapisz</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>Zgodność kolorów</h2>
+    <p class="note" style="margin-top:0">Plansza testowa pokazuje przez 15 s pasy podpisane nazwą koloru (podgląd obok pokazuje, jak powinny wyglądać). Jeśli na urządzeniu pas „czerwony” jest niebieski, włącz zamianę kanałów.</p>
+    <label class="check"><input type="checkbox" id="swap_rb">Zamień czerwony z niebieskim</label>
+    <div class="btns"><button id="colorTest">Pokaż test kolorów</button><button class="pri" data-save="swap_rb">Zapisz</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Położenie obrazu</h2>
@@ -555,6 +563,8 @@ $('themeUndo').onclick=async()=>{const b={nosave:1,theme:saved.theme};for(const 
 let bt;
 function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80)}
 $('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
+$('colorTest').onclick=async()=>{await api('/api/colortest',{});setTimeout(shot,400)};
+$('swap_rb').onchange=e=>api('/api/settings',{nosave:1,swap_rb:e.target.checked?1:0});
 let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}),150)};
 $('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};
@@ -688,7 +698,7 @@ function render(){
   $('dev').innerHTML=devKv+`<span>Czas</span><span>${n.time_valid?n.time:'brak synchronizacji'}</span><span>Wolna pamięć</span><span>${n.heap} B</span><span>Jasność teraz</span><span>${n.brightness_now}%</span>`;
   // pogoda
   $('wxNow').innerHTML=wxHtml(w);
-  $('wxMore').innerHTML=w.valid?`<span>Wilgotność</span><span>${w.humidity}%</span><span>Wiatr</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>Ciśnienie</span><span>${Math.round(w.pressure)} hPa</span><span>Słońce</span><span>wschód ${hm(w.sunrise)}, zachód ${hm(w.sunset)}</span><span>Powietrze</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':'brak danych'}</span>`+(w.uv>=0?`<span>Indeks UV</span><span>${w.uv.toFixed(1)}</span>`:''):'';
+  $('wxMore').innerHTML=w.valid?`<span>Wilgotność</span><span>${w.humidity}%</span><span>Wiatr</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>Ciśnienie</span><span>${Math.round(w.pressure)} hPa</span><span>Słońce</span><span>wschód ${hm(w.sunrise)}, zachód ${hm(w.sunset)}</span><span>Powietrze</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':'brak danych'}</span>`+(w.pop>=0?`<span>Opady dziś</span><span>szansa do ${w.pop}% (od teraz do północy)</span>`:'')+(w.uv>=0?`<span>Indeks UV</span><span>${w.uv.toFixed(1)}</span>`:''):'';
   $('wxDays').innerHTML=w.valid?daysHtml(w.days):'';
   $('wxAgo').textContent=w.ago>=0?'aktualizacja '+(w.ago<90?'przed chwilą':Math.round(w.ago/60)+' min temu'):'';
   // kalendarz

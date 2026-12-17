@@ -79,16 +79,54 @@ void wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1
   fitText(c, l2, font, maxW);
 }
 
+// Zawijanie po słowach do maks. maxLines linii (każda do n bajtów); nadmiar w ostatniej linii
+// kończy się kropką. Zwraca liczbę linii.
+int wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (*out)[64], int maxLines) {
+  int lines = 0;
+  const char* p = text;
+  while (*p && lines < maxLines) {
+    while (*p == ' ') p++;
+    char* l = out[lines++];
+    snprintf_P(l, 64, PSTR("%s"), p);
+    if (c.textWidth(l, font) <= maxW) break;
+    if (lines == maxLines) {
+      fitText(c, l, font, maxW);
+      break;
+    }
+    size_t best = 0;
+    for (size_t i = 1; p[i] && i < 63; i++) {
+      if (p[i] != ' ') continue;
+      char tmp[64];
+      snprintf_P(tmp, sizeof tmp, PSTR("%.*s"), (int)i, p);
+      if (c.textWidth(tmp, font) <= maxW) best = i;
+      else break;
+    }
+    if (best == 0) {  // jedno bardzo długie słowo
+      fitText(c, l, font, maxW);
+      break;
+    }
+    l[best] = 0;
+    p += best;
+  }
+  return lines;
+}
+
+// Komunikat w karcie: tytuł, opis (zawijany, do 3 linii) i opcjonalna linia w kolorze akcentu.
 void message(Canvas& c, const char* a, const char* b, const char* d, const Colors& k) {
-  c.text(a, 120, CARD_Y + 40, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
-  if (b) c.text(b, 120, CARD_Y + 64, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
-  if (d) c.text(d, 120, CARD_Y + 86, FONT_SMALL, k.accent, k.card, C_BASE, 0, false);
+  char lines[3][64];
+  const int n = b ? wrapLines(c, b, FONT_SMALL, CARD_W - 20, lines, d ? 2 : 3) : 0;
+  const int total = 1 + n + (d ? 1 : 0);
+  int y = CARD_Y + 52 - (total - 1) * 10;  // blok wyśrodkowany w karcie
+  c.text(a, 120, y, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+  y += 24;
+  for (int i = 0; i < n; i++, y += 20) c.text(lines[i], 120, y, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+  if (d) c.text(d, 120, y, FONT_SMALL, k.accent, k.card, C_BASE, 0, false);
 }
 
 }  // namespace
 
 void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
-                          bool full) {
+                          bool full, int page) {
   const Colors k(t);
   char buf[sizeof(CalendarData::error)], l1[64], l2[64], t1[16], t2[16];
   if (full) c.fillRect(0, 0, 240, 240, k.bg);
@@ -112,25 +150,26 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   }
   if (!cal.valid) {
     if (cal.error[0]) {
-      snprintf_P(buf, sizeof buf, PSTR("%s"), cal.error);
-      fitText(c, buf, FONT_SMALL, CARD_W - 16);
-      message(c, RS("Brak danych kalendarza"), buf, nullptr, k);
+      message(c, RS("Brak danych kalendarza"), cal.error, nullptr, k);
     } else {
       message(c, RS("Pobieranie kalendarza..."), nullptr, nullptr, k);
     }
     return;
   }
 
-  // Wybór: trwające albo najbliższe wydarzenie z godziną; gdy brak - pierwsze całodniowe.
-  int main = -1;
-  for (int i = 0; i < cal.count && main < 0; i++)
-    if (!cal.ev[i].allDay && cal.ev[i].end > now) main = i;
-  for (int i = 0; i < cal.count && main < 0; i++)
-    if (cal.ev[i].allDay && cal.ev[i].end > now) main = i;
-  if (main < 0) {
+  // Aktualne wydarzenia: z godziną (trwające i przyszłe, wg początku), potem całodniowe.
+  // Główna karta pokazuje po kolei każde z nich (page zmienia się co kilka sekund).
+  int act[CalendarData::MAX], na = 0;
+  for (int i = 0; i < cal.count; i++)
+    if (!cal.ev[i].allDay && cal.ev[i].end > now) act[na++] = i;
+  for (int i = 0; i < cal.count; i++)
+    if (cal.ev[i].allDay && cal.ev[i].end > now) act[na++] = i;
+  if (na == 0) {
     message(c, RS("Na dziś to wszystko"), RS("brak kolejnych wydarzeń"), nullptr, k);
     return;
   }
+  const int cur = (page < 0 ? 0 : page) % na;
+  const int main = act[cur];
 
   const CalEvent& e = cal.ev[main];
   const uint16_t evCol = rgb565(e.color);
@@ -150,6 +189,14 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
     if (mins < 60) snprintf_P(buf, sizeof buf, PSTR("Za %ld min · %s"), mins, t1);
     else snprintf_P(buf, sizeof buf, PSTR("O %s · za %ld g %ld min"), t1, mins / 60, mins % 60);
   }
+  int whenW = TW;
+  if (na > 1) {  // numer pozycji w prawym górnym rogu karty
+    char pg[8];
+    snprintf_P(pg, sizeof pg, PSTR("%u/%u"), (uint8_t)(cur + 1), (uint8_t)na);
+    c.text(pg, CARD_X + CARD_W - 12, CARD_Y + 22, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
+    whenW -= c.textWidth(pg, FONT_SMALL) + 8;
+  }
+  fitText(c, buf, FONT_SMALL, whenW);
   c.text(buf, TX, CARD_Y + 22, FONT_SMALL, whenCol, k.card, L_BASE, 0, false);
 
   // Tytuł (1-2 linie)
@@ -162,12 +209,9 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   else snprintf_P(buf, sizeof buf, PSTR("%s – %s"), t1, t2);
   c.text(buf, TX, CARD_Y + 88, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
-  // Kolejne: wydarzenia z godziną po głównym, potem całodniowe
+  // Lista: kolejne pozycje po tej z karty (po ostatniej wraca do początku).
   int order[CalendarData::MAX], n = 0;
-  for (int i = 0; i < cal.count; i++)
-    if (i != main && !cal.ev[i].allDay && cal.ev[i].end > now && cal.ev[i].start >= e.start) order[n++] = i;
-  for (int i = 0; i < cal.count; i++)
-    if (i != main && cal.ev[i].allDay && cal.ev[i].end > now) order[n++] = i;
+  for (int j = 1; j < na; j++) order[n++] = act[(cur + j) % na];
   const int rows = n > 3 ? 3 : n;
   for (int r = 0; r < rows; r++) {
     const CalEvent& x = cal.ev[order[r]];

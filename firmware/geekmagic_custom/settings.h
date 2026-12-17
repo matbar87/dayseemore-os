@@ -15,6 +15,7 @@ struct Settings {
   String adminPass;           // pusty = brak hasła (jak w stocku)
   // Ekran
   int brightness = 80;        // 0..100 %
+  bool swapRB = false;        // zamiana czerwony <-> niebieski w sterowniku ekranu
   int shiftY = 8;            // przesunięcie obrazu w górę (px): obudowa zasłania dół matrycy
   bool nightEn = false;
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
@@ -50,6 +51,7 @@ struct Settings {
   // Kalendarz Google: adres wdrożonego skryptu Apps Script (…/exec) i wspólny token
   String calUrl, calToken;
   int calInterval = 10;       // minuty
+  int calCycle = 6;           // co ile sekund karta kalendarza pokazuje następne wydarzenie (0 = stale pierwsze)
 
   bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 

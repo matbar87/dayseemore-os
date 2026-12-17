@@ -18,9 +18,11 @@ bool force = true;
 uint32_t lastAttemptMs = 0, lastOkMs = 0;
 bool everOk = false;
 int lastYday = -1;
-// Poprzedni start zakończył się awarią w trakcie połączenia TLS: nie łączymy się automatycznie,
-// dopóki użytkownik nie odświeży kalendarza ręcznie (inaczej groziłaby pętla restartów).
+// Poprzedni start zakończył się awarią w trakcie połączenia TLS: kolejna próba dopiero po przerwie
+// (10, 20 min), a po 3 awariach z rzędu - dopiero po ręcznym odświeżeniu (bez pętli restartów).
 bool pausedAfterCrash = false;
+uint32_t crashDelayMs = 0;
+const uint32_t MAX_TLS_CRASHES = 3;
 bool crashChecked = false;
 
 // Znacznik w pamięci RTC na czas połączenia TLS (patrz SafeBoot::markRisky).
@@ -183,19 +185,21 @@ void update() {
     setError(err);
     return;
   }
-  CalendarData n;
-  n.configured = true;
-  n.valid = true;
+  SafeBoot::riskSucceeded();
+  // Bez tymczasowego CalendarData na stosie (0,8 KB - stos pętli ma tylko 4 KB).
+  cal.configured = true;
+  cal.valid = true;
+  cal.error[0] = 0;
+  cal.count = 0;
   for (JsonObject e : doc["events"].as<JsonArray>()) {
-    if (n.count >= CalendarData::MAX) break;
-    CalEvent& x = n.ev[n.count++];
+    if (cal.count >= CalendarData::MAX) break;
+    CalEvent& x = cal.ev[cal.count++];
     snprintf_P(x.title, sizeof x.title, PSTR("%s"), e["t"] | "");
     x.start = e["s"] | 0LL;
     x.end = e["e"] | 0LL;
     x.allDay = (e["a"] | 0) != 0;
     x.color = parseColor(e["c"] | "");
   }
-  cal = n;
   everOk = true;
   lastOkMs = millis();
   changed = true;
@@ -224,11 +228,24 @@ void Calendar::loop() {
   if (!crashChecked) {
     crashChecked = true;
     if (SafeBoot::crashedIn() == SafeBoot::RISK_TLS) {
-      pausedAfterCrash = true;
-      setError(F("restart w trakcie pobierania - odśwież ręcznie w panelu"));
+      char why[40];
+      SafeBoot::crashText(why, sizeof why);
+      const uint32_t n = SafeBoot::riskCrashes();
+      if (n >= MAX_TLS_CRASHES) {
+        pausedAfterCrash = true;
+        setError(String(F("awaria pobierania (")) + why + F(") - odśwież w panelu"));
+      } else {
+        crashDelayMs = n * 600000UL;
+        setError(String(F("awaria pobierania (")) + why + F("), ponowię za ") + n * 10 + F(" min"));
+      }
     }
   }
   if (pausedAfterCrash) return;
+  if (crashDelayMs) {
+    if (millis() < crashDelayMs) return;
+    crashDelayMs = 0;
+    force = true;
+  }
   if (WiFi.status() != WL_CONNECTED) return;
   const time_t now = time(nullptr);
   if (now < TIME_VALID) return;
@@ -249,6 +266,7 @@ void Calendar::loop() {
 
 void Calendar::refreshNow() {
   pausedAfterCrash = false;
+  crashDelayMs = 0;
   crashChecked = true;
   force = true;
   cal.error[0] = 0;

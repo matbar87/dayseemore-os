@@ -39,6 +39,7 @@ struct WeatherData {
   int aqi = -1;            // European AQI, -1 = brak danych
   float pm25 = -1, pm10 = -1;
   float uvMax = -1;        // maks. indeks UV dziś, -1 = brak
+  int popToday = -1;       // maks. szansa opadów (%) od bieżącej godziny do końca dnia, -1 = brak
   DayForecast days[2];     // [0] jutro, [1] pojutrze
 };
 

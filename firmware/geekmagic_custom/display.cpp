@@ -32,6 +32,12 @@ int Display::brightness() { return currentBrightness; }
 
 TftCanvas& Display::canvas() { return tftCanvas; }
 
+void Display::swapRedBlue(bool swap) {
+  // MADCTL dla rotacji 0 to sam bit kolejności kolorów; bit 3 (0x08) zamienia R z B.
+  tft.writecommand(ST7789_MADCTL);
+  tft.writedata(swap ? (TFT_MAD_COLOR_ORDER ^ 0x08) : TFT_MAD_COLOR_ORDER);
+}
+
 void Display::message(const char* title, const char* line1, const char* line2, const Theme& t) {
   Canvas& c = tftCanvas;  // domyślne argumenty text() są zadeklarowane w interfejsie Canvas
   const uint16_t bg = rgb565(t.bg);

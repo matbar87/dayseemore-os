@@ -54,11 +54,12 @@ void update() {
            "pressure_msl,wind_speed_10m,wind_direction_10m"
            "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,weather_code,"
            "precipitation_probability_max,precipitation_sum,wind_speed_10m_max"
-           "&hourly=temperature_2m&timezone=auto&forecast_days=3&wind_speed_unit=kmh");
+           "&hourly=temperature_2m,precipitation_probability&timezone=auto&forecast_days=3&wind_speed_unit=kmh");
   JsonDocument filter;
   filter["current"] = true;
   filter["daily"] = true;
   filter["hourly"]["temperature_2m"] = true;
+  filter["hourly"]["precipitation_probability"] = true;
   JsonDocument doc;
   String e = fetch(url, doc, filter);
   if (e.length()) {
@@ -88,7 +89,13 @@ void update() {
   n.sunrise = isoMinutes(day["sunrise"][0] | "");
   n.sunset = isoMinutes(day["sunset"][0] | "");
   n.uvMax = day["uv_index_max"][0].isNull() ? -1.0f : day["uv_index_max"][0].as<float>();
-  // Jutro i pojutrze. Godziny w "hourly" zaczynają się o 00:00 dziś (czas lokalny miejsca).
+  // Godziny w "hourly" zaczynają się o 00:00 dziś (czas lokalny miejsca).
+  // Szansa opadów dziś: maksimum od bieżącej godziny (wg "current.time" miejsca) do 23:00.
+  JsonArray pops = doc["hourly"]["precipitation_probability"];
+  const int nowMin = isoMinutes(cur["time"] | "");
+  for (int h = nowMin >= 0 ? nowMin / 60 : 24; h < 24 && h < (int)pops.size(); h++)
+    if (!pops[h].isNull()) n.popToday = max(n.popToday, pops[h].as<int>());
+  // Jutro i pojutrze.
   JsonArray hourly = doc["hourly"]["temperature_2m"];
   for (int d = 0; d < 2; d++) {
     DayForecast& f = n.days[d];
@@ -180,11 +187,11 @@ void Weather::toJson(String& out) {
   snprintf_P(b, sizeof b, PSTR("{\"valid\":%s,\"temp\":%.1f,\"feels\":%.1f,\"tmin\":%.1f,\"tmax\":%.1f,\"humidity\":%d,"
            "\"wind\":%.1f,\"wind_dir\":%d,\"wind_dir_txt\":\"%s\",\"pressure\":%.0f,\"code\":%d,\"desc\":\"%s\","
            "\"is_day\":%s,\"sunrise\":%d,\"sunset\":%d,\"aqi\":%d,\"aqi_txt\":\"%s\",\"pm25\":%.1f,\"pm10\":%.1f,"
-           "\"uv\":%.1f,\"ago\":%ld,"),
+           "\"uv\":%.1f,\"pop\":%d,\"ago\":%ld,"),
            w.valid ? "true" : "false", w.temp, w.feels, w.tmin, w.tmax, w.humidity, w.wind, w.windDir,
            Screen::windDirection(w.windDir), w.pressure, w.code, Screen::weatherDescription(w.code),
            w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), w.pm25, w.pm10,
-           w.uvMax, everOk ? (long)updatedAgoSec() : -1L);
+           w.uvMax, w.popToday, everOk ? (long)updatedAgoSec() : -1L);
   out = b;
   out += F("\"days\":[");
   for (int d = 0; d < 2; d++) {

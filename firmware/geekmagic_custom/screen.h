@@ -14,13 +14,15 @@ namespace Screen {
   // Minutnik / stoper: full=true rysuje cały ekran, false tylko zmieniające się pola (co sekundę).
   void drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full);
   void drawStopwatch(Canvas& c, const ScreenState& s, const StopwatchView& v, const Theme& t, bool full);
-  // Kalendarz: bieżące / najbliższe wydarzenie dziś + kolejne na liście. now = epoch (s).
+  // Kalendarz: wydarzenie nr page (modulo liczba aktualnych) w karcie + kolejne na liście. now = epoch (s).
   void drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
-                    bool full);
+                    bool full, int page = 0);
   // Prognoza na jutro i pojutrze (z danych pogody). full=false: tylko zegar w nagłówku.
   void drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool full);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
+  // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).
+  void drawColorTest(Canvas& c);
 
   // Wspólne z panelem / API:
   const char* weatherDescription(int code);   // opis po polsku

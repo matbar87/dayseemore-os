@@ -15,4 +15,6 @@ namespace Ui {
   void message(const char* title, const char* line1, const char* line2);
   // Rysuje pełny bieżący widok na podanym canvasie (zrzut ekranu dla panelu).
   void render(Canvas& c);
+  // Plansza testu kolorów na `seconds` s (porównanie ekranu z podglądem w panelu).
+  void colorTest(int seconds);
 }

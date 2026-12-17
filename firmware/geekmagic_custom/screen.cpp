@@ -222,17 +222,59 @@ void arrow(Canvas& c, int cx, int cy, int towardsDeg, uint16_t col, uint16_t bg)
                  lroundf(cx - px * 4 - dx * 0.5f), lroundf(cy - py * 4 - dy * 0.5f), col);
 }
 
-void minMax(Canvas& c, int x, int base, float tmin, float tmax, const Colors& k) {
+// ▼ min ▲ max; draw=false tylko mierzy. Zwraca x za ostatnim znakiem.
+// Mniejsza czcionka ma też ciaśniejsze odstępy i liczby bez "°" (miejsce na szansę opadów).
+int minMax(Canvas& c, int x, int base, float tmin, float tmax, const Colors& k, const uint8_t* font = FONT_TEXT,
+           bool draw = true) {
   char buf[12];
+  const bool big = font == FONT_TEXT;
+  const int gap = big ? 12 : 6, tx = big ? 13 : 11;
   // ▼ min
-  c.fillTriangle(x, base - 10, x + 9, base - 10, x + 4, base - 2, k.cold);
-  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmin));
-  c.text(buf, x + 13, base, FONT_TEXT, k.cold, k.card, L_BASE, 0, false);
-  x += 13 + c.textWidth(buf, FONT_TEXT) + 12;
+  snprintf_P(buf, sizeof buf, big ? PSTR("%d" DEG) : PSTR("%d"), roundTemp(tmin));
+  if (draw) {
+    c.fillTriangle(x, base - 10, x + 9, base - 10, x + 4, base - 2, k.cold);
+    c.text(buf, x + tx, base, font, k.cold, k.card, L_BASE, 0, false);
+  }
+  x += tx + c.textWidth(buf, font) + gap;
   // ▲ max
-  c.fillTriangle(x + 4, base - 11, x, base - 3, x + 9, base - 3, k.warm);
-  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmax));
-  c.text(buf, x + 13, base, FONT_TEXT, k.warm, k.card, L_BASE, 0, false);
+  snprintf_P(buf, sizeof buf, big ? PSTR("%d" DEG) : PSTR("%d"), roundTemp(tmax));
+  if (draw) {
+    c.fillTriangle(x + 4, base - 11, x, base - 3, x + 9, base - 3, k.warm);
+    c.text(buf, x + tx, base, font, k.warm, k.card, L_BASE, 0, false);
+  }
+  return x + tx + c.textWidth(buf, font);
+}
+
+// Parasol (11 x 13 px), base = linia bazowa tekstu obok.
+void umbrella(Canvas& c, int x, int base, uint16_t col, uint16_t bg) {
+  const int cx = x + 5, top = base - 12;
+  c.fillCircle(cx, top + 5, 5.5f, col, bg);
+  c.fillRect(x - 1, top + 5, 13, 7, bg);  // dolna połowa koła: zostaje czasza
+  c.wideLine(cx, top + 4, cx, base - 1, 1.5f, col, bg);
+  c.wideLine(cx, base - 1, cx - 3, base - 1, 1.5f, col, bg);
+}
+
+// Rząd min/max w karcie, a z prawej (gdy znana) szansa opadów dziś: parasol + "40%".
+void minMaxPop(Canvas& c, int x, int base, const WeatherData& w, const Colors& k) {
+  if (w.popToday < 0) {
+    minMax(c, x, base, w.tmin, w.tmax, k);
+    return;
+  }
+  char pop[8];
+  snprintf_P(pop, sizeof pop, PSTR("%u%%"), (uint8_t)(w.popToday > 100 ? 100 : w.popToday));
+  const int maxX = CARD_X + CARD_W - 6;
+  const int popW = 13 + c.textWidth(pop, FONT_SMALL);
+  const uint8_t* f = FONT_TEXT;
+  int end = minMax(c, x, base, w.tmin, w.tmax, k, f, false);
+  if (end + 8 + popW > maxX) {
+    f = FONT_SMALL;
+    end = minMax(c, x, base, w.tmin, w.tmax, k, f, false);
+  }
+  minMax(c, x, base, w.tmin, w.tmax, k, f);
+  if (end + 5 + popW > maxX) return;  // nie mieści się nawet mniejszą czcionką
+  const int px = maxX - popW;         // do prawej krawędzi karty
+  umbrella(c, px, base, k.cold, k.card);
+  c.text(pop, px + 13, base, FONT_SMALL, k.cold, k.card, L_BASE, 0, false);
 }
 
 void cardMessage(Canvas& c, const char* l1, const char* l2, const char* l3, const Colors& k) {
@@ -402,7 +444,7 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
     snprintf_P(buf, sizeof buf, PSTR("Odczuwalna %d" DEG), roundTemp(w->feels));
     c.text(buf, COL2_X, CARD_Y + 38, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
-    minMax(c, COL2_X, CARD_Y + 56, w->tmin, w->tmax, k);
+    minMaxPop(c, COL2_X, CARD_Y + 56, *w, k);
   }
 
   // Rząd 1: wilgotność | wiatr | ciśnienie

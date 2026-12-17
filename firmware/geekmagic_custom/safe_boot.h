@@ -30,4 +30,9 @@ namespace SafeBoot {
   void clearRisky();
   // Ryzykowna operacja, w trakcie której nastąpiła awaria przed tym startem (RISK_NONE = brak).
   Risk crashedIn();
+  // Liczba awarii z rzędu w ryzykownych operacjach (przetrwa restarty; zeruje riskSucceeded()).
+  uint32_t riskCrashes();
+  void riskSucceeded();
+  // Krótki opis przyczyny awarii z crashedIn() (np. "wyjątek 28", "watchdog programowy").
+  void crashText(char* buf, size_t n);
 }

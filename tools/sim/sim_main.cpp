@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
   w.humidity = 87; w.wind = 12.3f; w.windDir = 225; w.pressure = 1013.4f;
   w.code = 3; w.isDay = true;
   w.sunrise = 7 * 60 + 38; w.sunset = 15 * 60 + 24;
-  w.aqi = 32; w.pm25 = 11; w.uvMax = 0.6f;
+  w.aqi = 32; w.pm25 = 11; w.uvMax = 0.6f; w.popToday = 40;
 
   ScreenState s;
   s.timeValid = true; s.hour = 14; s.minute = 37; s.wday = 4; s.mday = 17; s.mon = 11;
@@ -47,14 +47,14 @@ int main(int argc, char** argv) {
   WeatherData sunny = w;
   sunny.temp = 27.3f; sunny.feels = 28.9f; sunny.tmin = 16.2f; sunny.tmax = 29.0f; sunny.code = 0;
   sunny.humidity = 41; sunny.wind = 8; sunny.windDir = 90; sunny.pressure = 1019; sunny.aqi = 14;
-  sunny.sunrise = 4 * 60 + 33; sunny.sunset = 21 * 60 + 1;
+  sunny.popToday = 5; sunny.sunrise = 4 * 60 + 33; sunny.sunset = 21 * 60 + 1;
   ScreenState s2 = s; s2.wx = &sunny; s2.hour = 12; s2.minute = 5; s2.wday = 3; s2.mday = 1; s2.mon = 6;
   s2.city = "Gdańsk";
   render(path("03_las_slonecznie").c_str(), s2, preset("Las"));
 
   WeatherData rain = w;
   rain.temp = 9.8f; rain.feels = 6.1f; rain.tmin = 7.0f; rain.tmax = 11.4f; rain.code = 63; rain.humidity = 96;
-  rain.wind = 31; rain.windDir = 300; rain.pressure = 998; rain.aqi = 55;
+  rain.wind = 31; rain.windDir = 300; rain.pressure = 998; rain.aqi = 55; rain.popToday = 100;
   ScreenState s3 = s; s3.wx = &rain; s3.city = "Wrocław"; s3.wday = 3; s3.mday = 30; s3.mon = 8;
   render(path("04_grafit_deszcz").c_str(), s3, preset("Grafit"));
 
@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
   render(path("05_zmierzch_burza_noc").c_str(), s4, preset("Zmierzch"));
 
   WeatherData snow = w;
-  snow.temp = -11; snow.feels = -18; snow.tmin = -15; snow.tmax = -9; snow.code = 73; snow.aqi = 95; snow.wind = 18;
+  snow.temp = -11; snow.feels = -18; snow.tmin = -15; snow.tmax = -9; snow.code = 73; snow.aqi = 95; snow.wind = 18; snow.popToday = 100;
   ScreenState s5 = s; s5.wx = &snow; s5.city = "Zakopane"; s5.hour = 8; s5.minute = 2;
   render(path("06_jasny_snieg").c_str(), s5, preset("Jasny"));
 
@@ -169,6 +169,16 @@ int main(int argc, char** argv) {
     ScreenState s2 = s; s2.hour = 20; s2.minute = 58;
     HostCanvas c5(240, 240); Screen::drawCalendar(c5, s2, md, day + 20 * 3600 + 58 * 60, preset("Granat"), true);
     c5.writePpm(path("24_kalendarz_wielodniowy").c_str());
+
+    // Rotacja: druga pozycja w karcie (page 1)
+    HostCanvas c6(240, 240); Screen::drawCalendar(c6, s, a, now, preset("Granat"), true, 1);
+    c6.writePpm(path("25_kalendarz_pozycja_2").c_str());
+
+    // Długi komunikat błędu (zawijany)
+    CalendarData er; er.configured = true;
+    snprintf(er.error, sizeof er.error, "awaria pobierania (brak pamięci?), ponowię za 10 min");
+    HostCanvas c7(240, 240); Screen::drawCalendar(c7, s, er, now, preset("Granat"), true);
+    c7.writePpm(path("26_kalendarz_blad").c_str());
   }
 
   // Prognoza na jutro / pojutrze

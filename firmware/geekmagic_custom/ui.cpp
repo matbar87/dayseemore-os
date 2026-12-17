@@ -13,6 +13,9 @@ namespace {
 
 int cur = SCR_WEATHER;
 bool needFull = true;
+uint32_t testUntilMs = 0;  // plansza testu kolorów do tej chwili (0 = brak)
+int calPage = 0;  // która pozycja kalendarza jest w karcie
+uint32_t calPageMs = 0;
 uint32_t shownSinceMs = 0;
 
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
@@ -130,6 +133,12 @@ void Ui::show(int screen) {
 
 void Ui::redraw() { needFull = true; }
 
+void Ui::colorTest(int seconds) {
+  testUntilMs = millis() + (uint32_t)constrain(seconds, 1, 60) * 1000UL;
+  if (!testUntilMs) testUntilMs = 1;
+  needFull = true;
+}
+
 void Ui::previewBrightness(int pct) {
   previewPct = constrain(pct, 0, 100);
   previewUntilMs = millis() + 10000;
@@ -146,6 +155,10 @@ void Ui::render(Canvas& c) {
   const Theme& th = settings.theme;
   ScreenState s;
   buildState(s);
+  if (testUntilMs && !Timers::alarmActive()) {
+    Screen::drawColorTest(c);
+    return;
+  }
   if (Timers::alarmActive()) {
     TimerView v;
     Timers::timerView(v);
@@ -159,7 +172,7 @@ void Ui::render(Canvas& c) {
     Timers::swView(v);
     Screen::drawStopwatch(c, s, v, th, true);
   } else if (cur == SCR_CALENDAR) {
-    Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, true);
+    Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, true, calPage);
   } else if (cur == SCR_FORECAST) {
     Screen::drawForecast(c, s, th, true);
   } else {
@@ -180,6 +193,12 @@ void Ui::loop() {
     c.setShift(shiftY);
     needFull = true;
   }
+  static int swapRB = -1;
+  if (swapRB != (int)settings.swapRB) {
+    swapRB = settings.swapRB;
+    Display::swapRedBlue(settings.swapRB);
+    needFull = true;
+  }
 
   // --- Alarm minutnika: cały ekran miga 2x na sekundę, pełna jasność ---
   if (Timers::alarmActive()) {
@@ -198,6 +217,15 @@ void Ui::loop() {
     alarmShown = false;
     needFull = true;
     show(SCR_TIMER);  // po alarmie zostań chwilę na minutniku
+  }
+  if (testUntilMs) {
+    if ((int32_t)(millis() - testUntilMs) < 0) {
+      if (needFull) Screen::drawColorTest(c);
+      needFull = false;
+      return;
+    }
+    testUntilMs = 0;
+    needFull = true;
   }
 
   // --- Jasność ---
@@ -256,9 +284,25 @@ void Ui::loop() {
   if (cur == SCR_CALENDAR) {
     const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
     const bool dataChanged = Calendar::consumeChanged();
-    if (needFull || minuteKey != lastMinute || dataChanged) {
+    bool nextPage = false;
+    if (needFull) {
+      calPage = 0;
+      calPageMs = millis();
+    } else if (settings.calCycle > 0 && millis() - calPageMs >= (uint32_t)settings.calCycle * 1000UL) {
+      calPageMs = millis();
+      const CalendarData& cd = Calendar::data();
+      const long long now = (long long)time(nullptr);
+      int active = 0;
+      for (int i = 0; i < cd.count; i++)
+        if (cd.ev[i].end > now) active++;
+      if (cd.valid && active > 1) {  // przy jednym wydarzeniu nie ma czego przełączać (bez migania)
+        calPage++;
+        nextPage = true;
+      }
+    }
+    if (needFull || minuteKey != lastMinute || dataChanged || nextPage) {
       lastMinute = minuteKey;
-      Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull);
+      Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull, calPage);
     }
     needFull = false;
     return;

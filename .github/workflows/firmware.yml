@@ -1,15 +1,14 @@
 # Buduje firmware do wgrania przez WiFi (build/geekmagic_custom.bin.gz) i sprawdza go.
-#  * każdy push / pull request: testy + build, pliki do pobrania w zakładce Actions (artefakt "firmware"),
-#  * push na main (albo tag v*): dodatkowo wydanie (Releases) "v<FW_VERSION z config.h>" z plikami
+#  * tylko push na main (albo tag v*, albo ręczne uruchomienie): testy + build, artefakt "firmware"
+#    w zakładce Actions i wydanie (Releases) "v<FW_VERSION z config.h>" z plikami
 #    .bin.gz, .bin i sumami SHA-256; kolejny push tej samej wersji podmienia pliki wydania.
 # Build kończy się błędem, jeśli tools/check_image.py uzna obraz za niebezpieczny (np. droga w jedną stronę).
 name: firmware
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
