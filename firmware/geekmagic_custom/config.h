@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_NAME    "GeekMagic-Custom"
-#define FW_VERSION "0.3.0"
+#define FW_VERSION "0.3.1"
 
 // --- Sprzęt (potwierdzone w konfiguracji ESPHome dla "geekmagic-ultra") ---
 // Wyświetlacz ST7789V 240x240, SPI sprzętowe, bez linii CS, SPI mode 3.

@@ -5,7 +5,7 @@
 #include "model.h"
 #include "schedule.h"
 
-enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_COUNT = 4 };
+enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_COUNT = 5 };
 
 struct Settings {
   // Wi-Fi / system
@@ -27,8 +27,8 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10};
   int alarmSeconds = 60;
   // Minutnik: tryb 0 = czas trwania (start w panelu), 1 = do terminu,
   //           2 = planowany start: w terminie tmAt samo rusza odliczanie tmDuration

@@ -66,6 +66,7 @@ bool eligible(int id) {
   if (id == SCR_TIMER) return Timers::timerActive();
   if (id == SCR_STOPWATCH) return Timers::swActive();
   if (id == SCR_CALENDAR) return Calendar::configured();
+  if (id == SCR_FORECAST) return Weather::data().valid && Weather::data().days[0].valid;
   return true;
 }
 
@@ -151,6 +152,8 @@ void Ui::render(Canvas& c) {
     Screen::drawStopwatch(c, s, v, th, true);
   } else if (cur == SCR_CALENDAR) {
     Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, true);
+  } else if (cur == SCR_FORECAST) {
+    Screen::drawForecast(c, s, th, true);
   } else {
     Screen::drawAll(c, s, th);
   }
@@ -218,6 +221,19 @@ void Ui::loop() {
         Screen::drawInfoLine(c, s, th);
       }
       if (Weather::consumeChanged()) Screen::drawWeather(c, s, th);
+    }
+    needFull = false;
+    return;
+  }
+
+  if (cur == SCR_FORECAST) {
+    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+    const bool dataChanged = Weather::consumeChanged();
+    if (needFull || minuteKey != lastMinute || dataChanged) {
+      // Nowe dane albo nowa doba (zmiana dni tygodnia w etykietach) -> całe karty.
+      const bool full = needFull || dataChanged || (s.hour == 0 && s.minute == 0);
+      lastMinute = minuteKey;
+      Screen::drawForecast(c, s, th, full);
     }
     needFull = false;
     return;

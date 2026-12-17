@@ -13,6 +13,18 @@ struct Theme {
   uint32_t warm = 0xFB923C;    // temperatura maksymalna, słońce
 };
 
+// Prognoza dzienna (jutro / pojutrze).
+struct DayForecast {
+  bool valid = false;
+  int code = 0;            // kod pogody WMO (dominujący w ciągu dnia)
+  float tmin = 0, tmax = 0;
+  bool hasDay = false;
+  float tday = 0;          // średnia temperatura w ciągu dnia (9:00-18:00)
+  int pop = -1;            // maks. prawdopodobieństwo opadów %, -1 = brak
+  float precip = 0;        // suma opadów mm
+  float windMax = 0;       // km/h
+};
+
 struct WeatherData {
   bool valid = false;
   float temp = 0, feels = 0, tmin = 0, tmax = 0;
@@ -27,6 +39,7 @@ struct WeatherData {
   int aqi = -1;            // European AQI, -1 = brak danych
   float pm25 = -1, pm10 = -1;
   float uvMax = -1;        // maks. indeks UV dziś, -1 = brak
+  DayForecast days[2];     // [0] jutro, [1] pojutrze
 };
 
 // Stan wejściowy ekranu, przygotowywany przez main.cpp.

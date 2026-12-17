@@ -52,6 +52,8 @@ const Field FIELDS[] = {
     {"s2_sec", T_INT, &S.scrSeconds[SCR_STOPWATCH], 3, 3600, 0},
     {"s3_en", T_BOOL, &S.scrEnabled[SCR_CALENDAR], 0, 1, 0},
     {"s3_sec", T_INT, &S.scrSeconds[SCR_CALENDAR], 3, 3600, 0},
+    {"s4_en", T_BOOL, &S.scrEnabled[SCR_FORECAST], 0, 1, 0},
+    {"s4_sec", T_INT, &S.scrSeconds[SCR_FORECAST], 3, 3600, 0},
     {"alarm_sec", T_INT, &S.alarmSeconds, 5, 3600, 0},
     {"tm_name", T_STR, &S.tmName, 0, 0, 0},
     {"tm_mode", T_INT, &S.tmMode, 0, 2, 0},

@@ -39,13 +39,15 @@ nav.side{background:var(--side);border-right:1px solid var(--line);padding:18px 
 .card h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:auto}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
-.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 110px;min-width:0}
+.row>button{flex:1 0 auto}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 input,select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit}
 input:focus,select:focus{outline:2px solid #2b5c86;border-color:transparent}
 input[type=range]{padding:0;accent-color:var(--acc2);background:none;border:0}
 input[type=checkbox]{width:auto;accent-color:var(--acc2);transform:scale(1.15);margin:0 9px 0 2px}
 .check{display:flex;align-items:center;color:var(--text);font-size:14px;margin:10px 0}
-button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#1b2540;color:var(--text);padding:8px 14px}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#1b2540;color:var(--text);padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 button:hover{border-color:#3a4a70}
 button.pri{background:var(--acc2);border-color:var(--acc2);color:#04121f;font-weight:650}
 button.danger{border-color:#5b2330;color:var(--bad)}
@@ -55,7 +57,13 @@ button:disabled{opacity:.5;cursor:default}
 .big{font:600 34px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px}
 .state{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .state.alarm{background:#3b1d0b;border-color:#9a4a12}
-.wx{display:flex;gap:14px;align-items:center}
+.wx{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.wx>div{flex:1 1 120px;min-width:0}
+input[type=time]{min-width:0}
+.fc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.fc:empty{display:none}
+.fc>div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--field);border:1px solid var(--line)}
+.fc .ic{grid-row:span 3;font-size:34px;line-height:1}.fc b{font-weight:600}.fc .msg{min-width:0}
 .wx .ic{font-size:44px;line-height:1}.wx .t{font-size:40px;font-weight:650}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px}.kv span:nth-child(odd){color:var(--muted)}
 .list{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -91,14 +99,23 @@ details summary{cursor:pointer;color:var(--acc);margin-top:10px}
 .cals i{width:10px;height:10px;border-radius:50%;margin-right:8px;display:inline-block}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:860px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   nav.side{position:sticky;top:0;height:auto;flex-direction:row;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);z-index:10;gap:8px}
   .brand,.mini{display:none}
   .menu{flex-direction:row;overflow-x:auto;scrollbar-width:none}
   .menu a{padding:7px 11px;white-space:nowrap;font-size:14px}
   .menu a svg{display:none}
   .menu a .dot{margin-left:6px}
-  .top{position:static;padding:12px 16px}
+  .top{position:static;padding:12px 16px;gap:6px}
+  .top h1{font-size:17px;white-space:nowrap}
+  .top .pill{min-width:0;flex:0 1 auto}
+  #pTime{flex:none}
+  nav.side{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .card{padding:14px}
+  .scr{grid-template-columns:1fr 64px auto;gap:8px}
+  .scr button{padding:8px 10px}
+  .kv{font-size:13px;word-break:break-word}
+  .evs .ev b{min-width:72px}
   .view{padding:16px 14px 50px}
   .grid2{grid-template-columns:1fr}
   .ovShot{display:block}
@@ -132,8 +149,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card ovShot"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div></div>
   <div class="card">
     <h2>Na ekranie teraz</h2>
-    <div class="row" id="ovScreens">
-      <button data-show="0">Pogoda</button><button data-show="1">Minutnik</button><button data-show="2">Stoper</button><button data-show="3">Kalendarz</button>
+    <div class="chips" id="ovScreens">
+      <button data-show="0">Pogoda</button><button data-show="1">Minutnik</button><button data-show="2">Stoper</button><button data-show="3">Kalendarz</button><button data-show="4">Prognoza</button>
     </div>
     <label>Jasność <span id="brtV"></span></label>
     <input type="range" min="0" max="100" id="brtQuick">
@@ -156,6 +173,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <h2>Teraz <small id="wxAgo"></small></h2>
     <div class="wx" id="wxNow"></div>
     <div class="kv" id="wxMore" style="margin-top:12px"></div>
+    <div class="fc" id="wxDays"></div>
     <div class="btns"><button id="wxRefresh">Odśwież teraz</button><span class="msg"></span></div>
   </div>
   <div class="card">
@@ -309,9 +327,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <label class="check"><input type="checkbox" id="s1_en">Minutnik</label><input type="number" id="s1_sec" min="3" max="3600"><button data-show="1">Pokaż</button>
       <label class="check"><input type="checkbox" id="s2_en">Stoper</label><input type="number" id="s2_sec" min="3" max="3600"><button data-show="2">Pokaż</button>
       <label class="check"><input type="checkbox" id="s3_en">Kalendarz</label><input type="number" id="s3_sec" min="3" max="3600"><button data-show="3">Pokaż</button>
+      <label class="check"><input type="checkbox" id="s4_en">Prognoza (jutro, pojutrze)</label><input type="number" id="s4_sec" min="3" max="3600"><button data-show="4">Pokaż</button>
     </div>
     <p class="note">Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.</p>
-    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec">Zapisz</button><span class="msg"></span></div>
+    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec,s4_en,s4_sec">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -402,7 +421,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'];
 const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',kalendarz:'Kalendarz',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper','Kalendarz'];
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza'];
 const TMNOTE=['Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).','Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.','W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.'];
 const pad=n=>String(n).padStart(2,'0');
 const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d+' d  ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
@@ -603,6 +622,16 @@ function wxHtml(w){
   if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?'Pobieranie danych…':'Ustaw lokalizację w zakładce Pogoda.'))}</span>`;
   return `<span class="ic">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div>${esc(w.desc)}<div class="msg">odczuwalna ${Math.round(w.feels)}° · min ${Math.round(w.tmin)}° · max ${Math.round(w.tmax)}°</div></div>`;
 }
+const DAYN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+function daysHtml(ds){
+  if(!ds||!ds.some(d=>d.valid))return '';
+  return ds.map((d,i)=>{const dt=new Date(Date.now()+(i+1)*864e5);const lbl=(i?'Pojutrze':'Jutro')+' · '+DAYN[dt.getDay()];
+    if(!d.valid)return `<div><span class="ic">·</span><b>${lbl}</b><span class="msg">brak danych</span></div>`;
+    const rain=[d.pop>=0?'opady '+d.pop+'%':'',d.precip>=0.95?Math.round(d.precip)+' mm':d.precip>=0.1?'<1 mm':''].filter(Boolean).join(', ');
+    return `<div><span class="ic">${WMO_ICON(d.code)}</span><span><b>${lbl}</b> <span class="msg">${esc(d.desc)}</span></span>`+
+      `<span>min ${Math.round(d.tmin)}° · max ${Math.round(d.tmax)}°${d.tday!=null?' · w dzień '+Math.round(d.tday)+'°':''}</span>`+
+      `<span class="msg">${esc(rain||'bez opadów')} · wiatr do ${Math.round(d.wind)} km/h</span></div>`}).join('');
+}
 function render(){
   const n=st,w=n.weather,t=n.timers.timer,s=n.timers.stopwatch;
   $('pNet').textContent=n.connected?('Wi-Fi: '+n.wifi+' · '+n.ip):n.ap?('Punkt dostępowy '+n.ap_ssid+' · '+n.ip):'Łączenie…';
@@ -613,13 +642,14 @@ function render(){
   $$('#ovScreens [data-show]').forEach(b=>b.classList.toggle('pri',+b.dataset.show===n.screen));
   $$('.scr [data-show]').forEach(b=>b.classList.toggle('on',+b.dataset.show===n.screen));
   $('shotCap').textContent='na ekranie: '+SCR[n.screen].toLowerCase();
-  $('ovWx').innerHTML=wxHtml(w);$('ovWxCity').textContent=S.city||'';
+  const d1=w.valid&&w.days&&w.days[0];$('ovWx').innerHTML=wxHtml(w)+(d1&&d1.valid?`<div class="msg" style="flex-basis:100%">Jutro: ${WMO_ICON(d1.code)} ${esc(d1.desc.toLowerCase())}, ${Math.round(d1.tmin)}…${Math.round(d1.tmax)}°${d1.pop>=0?', opady '+d1.pop+'%':''}</div>`:'');$('ovWxCity').textContent=S.city||'';
   const devKv=`<span>Adres</span><span>${n.ip}</span><span>Sieć</span><span>${n.connected?esc(n.wifi)+' ('+n.rssi+' dBm)':n.ap?'punkt dostępowy':'łączenie…'}</span><span>Działa od</span><span>${hms(n.uptime)}</span>`;
   $('ovDev').innerHTML=devKv+`<span>Firmware</span><span>${n.version}</span>`;
   $('dev').innerHTML=devKv+`<span>Czas</span><span>${n.time_valid?n.time:'brak synchronizacji'}</span><span>Wolna pamięć</span><span>${n.heap} B</span><span>Jasność teraz</span><span>${n.brightness_now}%</span>`;
   // pogoda
   $('wxNow').innerHTML=wxHtml(w);
   $('wxMore').innerHTML=w.valid?`<span>Wilgotność</span><span>${w.humidity}%</span><span>Wiatr</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>Ciśnienie</span><span>${Math.round(w.pressure)} hPa</span><span>Słońce</span><span>wschód ${hm(w.sunrise)}, zachód ${hm(w.sunset)}</span><span>Powietrze</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':'brak danych'}</span>`+(w.uv>=0?`<span>Indeks UV</span><span>${w.uv.toFixed(1)}</span>`:''):'';
+  $('wxDays').innerHTML=w.valid?daysHtml(w.days):'';
   $('wxAgo').textContent=w.ago>=0?'aktualizacja '+(w.ago<90?'przed chwilą':Math.round(w.ago/60)+' min temu'):'';
   // kalendarz
   const c=n.calendar;

@@ -17,6 +17,8 @@ namespace Screen {
   // Kalendarz: bieżące / najbliższe wydarzenie dziś + kolejne na liście. now = epoch (s).
   void drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
                     bool full);
+  // Prognoza na jutro i pojutrze (z danych pogody). full=false: tylko zegar w nagłówku.
+  void drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool full);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
 

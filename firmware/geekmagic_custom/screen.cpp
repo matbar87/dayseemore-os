@@ -123,10 +123,10 @@ void flake(Canvas& c, float x, float y, uint16_t col) {
   }
 }
 
-void drawIcon(Canvas& c, int code, bool day, const Theme& t) {
-  const bool light = isLight(t.bg);
+void drawIcon(Canvas& c, int code, bool day, const Theme& t, uint32_t bgRgb) {
+  const bool light = isLight(bgRgb);
   IconColors k;
-  k.bg = rgb565(t.bg);
+  k.bg = rgb565(bgRgb);
   k.sun = rgb565(0xFFC53D);
   k.moon = rgb565(light ? 0xC9A227 : 0xF2E7BF);
   k.cloud = rgb565(light ? 0xAAB7CB : 0xE2E8F0);
@@ -347,7 +347,7 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   // Ikona (na warstwie: nakładające się kształty wygładzone bez obwódek)
   Canvas* layer = c.createLayer(ICON_S, ICON_S);
   if (layer) {
-    if (w) drawIcon(*layer, w->code, w->isDay, t);
+    if (w) drawIcon(*layer, w->code, w->isDay, t, t.bg);
     else layer->fillRect(0, 0, ICON_S, ICON_S, k.bg);
     c.pushLayer(layer, ICON_X, ICON_Y);
     c.deleteLayer(layer);
@@ -434,6 +434,105 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   } else {
     valueTile(c, acx, T2_Y, "--", nullptr, "powietrze", k.muted, k);
   }
+}
+
+// ---------------------------------------------------------------- prognoza
+// Ekran prognozy (240x240):
+//
+//   0 ┌──────────────────────────────────────┐
+//  30 │ Prognoza                       14:37 │  nagłówek + zegar
+//  50 │ Kraków                               │
+//  58 │╭────────────────────────────────────╮│
+//  75 ││ Jutro · Piątek          wiatr 25 km/h││
+//  98 ││ [ikona]  Przelotny deszcz          ││  opis
+// 119 ││          ▼ -3°  ▲ 4°               ││  min / max
+// 136 ││          w dzień 2° · opady 80% 3 mm││
+// 142 │╰────────────────────────────────────╯│
+// 148 │  (pojutrze - tak samo)               │
+// 232 └──────────────────────────────────────┘
+namespace {
+const int FC_Y0 = 58, FC_H = 84, FC_GAP = 6, FC_TX = 80;
+
+void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, const Theme& t, const Colors& k) {
+  char buf[64];
+  c.fillRoundRect(CARD_X, y, CARD_W, FC_H, RADIUS + 2, k.card, k.bg);
+  c.text(label, CARD_X + 10, y + 17, FONT_SMALL, k.accent, k.card, L_BASE, 0, false);
+  if (!f.valid) {
+    c.text("brak danych", CARD_X + CARD_W / 2, y + 52, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+    return;
+  }
+  snprintf(buf, sizeof buf, "wiatr %d km/h", (int)lroundf(f.windMax));
+  c.text(buf, CARD_X + CARD_W - 10, y + 17, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
+
+  Canvas* layer = c.createLayer(ICON_S, ICON_S);
+  if (layer) {
+    drawIcon(*layer, f.code, true, t, t.card);
+    c.pushLayer(layer, CARD_X + 6, y + FC_H - ICON_S - 1);
+    c.deleteLayer(layer);
+  }
+
+  const int colW = CARD_X + CARD_W - 8 - FC_TX;
+  snprintf(buf, sizeof buf, "%s", Screen::weatherDescription(f.code));
+  const uint8_t* font = c.textWidth(buf, FONT_TEXT) <= colW ? FONT_TEXT : FONT_SMALL;
+  fitText(c, buf, font, colW);
+  c.text(buf, FC_TX, y + 40, font, k.text, k.card, L_BASE, 0, false);
+
+  minMax(c, FC_TX, y + 61, f.tmin, f.tmax, k);
+
+  // Wiersz: "w dzień 2° · opady 80% 3 mm" - skracany stopniowo, aż się zmieści.
+  char mm[12] = "";
+  if (f.precip >= 0.95f) snprintf(mm, sizeof mm, " %d mm", (int)lroundf(f.precip));
+  else if (f.precip >= 0.1f) snprintf(mm, sizeof mm, " <1 mm");
+  const int td = f.hasDay ? roundTemp(f.tday) : 0;
+  for (int v = 0; v < 4; v++) {
+    const char* day = v < 2 ? "w dzień " : "dzień ";
+    const char* m = v == 0 || v == 2 ? mm : "";
+    char rain[32] = "";
+    if (f.pop >= 0) snprintf(rain, sizeof rain, "%s%d%%%s", v < 3 ? "opady " : "", f.pop, m);
+    else if (mm[0]) snprintf(rain, sizeof rain, "opady%s", mm);
+    if (f.hasDay && rain[0]) snprintf(buf, sizeof buf, "%s%d" DEG " · %s", day, td, rain);
+    else if (f.hasDay) snprintf(buf, sizeof buf, "w dzień %d" DEG, td);
+    else snprintf(buf, sizeof buf, "%s", rain);
+    if (c.textWidth(buf, FONT_SMALL) <= colW) break;
+  }
+  fitText(c, buf, FONT_SMALL, colW);
+  c.text(buf, FC_TX, y + 78, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+}
+}  // namespace
+
+void Screen::drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool full) {
+  const Colors k(t);
+  char buf[48];
+  if (full) c.fillRect(0, 0, 240, 240, k.bg);
+  c.text("Prognoza", 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
+  if (s.timeValid) snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
+  else snprintf(buf, sizeof buf, "--:--");
+  c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
+  snprintf(buf, sizeof buf, "%s", s.city ? s.city : "");
+  fitText(c, buf, FONT_SMALL, 216);
+  c.text(buf, 12, 50, FONT_SMALL, k.muted, k.bg, L_BASE, 216);
+  if (!full) return;  // co minutę tylko zegar; karty przy pełnym przerysowaniu
+
+  const WeatherData* w = (s.wx && s.wx->valid && s.wx->days[0].valid) ? s.wx : nullptr;
+  if (!w) {
+    c.fillRoundRect(CARD_X, FC_Y0, CARD_W, FC_H * 2 + FC_GAP, RADIUS + 2, k.card, k.bg);
+    const int cy = FC_Y0 + FC_H - 10;
+    if (s.apSsid) {
+      c.text("Brak połączenia z Wi-Fi", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+      c.text(s.apSsid, 120, cy + 22, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+    } else if (!s.locationSet) {
+      c.text("Ustaw lokalizację", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+      c.text("w panelu w przeglądarce", 120, cy + 22, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+    } else {
+      c.text("Pobieranie prognozy...", 120, cy, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+    }
+    return;
+  }
+  char label[40];
+  snprintf(label, sizeof label, "Jutro · %s", DAYS[(s.wday + 1) % 7]);
+  forecastCard(c, FC_Y0, s.timeValid ? label : "Jutro", w->days[0], t, k);
+  snprintf(label, sizeof label, "Pojutrze · %s", DAYS[(s.wday + 2) % 7]);
+  forecastCard(c, FC_Y0 + FC_H + FC_GAP, s.timeValid ? label : "Pojutrze", w->days[1], t, k);
 }
 
 void Screen::drawAll(Canvas& c, const ScreenState& s, const Theme& t) {

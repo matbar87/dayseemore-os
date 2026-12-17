@@ -161,6 +161,25 @@ int main(int argc, char** argv) {
     c4.writePpm(path("20_kalendarz_niepolaczony").c_str());
   }
 
+  // Prognoza na jutro / pojutrze
+  {
+    WeatherData f = w;
+    f.days[0].valid = true; f.days[0].code = 81; f.days[0].tmin = -3.2f; f.days[0].tmax = 4.1f;
+    f.days[0].hasDay = true; f.days[0].tday = 2.4f; f.days[0].pop = 80; f.days[0].precip = 3.4f; f.days[0].windMax = 25;
+    f.days[1].valid = true; f.days[1].code = 2; f.days[1].tmin = -6.0f; f.days[1].tmax = 1.0f;
+    f.days[1].hasDay = true; f.days[1].tday = -0.4f; f.days[1].pop = 5; f.days[1].precip = 0; f.days[1].windMax = 12;
+    ScreenState fs = s; fs.wx = &f;
+    HostCanvas c1(240, 240); Screen::drawForecast(c1, fs, preset("Granat"), true);
+    c1.writePpm(path("21_prognoza").c_str());
+    f.days[0].code = 73; f.days[0].pop = 95; f.days[0].precip = 12; f.days[1].code = 65; f.days[1].tmin = 11; f.days[1].tmax = 18;
+    f.days[1].tday = 16.3f; f.days[1].pop = 70; f.days[1].precip = 0.4f;
+    HostCanvas c2(240, 240); Screen::drawForecast(c2, fs, preset("Jasny"), true);
+    c2.writePpm(path("22_prognoza_jasny").c_str());
+    ScreenState ns = s; ns.wx = nullptr;
+    HostCanvas c3(240, 240); Screen::drawForecast(c3, ns, preset("Las"), true);
+    c3.writePpm(path("23_prognoza_brak").c_str());
+  }
+
   // Arkusz wszystkich ikon (dzień i noc)
   const int codes[] = {0, 2, 3, 45, 53, 63, 81, 66, 73, 95};
   HostCanvas sheet(10 * 64, 128);

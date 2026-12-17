@@ -20,10 +20,12 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
 * **kalendarz Google**: bieżące / najbliższe dzisiejsze wydarzenie i kolejne, z wybranych kalendarzy,
   przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md),
+* **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
+  prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu),
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
   (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
-* **panel WWW po polsku**: podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
+* **panel WWW po polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware,
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:

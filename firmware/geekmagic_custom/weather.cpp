@@ -49,11 +49,13 @@ void update() {
   url += ll;
   url += F("&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,"
            "pressure_msl,wind_speed_10m,wind_direction_10m"
-           "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max"
-           "&timezone=auto&forecast_days=1&wind_speed_unit=kmh");
+           "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,weather_code,"
+           "precipitation_probability_max,precipitation_sum,wind_speed_10m_max"
+           "&hourly=temperature_2m&timezone=auto&forecast_days=3&wind_speed_unit=kmh");
   JsonDocument filter;
   filter["current"] = true;
   filter["daily"] = true;
+  filter["hourly"]["temperature_2m"] = true;
   JsonDocument doc;
   String e = fetch(url, doc, filter);
   if (e.length()) {
@@ -83,6 +85,30 @@ void update() {
   n.sunrise = isoMinutes(day["sunrise"][0] | "");
   n.sunset = isoMinutes(day["sunset"][0] | "");
   n.uvMax = day["uv_index_max"][0].isNull() ? -1.0f : day["uv_index_max"][0].as<float>();
+  // Jutro i pojutrze. Godziny w "hourly" zaczynają się o 00:00 dziś (czas lokalny miejsca).
+  JsonArray hourly = doc["hourly"]["temperature_2m"];
+  for (int d = 0; d < 2; d++) {
+    DayForecast& f = n.days[d];
+    const int i = d + 1;
+    if (day["temperature_2m_max"][i].isNull() || day["temperature_2m_min"][i].isNull()) continue;
+    f.valid = true;
+    f.tmax = day["temperature_2m_max"][i];
+    f.tmin = day["temperature_2m_min"][i];
+    f.code = day["weather_code"][i] | 3;
+    f.pop = day["precipitation_probability_max"][i].isNull() ? -1 : day["precipitation_probability_max"][i].as<int>();
+    f.precip = day["precipitation_sum"][i] | 0.0f;
+    f.windMax = day["wind_speed_10m_max"][i] | 0.0f;
+    float sum = 0;
+    int cnt = 0;
+    for (int h = i * 24 + 9; h <= i * 24 + 18; h++) {
+      if (h < (int)hourly.size() && !hourly[h].isNull()) {
+        sum += hourly[h].as<float>();
+        cnt++;
+      }
+    }
+    f.hasDay = cnt > 0;
+    f.tday = cnt ? sum / cnt : 0;
+  }
   doc.clear();
 
   // Jakość powietrza (CAMS) - opcjonalna; brak danych nie jest błędem.
@@ -148,7 +174,17 @@ void Weather::toJson(String& out) {
            w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), w.pm25, w.pm10,
            w.uvMax, everOk ? (long)updatedAgoSec() : -1L);
   out = b;
-  out += F("\"error\":\"");
+  out += F("\"days\":[");
+  for (int d = 0; d < 2; d++) {
+    const DayForecast& f = w.days[d];
+    snprintf(b, sizeof b,
+             "%s{\"valid\":%s,\"code\":%d,\"desc\":\"%s\",\"tmin\":%.1f,\"tmax\":%.1f,\"tday\":%s,\"pop\":%d,"
+             "\"precip\":%.1f,\"wind\":%.0f}",
+             d ? "," : "", f.valid ? "true" : "false", f.code, Screen::weatherDescription(f.code), f.tmin, f.tmax,
+             f.hasDay ? String(f.tday, 1).c_str() : "null", f.pop, f.precip, f.windMax);
+    out += b;
+  }
+  out += F("],\"error\":\"");
   for (char c : err) {
     if (c == '"' || c == '\\') out += '\\';
     out += c;
