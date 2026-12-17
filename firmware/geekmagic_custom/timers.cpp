@@ -15,6 +15,11 @@ bool tmUsed = false;         // był uruchomiony od ostatniego zerowania
 // --- minutnik do terminu ---
 time_t tmTarget = -1;        // najbliższy termin (cache)
 
+// --- minutnik z planowanym startem: ostatni i najbliższy start (cache) ---
+time_t tmPrev = -1, tmNext = -1;
+bool tmCacheValid = false;
+time_t tmAlarmedEnd = -1;    // koniec odliczania, dla którego alarm już był
+
 // --- alarm ---
 bool alarm = false;
 uint32_t alarmStartMs = 0;
@@ -41,6 +46,19 @@ void startAlarm() {
   alarmStartMs = millis();
 }
 
+void updateStartCache(time_t nw) {
+  if (tmCacheValid && !(tmNext > 0 && nw >= tmNext)) return;
+  tmPrev = settings.tmAt.previous(nw);
+  tmNext = settings.tmAt.next(nw);
+  tmCacheValid = true;
+}
+
+// Tryb 2: sekundy do końca bieżącego odliczania (> 0 = trwa), 0/ujemne = nie trwa.
+long plannedRemaining(time_t nw) {
+  if (tmPrev <= 0) return 0;
+  return (long)(tmPrev + settings.tmDuration - nw);
+}
+
 void fmtWhen(char* buf, size_t n, time_t t) {
   struct tm a, b;
   const time_t nw = now();
@@ -55,6 +73,7 @@ void fmtWhen(char* buf, size_t n, time_t t) {
 
 void Timers::onSettingsChanged() {
   tmTarget = -1;  // przelicz przy następnym loop()
+  tmCacheValid = false;
   swCacheValid = false;
   if (settings.tmMode != 0) { tmRunning = false; tmElapsedMs = 0; tmUsed = false; }
   if (settings.swMode != 0) { swRunning = false; swElapsedMs = 0; }
@@ -74,6 +93,16 @@ void Timers::loop() {
     if (tmTarget > 0 && nw >= tmTarget) {
       if (nw - tmTarget < 120) startAlarm();  // nie alarmuj o terminie sprzed wyłączenia urządzenia
       tmTarget = settings.tmAt.next(nw);
+    }
+  }
+  // Planowany start: odliczanie rusza samo w terminie, alarm po upływie czasu
+  if (settings.tmMode == 2 && timeValid()) {
+    const time_t nw = now();
+    updateStartCache(nw);
+    const time_t end = tmPrev > 0 ? tmPrev + settings.tmDuration : -1;
+    if (end > 0 && nw >= end && nw - end < 120 && tmAlarmedEnd != end) {
+      tmAlarmedEnd = end;
+      startAlarm();
     }
   }
   if (alarm && millis() - alarmStartMs > (uint32_t)settings.alarmSeconds * 1000UL) alarm = false;
@@ -109,6 +138,7 @@ void Timers::dismissAlarm() { alarm = false; }
 bool Timers::timerActive() {
   if (alarm) return true;
   if (settings.tmMode == 0) return tmRunning || (tmUsed && manualRemaining() > 0);
+  if (settings.tmMode == 2) return tmCacheValid && (tmNext > 0 || plannedRemaining(now()) > 0);
   return tmTarget > 0;
 }
 
@@ -128,6 +158,29 @@ void Timers::timerView(TimerView& v) {
     else if (v.paused) snprintf(v.status, sizeof v.status, "Pauza");
     else if (tmUsed) snprintf(v.status, sizeof v.status, "Koniec");
     else snprintf(v.status, sizeof v.status, "Gotowy - start w panelu");
+  } else if (settings.tmMode == 2) {
+    const long d = settings.tmDuration;
+    settings.tmAt.describe(v.info, sizeof v.info);
+    v.total = d;
+    v.remaining = d;
+    if (!timeValid()) {
+      snprintf(v.status, sizeof v.status, "Czekam na synchronizację czasu");
+    } else {
+      const time_t nw = now();
+      updateStartCache(nw);
+      const long rem = plannedRemaining(nw);
+      if (rem > 0) {
+        v.active = true;
+        v.remaining = rem;
+        snprintf(v.status, sizeof v.status, "Odliczanie");
+      } else if (tmNext > 0) {
+        fmtWhen(hm, sizeof hm, tmNext);
+        snprintf(v.status, sizeof v.status, "Start: %s", hm);
+      } else {
+        v.remaining = 0;
+        snprintf(v.status, sizeof v.status, "Termin minął");
+      }
+    }
   } else {
     settings.tmAt.describe(v.info, sizeof v.info);
     if (!timeValid()) {

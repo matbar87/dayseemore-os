@@ -52,7 +52,7 @@ const Field FIELDS[] = {
     {"s2_sec", T_INT, &S.scrSeconds[SCR_STOPWATCH], 3, 3600, 0},
     {"alarm_sec", T_INT, &S.alarmSeconds, 5, 3600, 0},
     {"tm_name", T_STR, &S.tmName, 0, 0, 0},
-    {"tm_mode", T_INT, &S.tmMode, 0, 1, 0},
+    {"tm_mode", T_INT, &S.tmMode, 0, 2, 0},
     {"tm_dur", T_INT, &S.tmDuration, 1, 99 * 3600 + 59 * 60 + 59, 0},
     {"tm_at", T_SCHED_AT, &S.tmAt, 0, 0, 0},
     {"tm_rep", T_SCHED_REP, &S.tmAt, 0, 5, 0},

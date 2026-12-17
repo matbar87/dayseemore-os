@@ -92,6 +92,13 @@ int main(int argc, char** argv) {
     HostCanvas c2(240, 240); Screen::drawTimer(c2, s, td, preset("Las"), true);
     c2.writePpm(path("12_minutnik_do_terminu").c_str());
 
+    TimerView tp; tp.name = "Pranie"; tp.remaining = 45 * 60; tp.total = 45 * 60;  // planowany start, czeka
+    snprintf(tp.status, sizeof tp.status, "Start: jutro 07:00");
+    Schedule sp; sp.repeat = R_DAILY; sp.hour = 7; sp.minute = 0;
+    sp.describe(tp.info, sizeof tp.info);
+    HostCanvas c7(240, 240); Screen::drawTimer(c7, s, tp, preset("Grafit"), true);
+    c7.writePpm(path("12b_minutnik_planowany_start").c_str());
+
     StopwatchView sv; sv.running = true; sv.elapsed = 3 * 86400 + 5 * 3600 + 7 * 60 + 42; sv.name = "Bez papierosa";
     snprintf(sv.status, sizeof sv.status, "Liczy od 14.12 08:00");
     snprintf(sv.info, sizeof sv.info, "jednorazowo");

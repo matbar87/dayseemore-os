@@ -30,7 +30,8 @@ struct Settings {
   bool scrEnabled[SCR_COUNT] = {true, true, true};
   int scrSeconds[SCR_COUNT] = {30, 10, 10};
   int alarmSeconds = 60;
-  // Minutnik: tryb 0 = czas trwania, 1 = do terminu
+  // Minutnik: tryb 0 = czas trwania (start w panelu), 1 = do terminu,
+  //           2 = planowany start: w terminie tmAt samo rusza odliczanie tmDuration
   String tmName = "Minutnik";
   int tmMode = 0, tmDuration = 10 * 60;
   Schedule tmAt;
