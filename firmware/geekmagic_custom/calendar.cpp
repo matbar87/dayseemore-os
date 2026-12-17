@@ -1,0 +1,243 @@
+#include "calendar.h"
+#include <ArduinoJson.h>
+#include <ESP8266HTTPClient.h>
+#include <ESP8266WiFi.h>
+#include <WiFiClientSecureBearSSL.h>
+#include <time.h>
+#include "google_roots.h"
+#include "settings.h"
+
+namespace {
+
+CalendarData cal;
+bool changed = true;
+bool force = true;
+uint32_t lastAttemptMs = 0, lastOkMs = 0;
+bool everOk = false;
+int lastYday = -1;
+
+const time_t TIME_VALID = 1600000000;
+
+String urlEncode(const String& s) {
+  static const char hex[] = "0123456789ABCDEF";
+  String o;
+  o.reserve(s.length() + 8);
+  for (char c : s) {
+    if (isalnum((unsigned char)c) || c == '-' || c == '_' || c == '.' || c == '~') {
+      o += c;
+    } else {
+      o += '%';
+      o += hex[(uint8_t)c >> 4];
+      o += hex[(uint8_t)c & 15];
+    }
+  }
+  return o;
+}
+
+void setError(const String& e) {
+  snprintf(cal.error, sizeof cal.error, "%s", e.c_str());
+  changed = true;
+}
+
+// GET do skryptu (z przekierowaniem na script.googleusercontent.com). Wywołujący decyduje,
+// czy zapisać surową odpowiedź (raw) czy ją sparsować (doc).
+bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
+  if (!Calendar::configured()) {
+    err = F("kalendarz nie jest skonfigurowany");
+    return false;
+  }
+  if (!settings.calUrl.startsWith(F("https://"))) {
+    err = F("adres skryptu musi zaczynać się od https://");
+    return false;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    err = F("brak Wi-Fi");
+    return false;
+  }
+  const time_t now = time(nullptr);
+  if (now < TIME_VALID) {
+    err = F("brak synchronizacji czasu");
+    return false;
+  }
+  // TLS potrzebuje ok. 25 KB ciągłej pamięci (bufor 16 KB + kontekst BearSSL).
+  if (ESP.getMaxFreeBlockSize() < 22000) {
+    err = String(F("za mało pamięci (")) + ESP.getMaxFreeBlockSize() + F(" B)");
+    return false;
+  }
+  BearSSL::X509List roots(GOOGLE_ROOTS);
+  BearSSL::WiFiClientSecure client;
+  client.setTrustAnchors(&roots);
+  client.setX509Time(now);
+  client.setBufferSizes(16384, 512);
+  HTTPClient http;
+  http.setTimeout(15000);
+  http.useHTTP10(true);  // bez "chunked": JSON prosto ze strumienia
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  http.setRedirectLimit(3);
+  String url = settings.calUrl;
+  url += url.indexOf('?') >= 0 ? '&' : '?';
+  url += F("token=");
+  url += urlEncode(settings.calToken);
+  url += query;
+  if (!http.begin(client, url)) {
+    err = F("nieprawidłowy adres skryptu");
+    return false;
+  }
+  const int code = http.GET();
+  bool ok = false;
+  if (code != HTTP_CODE_OK) {
+    if (code < 0) {
+      err = HTTPClient::errorToString(code);
+      char sslErr[64];
+      if (client.getLastSSLError(sslErr, sizeof sslErr)) {
+        err += F(" / TLS: ");
+        err += sslErr;
+      }
+    } else {
+      err = String(F("HTTP ")) + code + (code == 401 || code == 403 ? F(" (dostęp do skryptu: „Każdy”?)") : F(""));
+    }
+  } else if (raw) {
+    *raw = http.getString();
+    ok = true;
+  } else {
+    JsonDocument filter;
+    filter["error"] = true;
+    filter["events"][0]["t"] = true;
+    filter["events"][0]["s"] = true;
+    filter["events"][0]["e"] = true;
+    filter["events"][0]["a"] = true;
+    filter["events"][0]["c"] = true;
+    DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
+    if (de) err = String(F("odpowiedź nie jest JSON-em (")) + de.c_str() + F(") - sprawdź adres /exec");
+    else if (!(*doc)["error"].isNull()) err = String(F("skrypt: ")) + (*doc)["error"].as<const char*>();
+    else ok = true;
+  }
+  http.end();
+  return ok;
+}
+
+uint32_t parseColor(const char* s) {
+  if (!s || s[0] != '#' || strlen(s) < 7) return 0x7DD3FC;
+  return strtoul(s + 1, nullptr, 16) & 0xFFFFFF;
+}
+
+void update() {
+  // Lokalna doba (wg strefy urządzenia) - skrypt zwraca wydarzenia z tego zakresu.
+  const time_t now = time(nullptr);
+  struct tm t;
+  localtime_r(&now, &t);
+  t.tm_hour = t.tm_min = t.tm_sec = 0;
+  t.tm_isdst = -1;
+  const time_t from = mktime(&t);
+  t.tm_mday += 1;
+  t.tm_isdst = -1;
+  const time_t to = mktime(&t);
+
+  String q = F("&from=");
+  q += String((long)from);
+  q += F("&to=");
+  q += String((long)to);
+  JsonDocument doc;
+  String err;
+  if (!request(q, nullptr, &doc, err)) {
+    setError(err);
+    return;
+  }
+  CalendarData n;
+  n.configured = true;
+  n.valid = true;
+  for (JsonObject e : doc["events"].as<JsonArray>()) {
+    if (n.count >= CalendarData::MAX) break;
+    CalEvent& x = n.ev[n.count++];
+    snprintf(x.title, sizeof x.title, "%s", e["t"] | "");
+    x.start = e["s"] | 0LL;
+    x.end = e["e"] | 0LL;
+    x.allDay = (e["a"] | 0) != 0;
+    x.color = parseColor(e["c"] | "");
+  }
+  cal = n;
+  everOk = true;
+  lastOkMs = millis();
+  changed = true;
+}
+
+}  // namespace
+
+bool Calendar::configured() { return settings.calUrl.length() > 0 && settings.calToken.length() > 0; }
+
+void Calendar::loop() {
+  if (!configured()) {
+    if (cal.configured || cal.valid) {
+      cal = CalendarData();
+      changed = true;
+    }
+    return;
+  }
+  if (!cal.configured) {
+    cal.configured = true;
+    changed = true;
+  }
+  if (WiFi.status() != WL_CONNECTED) return;
+  const time_t now = time(nullptr);
+  if (now < TIME_VALID) return;
+  struct tm t;
+  localtime_r(&now, &t);
+  if (t.tm_yday != lastYday) {  // nowa doba: nowe wydarzenia
+    lastYday = t.tm_yday;
+    force = true;
+  }
+  const uint32_t interval = (uint32_t)settings.calInterval * 60000UL;
+  const uint32_t retry = cal.error[0] ? min<uint32_t>(120000UL, interval) : interval;
+  if (!force && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
+  force = false;
+  lastAttemptMs = millis();
+  cal.error[0] = 0;
+  update();
+}
+
+void Calendar::refreshNow() {
+  force = true;
+  cal.error[0] = 0;
+  changed = true;
+}
+
+const CalendarData& Calendar::data() { return cal; }
+
+bool Calendar::consumeChanged() {
+  const bool c = changed;
+  changed = false;
+  return c;
+}
+
+bool Calendar::rawRequest(const String& extraQuery, String& body, String& err) {
+  return request(extraQuery, &body, nullptr, err);
+}
+
+void Calendar::toJson(String& out) {
+  out = F("{\"configured\":");
+  out += configured() ? "true" : "false";
+  out += F(",\"valid\":");
+  out += cal.valid ? "true" : "false";
+  out += F(",\"ago\":");
+  out += everOk ? (long)((millis() - lastOkMs) / 1000) : -1L;
+  out += F(",\"error\":\"");
+  for (const char* p = cal.error; *p; p++) {
+    if (*p == '"' || *p == '\\') out += '\\';
+    out += *p;
+  }
+  out += F("\",\"events\":[");
+  char b[64];
+  for (int i = 0; i < cal.count; i++) {
+    const CalEvent& e = cal.ev[i];
+    if (i) out += ',';
+    out += F("{\"t\":\"");
+    for (const char* p = e.title; *p; p++) {
+      if (*p == '"' || *p == '\\') out += '\\';
+      if ((uint8_t)*p >= 0x20) out += *p;
+    }
+    snprintf(b, sizeof b, "\",\"s\":%ld,\"e\":%ld,\"a\":%d,\"c\":\"#%06lX\"}", (long)e.start, (long)e.end, e.allDay ? 1 : 0,
+             (unsigned long)e.color);
+    out += b;
+  }
+  out += F("]}");
+}

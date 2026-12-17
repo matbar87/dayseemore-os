@@ -28,6 +28,7 @@ Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</
 <input type="file" id="f" accept=".bin,.gz"><br>
 <label><input type="checkbox" id="force"> Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</label>
 <button id="btn" onclick="go()">Sprawdź i wgraj</button>
+<button id="keep" onclick="keepCopy()" hidden>Tylko zapisz na urządzeniu jako kopię oryginału</button>
 <progress id="p" max="100" value="0" style="width:100%"></progress>
 <pre id="log"></pre></fieldset>
 <p><a href="/">&larr; Powrót</a></p>
@@ -51,6 +52,28 @@ function checkFw(d,info){
  if(after<RET)e.push(`Po wgraniu zostałoby tylko ${kb(after)} na OTA, a powrót do oryginału wymaga ${kb(RET)}. To byłaby droga w jedną stronę!`);
  return e;
 }
+let stock=null;
+const crc32=d=>{let c=~0;for(let i=0;i<d.length;i++){c^=d[i];for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return (~c)>>>0};
+const same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
+// Kopia oryginału w pamięci urządzenia: do przywracania jednym kliknięciem z panelu.
+async function prepStock(raw,ver){
+ let gz=await pipe(raw,new CompressionStream('gzip'));
+ if(!same(await pipe(gz,new DecompressionStream('gzip')),raw))throw new Error('kompresja nie zgadza się z oryginałem');
+ stock={gz,ver,crc:crc32(gz)};keep.hidden=false;
+ L('Możesz też zapisać ten oryginał na urządzeniu ('+kb(gz.length)+'), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','ok');
+}
+async function keepCopy(){
+ if(!stock)return;keep.disabled=true;
+ const fd=new FormData();fd.append('stock',new Blob([stock.gz]),'stock.gz');
+ const x=new XMLHttpRequest();
+ x.open('POST','/api/stockfw?size='+stock.gz.length+'&crc='+stock.crc.toString(16).padStart(8,'0')+'&name='+encodeURIComponent(stock.ver));
+ x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
+ x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){}
+  if(r.ok)L('Zapisano kopię oryginału ('+stock.ver+') na urządzeniu. Obecny firmware działa dalej bez zmian.','ok');
+  else L('Nie zapisano kopii: '+(r.error||x.status),'bad');keep.disabled=false};
+ x.onerror=()=>{L('Błąd połączenia przy zapisie kopii.','bad');keep.disabled=false};
+ x.send(fd);
+}
 function describe(d){
  if(find(d,'GeekMagic-Custom')>=0)return 'Ten projekt (GeekMagic-Custom)';
  const i=find(d,'\0Ultra-V9.');
@@ -73,10 +96,13 @@ async function go(){
   if(gz){data=raw;L('Obraz FS wysyłam rozpakowany.')}
  }else{
   const what=raw[0]===0xE9?describe(raw):'';if(what)L('Rozpoznano: '+what,'ok');
+  stock=null;keep.hidden=true;
+  const ver=(what.match(/Ultra-V9\.\d+\.\d+/)||[])[0];
   if(what.includes('INNEGO'))errs.push('Wygląda na firmware innego modelu GeekMagic - producent ostrzega, że może nie działać.');
   errs=errs.concat(checkFw(raw,info));
   if(data.length>info.ota_free&&!gz){L(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,'warn');data=await pipe(raw,new CompressionStream('gzip'));L('Po kompresji: '+kb(data.length))}
   if(data.length>info.ota_free)errs.push(`Za duży nawet po kompresji: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`);
+  if(ver&&!errs.length&&info.fw==='GeekMagic-Custom'){try{await prepStock(raw,ver)}catch(e){L('Kopii nie da się przygotować: '+e.message,'warn')}}
  }
  errs.forEach(e=>L(e,'bad'));
  if(errs.length&&!force.checked)return L('Przerwano. Obecny firmware pozostaje bez zmian.','bad');

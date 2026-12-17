@@ -50,6 +50,8 @@ const Field FIELDS[] = {
     {"s1_sec", T_INT, &S.scrSeconds[SCR_TIMER], 3, 3600, 0},
     {"s2_en", T_BOOL, &S.scrEnabled[SCR_STOPWATCH], 0, 1, 0},
     {"s2_sec", T_INT, &S.scrSeconds[SCR_STOPWATCH], 3, 3600, 0},
+    {"s3_en", T_BOOL, &S.scrEnabled[SCR_CALENDAR], 0, 1, 0},
+    {"s3_sec", T_INT, &S.scrSeconds[SCR_CALENDAR], 3, 3600, 0},
     {"alarm_sec", T_INT, &S.alarmSeconds, 5, 3600, 0},
     {"tm_name", T_STR, &S.tmName, 0, 0, 0},
     {"tm_mode", T_INT, &S.tmMode, 0, 2, 0},
@@ -60,6 +62,9 @@ const Field FIELDS[] = {
     {"sw_mode", T_INT, &S.swMode, 0, 1, 0},
     {"sw_at", T_SCHED_AT, &S.swAt, 0, 0, 0},
     {"sw_rep", T_SCHED_REP, &S.swAt, 0, 5, 0},
+    {"cal_url", T_STR, &S.calUrl, 0, 200, 0},     // dla T_STR: max = maks. długość (0 = 64)
+    {"cal_token", T_STR, &S.calToken, 0, 64, 0},
+    {"cal_int", T_INT, &S.calInterval, 5, 240, 0},
 };
 
 const Field* find(const String& key) {
@@ -93,7 +98,7 @@ bool setValue(const Field& f, String v) {
     case T_STR:
       v.replace("\n", " ");
       v.replace("\r", "");
-      *static_cast<String*>(f.ptr) = v.substring(0, 64);
+      *static_cast<String*>(f.ptr) = v.substring(0, f.max ? f.max : 64);
       break;
     case T_INT: *static_cast<int*>(f.ptr) = constrain(v.toInt(), f.min, f.max); break;
     case T_BOOL: *static_cast<bool*>(f.ptr) = v == "1" || v == "on" || v == "true"; break;

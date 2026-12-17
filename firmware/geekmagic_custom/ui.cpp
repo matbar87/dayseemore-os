@@ -1,6 +1,7 @@
 #include "ui.h"
 #include <ESP8266WiFi.h>
 #include <time.h>
+#include "calendar.h"
 #include "config.h"
 #include "display.h"
 #include "screen.h"
@@ -64,6 +65,7 @@ bool eligible(int id) {
   if (!settings.scrEnabled[id]) return false;
   if (id == SCR_TIMER) return Timers::timerActive();
   if (id == SCR_STOPWATCH) return Timers::swActive();
+  if (id == SCR_CALENDAR) return Calendar::configured();
   return true;
 }
 
@@ -147,6 +149,8 @@ void Ui::render(Canvas& c) {
     StopwatchView v;
     Timers::swView(v);
     Screen::drawStopwatch(c, s, v, th, true);
+  } else if (cur == SCR_CALENDAR) {
+    Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, true);
   } else {
     Screen::drawAll(c, s, th);
   }
@@ -214,6 +218,17 @@ void Ui::loop() {
         Screen::drawInfoLine(c, s, th);
       }
       if (Weather::consumeChanged()) Screen::drawWeather(c, s, th);
+    }
+    needFull = false;
+    return;
+  }
+
+  if (cur == SCR_CALENDAR) {
+    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+    const bool dataChanged = Calendar::consumeChanged();
+    if (needFull || minuteKey != lastMinute || dataChanged) {
+      lastMinute = minuteKey;
+      Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull);
     }
     needFull = false;
     return;

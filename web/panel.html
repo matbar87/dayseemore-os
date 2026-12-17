@@ -79,6 +79,16 @@ button:disabled{opacity:.5;cursor:default}
 .tile{cursor:pointer}.tile:hover{border-color:#34446a}
 .tile .msg{margin-top:4px}
 .ovShot{display:none}
+.evs .ev{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.evs .ev:first-child{border-top:0}
+.evs .ev i{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.evs .ev b{font-weight:600;min-width:84px;font-variant-numeric:tabular-nums}
+.evs .ev.now b{color:var(--warn)}
+.steps{margin:4px 0 0;padding-left:20px}.steps li{margin:6px 0}
+pre.code{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;font-size:12px;white-space:pre}
+details summary{cursor:pointer;color:var(--acc);margin-top:10px}
+.cals label{display:flex;align-items:center;color:var(--text);font-size:14px;margin:8px 0}
+.cals i{width:10px;height:10px;border-radius:50%;margin-right:8px;display:inline-block}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:860px){
   .app{grid-template-columns:1fr}
@@ -105,6 +115,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#zegar" data-v="zegar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zegar</a>
     <a href="#minutnik" data-v="minutnik"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>Minutnik<span class="dot" id="dotTm" hidden></span></a>
     <a href="#stoper" data-v="stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 10v4M10 2h4M18 7l1.5-1.5"/></svg>Stoper<span class="dot" id="dotSw" hidden></span></a>
+    <a href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
     <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie</a>
@@ -122,18 +133,19 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Na ekranie teraz</h2>
     <div class="row" id="ovScreens">
-      <button data-show="0">Pogoda</button><button data-show="1">Minutnik</button><button data-show="2">Stoper</button>
+      <button data-show="0">Pogoda</button><button data-show="1">Minutnik</button><button data-show="2">Stoper</button><button data-show="3">Kalendarz</button>
     </div>
     <label>Jasność <span id="brtV"></span></label>
     <input type="range" min="0" max="100" id="brtQuick">
   </div>
   <div class="grid2">
     <div class="card tile" data-go="pogoda"><h2>Pogoda <small id="ovWxCity"></small></h2><div class="wx" id="ovWx"></div></div>
-    <div class="card tile" data-go="urzadzenie"><h2>Urządzenie</h2><div class="kv" id="ovDev"></div></div>
+    <div class="card tile" data-go="kalendarz"><h2>Kalendarz <small id="ovCalSt"></small></h2><div id="ovCal" class="evs"></div></div>
     <div class="card tile" data-go="minutnik"><h2 id="ovTmName">Minutnik</h2><div class="big" id="ovTm">--:--:--</div><div class="msg" id="ovTmSt"></div>
       <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-tm="start">Start</button><button data-tm="pause">Pauza</button><button data-tm="reset">Zeruj</button><button class="danger" data-tm="dismiss" hidden>Wycisz alarm</button></div></div>
     <div class="card tile" data-go="stoper"><h2 id="ovSwName">Stoper</h2><div class="big" id="ovSw">--:--:--</div><div class="msg" id="ovSwSt"></div>
       <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-sw="start">Start</button><button data-sw="pause">Pauza</button><button data-sw="reset">Zeruj</button></div></div>
+    <div class="card tile" data-go="urzadzenie"><h2>Urządzenie</h2><div class="kv" id="ovDev"></div></div>
   </div>
 </section>
 
@@ -244,6 +256,47 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
+<!-- ============ KALENDARZ ============ -->
+<section class="view" id="v-kalendarz" hidden>
+  <p class="lead">Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.</p>
+  <div class="card">
+    <h2>Dziś <small id="calAgo"></small></h2>
+    <div id="calList" class="evs"></div>
+    <div class="btns"><button id="calRefresh">Odśwież teraz</button><button data-show="3">Pokaż na ekranie</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>1. Skrypt na koncie Google</h2>
+    <ol class="steps">
+      <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> (nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „SmallTV kalendarz”.</li>
+      <li>Usuń przykładowy kod i wklej skrypt poniżej (przycisk <b>Kopiuj skrypt</b>). Token jest już w nim wpisany.</li>
+      <li>Zapisz (ikona dyskietki), potem <b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>.
+        Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
+      <li>Zezwól na dostęp do kalendarza (Google pokaże ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt: <i>Zaawansowane → Przejdź do…</i>).</li>
+      <li>Skopiuj <b>URL aplikacji internetowej</b> (kończy się na <code>/exec</code>) i wklej poniżej.</li>
+    </ol>
+    <div class="row"><div><label>Token (wspólny sekret skryptu i urządzenia)</label><input id="cal_token" maxlength="64" autocomplete="off" spellcheck="false"></div>
+      <button id="calTokGen" style="flex:none">Losuj nowy</button></div>
+    <div class="btns"><button class="pri" id="calCopy">Kopiuj skrypt</button><span class="msg"></span></div>
+    <details><summary>Pokaż skrypt</summary><pre class="code" id="calScript"></pre></details>
+    <textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
+  </div>
+  <div class="card">
+    <h2>2. Połączenie</h2>
+    <label>URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)</label><input id="cal_url" maxlength="200" spellcheck="false">
+    <label>Odświeżanie</label>
+    <select id="cal_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option></select>
+    <div class="btns"><button class="pri" data-save="cal_url,cal_token,cal_int">Zapisz i połącz</button><span class="msg"></span></div>
+    <p class="note">Zmiana tokenu wymaga wklejenia nowej wersji skryptu i <b>Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa</b> (adres /exec się nie zmienia).</p>
+  </div>
+  <div class="card">
+    <h2>3. Kalendarze</h2>
+    <p class="note" style="margin-top:0">Wybierz, z których kalendarzy brać wydarzenia (domyślnie: główny kalendarz).</p>
+    <div class="btns"><button id="calLoad">Pobierz listę kalendarzy</button><span class="msg"></span></div>
+    <div class="cals" id="calCals"></div>
+    <div class="btns" id="calSelBox" hidden><button class="pri" id="calSel">Zapisz wybór</button><span class="msg"></span></div>
+  </div>
+</section>
+
 <!-- ============ EKRANY ============ -->
 <section class="view" id="v-ekrany" hidden>
   <p class="lead">Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.</p>
@@ -255,9 +308,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <label class="check"><input type="checkbox" id="s0_en">Pogoda i zegar</label><input type="number" id="s0_sec" min="3" max="3600"><button data-show="0">Pokaż</button>
       <label class="check"><input type="checkbox" id="s1_en">Minutnik</label><input type="number" id="s1_sec" min="3" max="3600"><button data-show="1">Pokaż</button>
       <label class="check"><input type="checkbox" id="s2_en">Stoper</label><input type="number" id="s2_sec" min="3" max="3600"><button data-show="2">Pokaż</button>
+      <label class="check"><input type="checkbox" id="s3_en">Kalendarz</label><input type="number" id="s3_sec" min="3" max="3600"><button data-show="3">Pokaż</button>
     </div>
-    <p class="note">Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin. Alarm minutnika zawsze przejmuje ekran.</p>
-    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.</p>
+    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -325,6 +379,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
   </div>
   <div class="card">
+    <h2>Powrót do oryginalnego firmware</h2>
+    <div id="stockBox" class="msg">Sprawdzam…</div>
+    <div class="btns"><button class="danger" id="stockRestore" hidden>Przywróć oryginał</button><button id="stockDel" hidden>Usuń kopię</button><span class="msg"></span></div>
+    <p class="note">Kopię zapisujesz raz: <a href="/update">Aktualizacja</a> → wybierz plik oryginału (np. FW-Smalltv-Ultra-V9.0.50.bin) → „Tylko zapisz na urządzeniu jako kopię oryginału”. Przywrócenie trwa ok. minuty; urządzenie uruchomi się z oryginalnym firmware producenta, a do tego firmware wrócisz przez jego stronę /update.</p>
+  </div>
+  <div class="card">
     <h2>Konserwacja</h2>
     <div class="btns" style="margin-top:0">
       <button id="reboot">Uruchom ponownie</button>
@@ -341,8 +401,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'];
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper'];
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',kalendarz:'Kalendarz',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz'];
 const TMNOTE=['Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).','Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.','W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.'];
 const pad=n=>String(n).padStart(2,'0');
 const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d+' d  ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
@@ -392,6 +452,8 @@ function fill(){
   $('pass').placeholder=S.has_pass?'(bez zmian)':'(brak)';
   $('admin').placeholder=S.has_admin?'(ustawione – bez zmian)':'(brak hasła)';
   $('brtQuick').value=S.brightness;
+  if(!$('cal_token').value)$('cal_token').value=genToken();
+  showScript();
   modes();marks();presetMarks();
 }
 function modes(){
@@ -475,12 +537,64 @@ $('scanBtn').onclick=async()=>{
   box.innerHTML='<div>Skanowanie nie powiodło się</div>';
 };
 
+// ---- kopia oryginału ----
+async function loadStock(){try{const r=await api('/api/stockfw');
+  $('stockBox').innerHTML=r.present?`Na urządzeniu jest kopia: <b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">nie mieści się w miejscu na aktualizację</span>'):'Brak kopii oryginalnego firmware na urządzeniu.';
+  $('stockRestore').hidden=!(r.present&&r.fits);$('stockDel').hidden=!r.present;
+  $('stockRestore').dataset.name=r.name}catch(e){$('stockBox').textContent='Nie udało się sprawdzić kopii.'}}
+$('stockRestore').onclick=async e=>{const b=e.target;
+  if(!confirm('Przywrócić oryginalny firmware '+b.dataset.name+'?\n\nUrządzenie uruchomi się z firmware producenta (ten panel przestanie działać). Nie odłączaj zasilania przez ok. 1 minutę.'))return;
+  b.disabled=true;flash(b,'Sprawdzam kopię i zapisuję… (kilkanaście sekund)');
+  try{const r=await api('/api/stockfw/restore',{});
+    if(r.ok){flash(b,'Gotowe – urządzenie uruchamia się z oryginalnym firmware. Panel producenta będzie pod tym samym adresem za ok. minutę.','ok');clearTimeout(pollT);clearTimeout(shotT)}
+    else{flash(b,'Błąd: '+r.error,'bad');b.disabled=false}}
+  catch(x){flash(b,'Błąd: '+x.message,'bad');b.disabled=false}};
+$('stockDel').onclick=async e=>{if(!confirm('Usunąć kopię oryginału z urządzenia?'))return;await api('/api/stockfw/delete',{});loadStock()};
+
 // ---- konserwacja ----
 $('reboot').onclick=()=>confirm('Uruchomić urządzenie ponownie?')&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
 $('rescueBtn').onclick=()=>confirm('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?')&&api('/api/rescue',{});
 $('factory').onclick=()=>{const k=$('keepWifi').checked;
   if(!confirm('Przywrócić ustawienia fabryczne tego firmware?'+(k?'':'\n\nUstawienia Wi-Fi zostaną usunięte – urządzenie uruchomi punkt dostępowy GeekMagic-Setup.')))return;
   api('/api/factory',{keepwifi:k?1:0}).then(()=>setTimeout(()=>location.reload(),15000))};
+
+
+// ---- kalendarz ----
+const APPS_SCRIPT=/*APPS_SCRIPT*/"";
+function scriptText(){return APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''))}
+function showScript(){$('calScript').textContent=scriptText()}
+function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
+$('cal_token').addEventListener('input',showScript);
+$('calTokGen').onclick=()=>{if(S.cal_token&&!confirm('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?'))return;$('cal_token').value=genToken();showScript()};
+$('calCopy').onclick=e=>{const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
+  try{ok=document.execCommand('copy')}catch(x){}
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,'Skopiowano','ok'));return}
+  flash(e.target,ok?'Skopiowano – wklej w edytorze Apps Script':'Nie udało się – skopiuj z „Pokaż skrypt”',ok?'ok':'bad')};
+$('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,'Pobieram…');setTimeout(poll,5000)};
+let calIds=[];
+$('calLoad').onclick=async e=>{const b=e.target;b.disabled=true;flash(b,'Łączę z Google… (kilka sekund)');
+  try{const r=await api('/api/calendar/list');
+    if(r.error){flash(b,'Błąd: '+r.error,'bad')}
+    else{calIds=r.calendars.map(c=>c.id);
+      $('calCals').innerHTML=r.calendars.map((c,i)=>`<label><input type="checkbox" data-ci="${i}" ${c.on?'checked':''}><i style="background:${esc(c.color||'#888')}"></i>${esc(c.name)}</label>`).join('');
+      $('calSelBox').hidden=false;{const n=r.calendars.length;flash(b,'Pobrano '+n+' '+(n===1?'kalendarz':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'kalendarze':'kalendarzy'),'ok')}}}
+  catch(x){flash(b,'Błąd: '+x.message,'bad')}
+  b.disabled=false};
+$('calSel').onclick=async e=>{const ids=$$('#calCals [data-ci]').filter(x=>x.checked).map(x=>calIds[+x.dataset.ci]);
+  if(!ids.length){flash(e.target,'Zaznacz przynajmniej jeden kalendarz','bad');return}
+  e.target.disabled=true;
+  try{const r=await api('/api/calendar/select',{ids:ids.join(',')});flash(e.target,r.error?'Błąd: '+r.error:'Zapisano – odświeżam wydarzenia',r.error?'bad':'ok');setTimeout(poll,6000)}
+  catch(x){flash(e.target,'Błąd: '+x.message,'bad')}
+  e.target.disabled=false};
+function evHtml(c,max){
+  if(!c.configured)return '<span class="msg">Kalendarz nie jest połączony – <a href="#kalendarz">połącz</a>.</span>';
+  if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||'Pobieranie…')}</span>`;
+  const now=Date.now()/1000,ev=c.events.filter(e=>e.e>now);
+  if(!ev.length)return '<span class="msg">Brak kolejnych wydarzeń dziś.</span>';
+  return ev.slice(0,max).map(e=>{const cur=!e.a&&e.s<=now;const d=new Date(e.s*1000),d2=new Date(e.e*1000);
+    const tm=e.a?'cały dzień':(cur?'teraz':pad(d.getHours())+':'+pad(d.getMinutes()))+'–'+pad(d2.getHours())+':'+pad(d2.getMinutes());
+    return `<div class="ev ${cur?'now':''}"><i style="background:${esc(e.c)}"></i><b>${tm}</b><span>${esc(e.t||'(bez tytułu)')}</span></div>`}).join('');
+}
 
 // ---- stan ----
 const WMO_ICON=c=>c<=1?'☀️':c<=2?'⛅':c<=3?'☁️':c<=48?'🌫️':c<=67||c>=80&&c<=82?'🌧️':c<=77||c>=85&&c<=86?'🌨️':'⛈️';
@@ -507,6 +621,11 @@ function render(){
   $('wxNow').innerHTML=wxHtml(w);
   $('wxMore').innerHTML=w.valid?`<span>Wilgotność</span><span>${w.humidity}%</span><span>Wiatr</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>Ciśnienie</span><span>${Math.round(w.pressure)} hPa</span><span>Słońce</span><span>wschód ${hm(w.sunrise)}, zachód ${hm(w.sunset)}</span><span>Powietrze</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':'brak danych'}</span>`+(w.uv>=0?`<span>Indeks UV</span><span>${w.uv.toFixed(1)}</span>`:''):'';
   $('wxAgo').textContent=w.ago>=0?'aktualizacja '+(w.ago<90?'przed chwilą':Math.round(w.ago/60)+' min temu'):'';
+  // kalendarz
+  const c=n.calendar;
+  $('calList').innerHTML=evHtml(c,8);$('ovCal').innerHTML=evHtml(c,4);
+  $('calAgo').textContent=c.ago>=0?'aktualizacja '+(c.ago<90?'przed chwilą':Math.round(c.ago/60)+' min temu'):'';
+  $('ovCalSt').textContent=c.valid&&c.error?'błąd odświeżania':'';
   // zegar
   $('clkNow').textContent=n.time_valid?n.time.slice(11):'--:--:--';
   $('clkSt').textContent=n.time_valid?n.time.slice(0,10)+' · zsynchronizowany':'czekam na synchronizację czasu (potrzebny internet)';
@@ -532,7 +651,7 @@ async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>Rozmiar</span><span>${kb(i.sketch)}</span><span>Miejsce na aktualizację</span><span>${kb(i.ota_free)}</span><span>Układ flash</span><span>${i.layout_ok?'zgodny z oryginałem':'NIEZGODNY!'}</span><span>Ostatni restart</span><span>${esc(i.reset)}</span>`}catch(e){}}
 $$('.rep').forEach(s=>s.innerHTML=REP.map((r,i)=>`<option value="${i}">${r}</option>`).join(''));
 route();
-(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();setTimeout(shot,300)})();
+(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();loadStock();setTimeout(shot,300)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
 </script>
 </body>

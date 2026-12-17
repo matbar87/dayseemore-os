@@ -18,7 +18,11 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
   dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
 * **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
+* **kalendarz Google**: bieżące / najbliższe dzisiejsze wydarzenie i kolejne, z wybranych kalendarzy,
+  przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md),
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu),
+* **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
+  (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
 * **panel WWW po polsku**: podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware,
@@ -49,15 +53,17 @@ a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
    ```
 
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`build/geekmagic_custom.bin.gz`**.
-   Surowy `.bin` (567 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈388 KB) się mieści.
+   Surowy `.bin` (≈660 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈457 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
    Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
 4. **Od razu pobierz kopie** `/backup/flash.bin` i `/backup/fs.bin`.
 
 ## Powrót do oryginału
 
-Wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgraj go przez `http://<IP>/update`.
-Strona sama spakuje go gzipem, bo przy wersji 0.2.0 na aktualizację zostaje 479 KB, a surowy oryginał ma 505 KB.
+Gotowa kopia: **[firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](firmware/stock/)** – wgraj ją przez `http://<IP>/update`
+(albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
+Możesz też wypakować `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgrać go przez `http://<IP>/update`.
+Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈389 KB, a surowy oryginał ma 505 KB.
 Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 Szczegóły i procedura awaryjna przez UART: [docs/ANALIZA.md](docs/ANALIZA.md#7-powrót-do-oryginalnego-firmware).
 

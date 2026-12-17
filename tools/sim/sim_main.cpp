@@ -1,3 +1,5 @@
+#include <time.h>
+#include <stdlib.h>
 // Symulator ekranu: renderuje ekran pogody dla kilku scenariuszy do plików PPM.
 //   tools/sim/render.sh  -> docs/img/*.png
 #include <stdio.h>
@@ -116,6 +118,47 @@ int main(int argc, char** argv) {
     c5.writePpm(path("15_alarm_a").c_str());
     HostCanvas c6(240, 240); Screen::drawAlarm(c6, ta, preset("Granat"), false);
     c6.writePpm(path("16_alarm_b").c_str());
+  }
+
+  // Kalendarz: 17.12.2026 14:37 czasu polskiego
+  {
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    struct tm d = {};
+    d.tm_year = 126; d.tm_mon = 11; d.tm_mday = 17; d.tm_hour = 0; d.tm_isdst = -1;
+    const long long day = (long long)mktime(&d), now = day + 14 * 3600 + 37 * 60;
+    auto ev = [&](CalendarData& c, const char* title, int h0, int m0, int h1, int m1, uint32_t col, bool allDay = false) {
+      CalEvent& e = c.ev[c.count++];
+      snprintf(e.title, sizeof e.title, "%s", title);
+      e.start = allDay ? day : day + h0 * 3600 + m0 * 60;
+      e.end = allDay ? day + 86400 : day + h1 * 3600 + m1 * 60;
+      e.allDay = allDay;
+      e.color = col;
+    };
+    CalendarData a; a.configured = a.valid = true;
+    ev(a, "Urodziny Ani", 0, 0, 0, 0, 0xF472B6, true);
+    ev(a, "Spotkanie zespołu w sprawie budżetu na przyszły rok", 14, 0, 15, 30, 0x60A5FA);
+    ev(a, "Trening", 17, 0, 18, 0, 0x34D399);
+    ev(a, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
+    HostCanvas c1(240, 240); Screen::drawCalendar(c1, s, a, now, preset("Granat"), true);
+    c1.writePpm(path("17_kalendarz_teraz").c_str());
+
+    CalendarData b; b.configured = b.valid = true;
+    ev(b, "Dentysta", 15, 10, 15, 40, 0xF87171);
+    ev(b, "Odebrać paczkę", 16, 0, 16, 15, 0x60A5FA);
+    ev(b, "Trening", 17, 0, 18, 0, 0x34D399);
+    ev(b, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
+    ev(b, "Serial", 21, 0, 22, 0, 0xA78BFA);
+    HostCanvas c2(240, 240); Screen::drawCalendar(c2, s, b, now, preset("Las"), true);
+    c2.writePpm(path("18_kalendarz_za_chwile").c_str());
+
+    CalendarData e0; e0.configured = e0.valid = true;
+    HostCanvas c3(240, 240); Screen::drawCalendar(c3, s, e0, now, preset("Grafit"), true);
+    c3.writePpm(path("19_kalendarz_pusty").c_str());
+
+    CalendarData nc;
+    HostCanvas c4(240, 240); Screen::drawCalendar(c4, s, nc, now, preset("Jasny"), true);
+    c4.writePpm(path("20_kalendarz_niepolaczony").c_str());
   }
 
   // Arkusz wszystkich ikon (dzień i noc)

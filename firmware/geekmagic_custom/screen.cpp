@@ -18,11 +18,25 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace {
+const char* const ScreenUtil::DAYS[7] = {"Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"};
+const char* const ScreenUtil::MONTHS[12] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
+                                            "sierpnia", "września", "października", "listopada", "grudnia"};
 
-const char* const DAYS[] = {"Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"};
-const char* const MONTHS[] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
-                              "sierpnia", "września", "października", "listopada", "grudnia"};
+// Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści.
+void ScreenUtil::fitText(Canvas& c, char* s, const uint8_t* font, int maxW) {
+  if (c.textWidth(s, font) <= maxW) return;
+  size_t len = strlen(s);
+  while (len > 1) {
+    do { len--; } while (len > 0 && (s[len] & 0xC0) == 0x80);  // nie tnij w środku znaku UTF-8
+    s[len] = '.';
+    s[len + 1] = 0;
+    if (c.textWidth(s, font) <= maxW) return;
+  }
+}
+
+namespace {
+using namespace ScreenUtil;
+
 #define DEG "\xC2\xB0"
 
 // --- geometria ---
@@ -47,18 +61,6 @@ int roundTemp(float v) {
 void fmtTime(char* buf, size_t n, int minutes) {
   if (minutes < 0) snprintf(buf, n, "--:--");
   else snprintf(buf, n, "%02d:%02d", minutes / 60, minutes % 60);
-}
-
-// Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści.
-void fitText(Canvas& c, char* s, const uint8_t* font, int maxW) {
-  if (c.textWidth(s, font) <= maxW) return;
-  size_t len = strlen(s);
-  while (len > 1) {
-    do { len--; } while (len > 0 && (s[len] & 0xC0) == 0x80);  // nie tnij w środku znaku UTF-8
-    s[len] = '.';
-    s[len + 1] = 0;
-    if (c.textWidth(s, font) <= maxW) return;
-  }
 }
 
 // ---------------------------------------------------------------- ikony pogody

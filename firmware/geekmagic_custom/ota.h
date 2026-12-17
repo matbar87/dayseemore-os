@@ -7,6 +7,7 @@ namespace Ota {
   void setup(ESP8266WebServer& server);
   void loop();  // restart po udanej aktualizacji
   bool inProgress();
+  void restartSoon();  // restart za ~1,5 s (po wysłaniu odpowiedzi)
   // Wolne miejsce na obraz w trybie OTA (bajty): stary i nowy firmware muszą się zmieścić razem w 1 MB.
   uint32_t freeOtaSpace();
 }

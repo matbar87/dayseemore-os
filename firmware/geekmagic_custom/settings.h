@@ -5,7 +5,7 @@
 #include "model.h"
 #include "schedule.h"
 
-enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_COUNT = 3 };
+enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_COUNT = 4 };
 
 struct Settings {
   // Wi-Fi / system
@@ -27,8 +27,8 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15};
   int alarmSeconds = 60;
   // Minutnik: tryb 0 = czas trwania (start w panelu), 1 = do terminu,
   //           2 = planowany start: w terminie tmAt samo rusza odliczanie tmDuration
@@ -39,6 +39,10 @@ struct Settings {
   String swName = "Stoper";
   int swMode = 0;
   Schedule swAt;
+
+  // Kalendarz Google: adres wdrożonego skryptu Apps Script (…/exec) i wspólny token
+  String calUrl, calToken;
+  int calInterval = 10;       // minuty
 
   bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 

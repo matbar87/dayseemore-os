@@ -98,8 +98,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.2.0 (pogoda, minutnik, stoper, panel) | 567 792 (`.gz`: ≈388 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.2.0 | 479 232 → oryginał wraca jako `.bin.gz` (363 845) |
+| Nasz firmware 0.3.0 (pogoda, minutnik, stoper, kalendarz z HTTPS, panel) | ≈659 000 (`.gz`: ≈457 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.3.0 | 389 120 → oryginał wraca jako `.bin.gz` (363 816) |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** (oryginał jako `.gz`) | ≈ 679 936 |
 
 Wnioski:
@@ -107,9 +107,11 @@ Wnioski:
   Skompresowany obraz może więc rozpakować się nawet do ~660 KB.
 * Firmware większy niż ~664 KB byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
   Strona `/update` naszego firmware i `tools/check_image.py` **blokują** takie obrazy.
-* Wersja 0.2.0 ma 567 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
-  Do granicy drogi powrotu zostaje ~110 KB. Największe pozycje: czcionki z polskimi znakami (55 KB),
-  biblioteki sieciowe i panel WWW (9 KB po gzip). HTTPS (np. kalendarz Google) dołożyłby ok. 60–80 KB.
+* Wersja 0.3.0 ma ≈659 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
+  Do granicy drogi powrotu zostaje ~20 KB (oryginał `.gz` ma 364 KB, wolne na OTA 389 KB). Największe pozycje:
+  czcionki z polskimi znakami (55 KB), BearSSL dla HTTPS kalendarza (~45 KB), mDNS (19 KB), panel WWW (16 KB po gzip).
+  SPIFFS (26 KB), dołączany przez TFT_eSPI, został wycięty (`tools/tft_no_spiffs.h`). Dalszy rozwój wymaga
+  oszczędności (np. rezygnacji z mDNS) – `check_image.py` i strona /update pilnują tej granicy.
 
 ## 6. Ryzyka i zabezpieczenia
 

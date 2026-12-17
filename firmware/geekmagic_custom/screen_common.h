@@ -9,3 +9,10 @@ struct Colors {
       : bg(rgb565(t.bg)), card(rgb565(t.card)), text(rgb565(t.text)), muted(rgb565(t.muted)),
         accent(rgb565(t.accent)), cold(rgb565(t.cold)), warm(rgb565(t.warm)) {}
 };
+
+namespace ScreenUtil {
+extern const char* const DAYS[7];     // "Poniedziałek"...
+extern const char* const MONTHS[12];  // w dopełniaczu: "stycznia"...
+// Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści. Nie tnie znaków UTF-8.
+void fitText(Canvas& c, char* s, const uint8_t* font, int maxW);
+}

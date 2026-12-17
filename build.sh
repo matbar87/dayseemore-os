@@ -12,7 +12,8 @@ FQBN="esp8266com:esp8266:generic:eesz=4M3M,FlashMode=dio,FlashFreq=40,xtal=80,ip
 # Konfiguracja TFT_eSPI dla ekranu SmallTV Ultra (ST7789V 240x240, bez CS, SPI mode 3).
 TFT_FLAGS="-DUSER_SETUP_LOADED=1 -DST7789_DRIVER=1 -DTFT_WIDTH=240 -DTFT_HEIGHT=240 \
 -DTFT_MOSI=13 -DTFT_SCLK=14 -DTFT_CS=-1 -DTFT_DC=0 -DTFT_RST=2 -DTFT_RGB_ORDER=TFT_BGR -DTFT_INVERSION_ON=1 \
--DSPI_FREQUENCY=40000000 -DLOAD_GLCD=1 -DSMOOTH_FONT=1"
+-DSPI_FREQUENCY=40000000 -DLOAD_GLCD=1 -DSMOOTH_FONT=1 \
+-DNO_GLOBAL_SPIFFS -DSPIFFS=TFT_NO_FS -include $ROOT/tools/tft_no_spiffs.h"
 
 python3 -I "$ROOT/tools/make_web.py"   # panel WWW -> web_panel.h (gzip)
 mkdir -p "$ROOT/build"

@@ -14,11 +14,13 @@
 #include <LittleFS.h>
 #include <time.h>
 
+#include "calendar.h"
 #include "config.h"
 #include "display.h"
 #include "ota.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "stock_fw.h"
 #include "themes.h"
 #include "timers.h"
 #include "ui.h"
@@ -141,6 +143,9 @@ static void handleState() {
   j += F(",\"timers\":");
   Timers::stateJson(part);
   j += part;
+  j += F(",\"calendar\":");
+  Calendar::toJson(part);
+  j += part;
   j += '}';
   sendJson(j);
 }
@@ -157,7 +162,7 @@ static void handleSettingsPost() {
   if (!auth()) return;
   const float lat0 = settings.lat, lon0 = settings.lon;
   const String tz0 = settings.tz;
-  bool needRestart = false, timersChanged = false;
+  bool needRestart = false, timersChanged = false, calChanged = false;
   String unknown;
   for (int i = 0; i < server.args(); i++) {
     const String k = server.argName(i);
@@ -168,6 +173,7 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
+    if (k.startsWith("cal_")) calChanged = true;
   }
   const bool save = !server.hasArg("nosave");
   if (save && !settings.save()) {
@@ -175,6 +181,7 @@ static void handleSettingsPost() {
     return;
   }
   if (timersChanged) Timers::onSettingsChanged();
+  if (calChanged) Calendar::refreshNow();
   const bool moved = !(settings.lat == lat0 || (isnan(settings.lat) && isnan(lat0))) ||
                      !(settings.lon == lon0 || (isnan(settings.lon) && isnan(lon0)));
   if (moved) Weather::refreshNow(true);
@@ -328,6 +335,19 @@ static void handleStopwatch() {
   sendOk();
 }
 
+// Panel -> urządzenie -> skrypt Apps Script (token zna tylko urządzenie i panel).
+static void calendarProxy(const String& query) {
+  String body, err;
+  if (Calendar::rawRequest(query, body, err)) {
+    sendJson(body);
+    return;
+  }
+  String j = F("{\"error\":");
+  jsonStr(j, err.c_str());
+  j += '}';
+  sendJson(j);
+}
+
 static void setupWeb() {
   // Panel: strona skompresowana gzipem w czasie budowania (tools/make_web.py).
   server.on(F("/"), HTTP_GET, []() {
@@ -358,6 +378,26 @@ static void setupWeb() {
     Weather::refreshNow(false);
     sendOk();
   });
+  server.on(F("/api/calendar/list"), HTTP_GET, []() {
+    if (!auth()) return;
+    calendarProxy(F("&list=1"));
+  });
+  server.on(F("/api/calendar/select"), HTTP_POST, []() {
+    if (!auth()) return;
+    String ids = server.arg("ids"), enc;
+    for (char ch : ids) {  // identyfikatory kalendarzy: litery, cyfry, @ . _ - # i przecinki
+      if (isalnum((unsigned char)ch) || ch == '.' || ch == '_' || ch == '-' || ch == ',') enc += ch;
+      else if (ch == '@') enc += F("%40");
+      else if (ch == '#') enc += F("%23");
+    }
+    calendarProxy(String(F("&select=")) + enc);
+    Calendar::refreshNow();
+  });
+  server.on(F("/api/calendar/refresh"), HTTP_POST, []() {
+    if (!auth()) return;
+    Calendar::refreshNow();
+    sendOk();
+  });
   server.on(F("/api/timer"), HTTP_POST, handleTimer);
   server.on(F("/api/stopwatch"), HTTP_POST, handleStopwatch);
   server.on(F("/api/reboot"), HTTP_POST, []() {
@@ -378,6 +418,9 @@ static void setupWeb() {
     restartAt = millis() + 800;
   });
   Ota::setup(server);
+  StockFw::setup(server, []() {
+    if (!rescueMode) Ui::message("Przywracanie oryginału", "nie wyłączaj zasilania", nullptr);
+  });
   // Captive portal (telefony sprawdzają te adresy po połączeniu z AP) i nieznane ścieżki -> strona główna.
   server.onNotFound([]() {
     server.sendHeader(F("Location"), String(F("http://")) + server.client().localIP().toString() + '/');
@@ -430,5 +473,6 @@ void loop() {
   if (rescueMode || Ota::inProgress()) return;
   Timers::loop();
   Weather::loop();
+  Calendar::loop();
   Ui::loop();
 }

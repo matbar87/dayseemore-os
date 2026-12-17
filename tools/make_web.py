@@ -5,6 +5,7 @@ Strona jest wysyłana przez urządzenie z nagłówkiem Content-Encoding: gzip - 
 (~4x mniej) i czas przesyłania. Uruchamiane automatycznie przez build.sh.
 """
 import gzip
+import json
 import pathlib
 import re
 import sys
@@ -21,7 +22,12 @@ def minify(html: str) -> str:
 
 
 def main() -> int:
-    raw = minify(SRC.read_text(encoding="utf-8")).encode("utf-8")
+    html = SRC.read_text(encoding="utf-8")
+    # Skrypt Apps Script dla kalendarza: wstawiany do panelu, który podstawia w nim token.
+    script = (ROOT / "web" / "calendar_apps_script.gs").read_text(encoding="utf-8")
+    js = json.dumps(script, ensure_ascii=False).replace("</", "<\\/")
+    html = html.replace('/*APPS_SCRIPT*/""', js)
+    raw = minify(html).encode("utf-8")
     gz = gzip.compress(raw, compresslevel=9, mtime=0)
     lines = []
     for i in range(0, len(gz), 20):

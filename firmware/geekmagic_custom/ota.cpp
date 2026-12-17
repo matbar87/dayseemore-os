@@ -200,6 +200,11 @@ uint32_t Ota::freeOtaSpace() {
 
 bool Ota::inProgress() { return updating; }
 
+void Ota::restartSoon() {
+  restartPending = true;
+  restartAt = millis() + 1500;
+}
+
 void Ota::setup(ESP8266WebServer& server) {
   srv = &server;
   server.on(F("/update"), HTTP_GET, []() {

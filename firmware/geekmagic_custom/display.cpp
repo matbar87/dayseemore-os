@@ -2,6 +2,9 @@
 #include "config.h"
 #include "fonts.h"
 
+// Pusty system plików zamiast SPIFFS (patrz tools/tft_no_spiffs.h) - nigdy nie jest używany.
+fs::FS TFT_NO_FS{fs::FSImplPtr()};
+
 static TFT_eSPI tft;
 static TftCanvas tftCanvas(tft);
 static int currentBrightness = -1;

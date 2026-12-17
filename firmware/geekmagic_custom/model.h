@@ -66,3 +66,21 @@ struct StopwatchView {
   char status[48] = "";
   char info[48] = "";
 };
+
+// Kalendarz Google (przez skrypt Apps Script użytkownika): dzisiejsze wydarzenia, które jeszcze się nie skończyły.
+struct CalEvent {
+  char title[64] = "";      // UTF-8, przycięte
+  long long start = 0;      // epoch (s)
+  long long end = 0;
+  bool allDay = false;
+  uint32_t color = 0x7DD3FC;  // kolor kalendarza 0xRRGGBB
+};
+
+struct CalendarData {
+  static const int MAX = 8;
+  bool configured = false;  // podano adres skryptu i token
+  bool valid = false;       // udało się pobrać dane
+  char error[48] = "";
+  int count = 0;
+  CalEvent ev[MAX];         // posortowane: całodniowe, potem wg początku
+};
