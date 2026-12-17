@@ -15,6 +15,7 @@ struct Settings {
   String adminPass;           // pusty = brak hasła (jak w stocku)
   // Ekran
   int brightness = 80;        // 0..100 %
+  int shiftY = 8;            // przesunięcie obrazu w górę (px): obudowa zasłania dół matrycy
   bool nightEn = false;
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
   bool showIp = true;         // IP na zmianę z datą
@@ -29,6 +30,9 @@ struct Settings {
   bool rotation = false;
   bool scrEnabled[SCR_COUNT] = {true, true, true, true, true};
   int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10};
+  // true: przy starcie nie było naszego pliku ustawień (pierwsze uruchomienie albo plik zniknął,
+  // np. po powrocie do oryginału) - panel proponuje wtedy przywrócenie kopii z przeglądarki.
+  mutable bool fresh = false;
   String scrOrder;            // kolejność w rotacji, np. "0,4,3,1,2"; pusty = domyślna
   // Kolejność jako pełna permutacja 0..SCR_COUNT-1 (brakujące/błędne pozycje uzupełnione domyślnie).
   void screenOrder(int8_t out[SCR_COUNT]) const;

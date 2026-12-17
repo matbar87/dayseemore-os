@@ -30,6 +30,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"tz", T_STR, 0, &settings.tz, 0, 0},
     {"admin", T_STR, F_SECRET, &settings.adminPass, 0, 0},
     {"brightness", T_INT, 0, &settings.brightness, 0, 100},
+    {"shift_y", T_INT, 0, &settings.shiftY, 0, 14},
     {"night_en", T_BOOL, 0, &settings.nightEn, 0, 1},
     {"night_from", T_INT, 0, &settings.nightFrom, 0, 1439},
     {"night_to", T_INT, 0, &settings.nightTo, 0, 1439},
@@ -204,6 +205,7 @@ void Settings::load() {
 
   // 2) Własny plik konfiguracyjny ma pierwszeństwo.
   File f = LittleFS.open(OWN_CONFIG, "r");
+  fresh = !f;
   if (!f) return;
   String ownSsid;
   while (f.available()) {
@@ -253,7 +255,9 @@ bool Settings::save() const {
     out += valueOf(fld);
     out += '\n';
   }
-  return writeConfig(out);
+  if (!writeConfig(out)) return false;
+  fresh = false;
+  return true;
 }
 
 void Settings::toJson(String& out) const {
@@ -272,6 +276,8 @@ void Settings::toJson(String& out) const {
   }
   out += F(",\"has_pass\":");
   out += pass.length() ? "true" : "false";
+  out += F(",\"fresh\":");
+  out += fresh ? "true" : "false";
   out += F(",\"has_admin\":");
   out += adminPass.length() ? "true" : "false";
   out += '}';
@@ -317,5 +323,7 @@ bool Settings::factoryReset(bool keepWifi) {
   } else if (!keepWifi) {
     out = F("nowifi=1\n");  // start w trybie punktu dostępowego do ponownej konfiguracji
   }
-  return writeConfig(out);
+  if (!writeConfig(out)) return false;
+  fresh = false;
+  return true;
 }

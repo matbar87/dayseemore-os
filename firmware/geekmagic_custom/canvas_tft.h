@@ -7,16 +7,20 @@ class TftCanvas : public Canvas {
  public:
   // self != nullptr: ten canvas rysuje do sprite'a (warstwy nakłada się wtedy na sprite, nie na ekran)
   explicit TftCanvas(TFT_eSPI& g, TFT_eSprite* self = nullptr) : g_(g), self_(self) {}
-  void fillRect(int x, int y, int w, int h, uint16_t c) override { g_.fillRect(x, y, w, h, c); }
-  void fillRoundRect(int x, int y, int w, int h, int r, uint16_t c, uint32_t bg) override {
-    g_.fillSmoothRoundRect(x, y, w, h, r, c, bg);
+  void fillRect(int x, int y, int w, int h, uint16_t c) override {
+    // Prostokąt sięgający dolnej krawędzi zamalowuje też pas odsłonięty przez przesunięcie.
+    if (dy_ > 0 && y + h >= 240) h += dy_;
+    g_.fillRect(x, y - dy_, w, h, c);
   }
-  void fillCircle(float x, float y, float r, uint16_t c, uint32_t bg) override { g_.drawSpot(x, y, r, c, bg); }
+  void fillRoundRect(int x, int y, int w, int h, int r, uint16_t c, uint32_t bg) override {
+    g_.fillSmoothRoundRect(x, y - dy_, w, h, r, c, bg);
+  }
+  void fillCircle(float x, float y, float r, uint16_t c, uint32_t bg) override { g_.drawSpot(x, y - dy_, r, c, bg); }
   void wideLine(float x0, float y0, float x1, float y1, float w, uint16_t c, uint32_t bg) override {
-    g_.drawWideLine(x0, y0, x1, y1, w, c, bg);
+    g_.drawWideLine(x0, y0 - dy_, x1, y1 - dy_, w, c, bg);
   }
   void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) override {
-    g_.fillTriangle(x0, y0, x1, y1, x2, y2, c);
+    g_.fillTriangle(x0, y0 - dy_, x1, y1 - dy_, x2, y2 - dy_, c);
   }
   void text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
             int padding, bool fill) override;
@@ -26,6 +30,8 @@ class TftCanvas : public Canvas {
   void deleteLayer(Canvas* layer) override;
 
   TFT_eSPI& gfx() { return g_; }
+  // Przesunięcie całego obrazu w górę o dy pikseli (obudowa zasłania dolny pas matrycy).
+  void setShift(int dy) { dy_ = dy; }
   TFT_eSprite* sprite();
   // Samodzielny sprite (zwalniać przez deleteLayer na dowolnym TftCanvas); nullptr, gdy brak RAM.
   static TftCanvas* newSprite(TFT_eSPI& parent, int w, int h);
@@ -40,7 +46,8 @@ class TftCanvas : public Canvas {
  private:
   TFT_eSPI& g_;
   TFT_eSprite* self_;
-  const uint8_t* font_ = nullptr;  // aktualnie załadowana czcionka (ładowanie kosztuje malloc + parsowanie)
+  const uint8_t* font_ = nullptr;
+  int dy_ = 0;  // aktualnie załadowana czcionka (ładowanie kosztuje malloc + parsowanie)
 };
 
 // Canvas przesunięty w pionie: rysuje pas ekranu [dy, dy + wysokość) do sprite'a.

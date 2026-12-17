@@ -26,7 +26,7 @@ void TftCanvas::text(const char* s, int x, int y, const uint8_t* font, uint16_t 
   g_.setTextColor(fg, bg, fill);
   g_.setTextDatum(datum);
   g_.setTextPadding(padding);
-  g_.drawString(s, x, y);
+  g_.drawString(s, x, y - dy_);
   g_.setTextPadding(0);
 }
 
@@ -49,7 +49,7 @@ void TftCanvas::pushLayer(Canvas* layer, int x, int y) {
   if (!layer) return;
   TFT_eSprite& spr = static_cast<Layer*>(layer)->spr;
   if (self_) spr.pushToSprite(self_, x, y);
-  else spr.pushSprite(x, y);
+  else spr.pushSprite(x, y - dy_);
 }
 
 void TftCanvas::deleteLayer(Canvas* layer) {

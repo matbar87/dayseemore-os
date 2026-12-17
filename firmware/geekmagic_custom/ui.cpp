@@ -174,6 +174,12 @@ void Ui::loop() {
   lastRunMs = millis();
   TftCanvas& c = Display::canvas();
   const Theme& th = settings.theme;
+  static int shiftY = -1;
+  if (shiftY != settings.shiftY) {
+    shiftY = settings.shiftY;
+    c.setShift(shiftY);
+    needFull = true;
+  }
 
   // --- Alarm minutnika: cały ekran miga 2x na sekundę, pełna jasność ---
   if (Timers::alarmActive()) {

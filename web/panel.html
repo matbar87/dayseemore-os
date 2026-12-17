@@ -85,6 +85,7 @@ input[type=time]{min-width:0}
 .scr .check{margin:0}
 .scr .on{border-color:var(--acc2);color:var(--acc)}
 .banner{background:#3a1018;border:1px solid #7a2330;color:#ffd5da;border-radius:var(--r);padding:12px 16px}
+.banner.info{background:#0f2a3a;border-color:#1f5a7a;color:#d5efff}
 .hms{display:flex;gap:6px;align-items:center}.hms input{text-align:center}
 .note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 .tile{cursor:pointer}.tile:hover{border-color:#34446a}
@@ -147,6 +148,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div class="content">
 <div class="top"><h1 id="title">Przegląd</h1><span class="sp"></span><span class="pill" id="pNet">…</span><span class="pill" id="pTime">--:--</span></div>
 <div class="view" style="padding-bottom:0" hidden><div class="banner" id="rescue"></div></div>
+<div class="view" style="padding-bottom:0" id="bkBar" hidden><div class="banner info"><b>Ustawienia urządzenia są puste</b> – zwykle po zmianie firmware. Ta przeglądarka ma kopię z <span id="bkDate"></span> (m.in. kalendarz i token).<div class="btns"><button class="pri" id="bkRestore">Przywróć ustawienia</button><button id="bkSkip">Nie teraz</button><span class="msg"></span></div></div></div>
 
 <!-- ============ PRZEGLĄD ============ -->
 <section class="view" id="v-przeglad">
@@ -376,6 +378,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
     <div class="btns"><button class="pri" data-save="brightness,night_en,night_from,night_to,night_brt">Zapisz</button><span class="msg"></span></div>
   </div>
+  <div class="card">
+    <h2>Położenie obrazu</h2>
+    <label>Przesunięcie w górę <span id="shiftV"></span></label>
+    <input type="range" min="0" max="14" id="shift_y">
+    <p class="note">Obudowa zasłania kilka dolnych linii ekranu. Ustaw tak, aby dolne kafelki były widoczne w całości, a u góry nic nie było ucięte – zmianę widać od razu na urządzeniu.</p>
+    <div class="btns"><button class="pri" data-save="shift_y">Zapisz</button><span class="msg"></span></div>
+  </div>
 </section>
 
 <!-- ============ URZĄDZENIE ============ -->
@@ -407,6 +416,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <a href="/backup/flash.bin"><button>Kopia flash (4 MB)</button></a>
       <a href="/backup/fs.bin"><button>Kopia plików</button></a>
     </div>
+  </div>
+  <div class="card">
+    <h2>Kopia ustawień</h2>
+    <p class="note" style="margin-top:0">Ustawienia (bez haseł) zapisują się też w tej przeglądarce – po zmianie firmware panel zaproponuje ich przywrócenie. Plik przyda się na innym komputerze lub telefonie.</p>
+    <div class="btns"><button id="bkExport">Pobierz plik ustawień</button><button id="bkImportBtn">Wczytaj z pliku</button><input type="file" id="bkImport" accept=".json,application/json" hidden><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Powrót do oryginalnego firmware</h2>
@@ -506,7 +520,7 @@ function modes(){
   $$('[data-sw]').forEach(b=>b.hidden=S.sw_mode==='1');
   $('nightBox').style.opacity=$('night_en').checked?1:.45;
 }
-function marks(){$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
+function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
 
 $$('[data-save]').forEach(b=>b.onclick=async()=>{
   const body={};for(const k of b.dataset.save.split(','))body[k]=val(k);
@@ -541,6 +555,7 @@ $('themeUndo').onclick=async()=>{const b={nosave:1,theme:saved.theme};for(const 
 let bt;
 function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80)}
 $('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
+let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}),150)};
 $('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};
 $('night_brt').oninput=e=>{marks();brt(e.target.value)};
@@ -718,7 +733,26 @@ function shot(){clearTimeout(shotT);if(st&&st.rescue)return;const img=new Image(
   img.onload=()=>$$('.shot').forEach(e=>e.src=img.src);
   img.onerror=()=>{$('shotCap').textContent='podgląd niedostępny'};
   img.src='/api/screen.bmp?t='+Date.now();shotT=setTimeout(shot,document.hidden?30000:5000)}
-async function loadSettings(){S=await api('/api/settings');fill()}
+async function loadSettings(){S=await api('/api/settings');fill();bkStore();bkOffer()}
+// ---- kopia ustawień w przeglądarce ----
+const BK='gmBackup',NOBK=['ssid','hostname','has_pass','has_admin','fresh'];
+function bkData(o){const r={};for(const k in o)if(!NOBK.includes(k)&&typeof o[k]==='string')r[k]=o[k];return r}
+function bkGet(){try{return JSON.parse(localStorage.getItem(BK))}catch(e){return null}}
+function bkStore(){if(S.fresh||bkHold)return;try{localStorage.setItem(BK,JSON.stringify({t:Date.now(),s:bkData(S)}))}catch(e){}}
+let bkAsked=false,bkHold=false;
+function bkOffer(){const b=bkGet();const show=!!(S.fresh&&!bkAsked&&b&&b.s&&Object.keys(b.s).some(k=>k in S&&b.s[k]!==S[k]));
+  $('bkBar').hidden=!show;if(show)bkHold=true;if(show)$('bkDate').textContent=new Date(b.t).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})}
+async function bkApply(data,btn){btn.disabled=true;bkHold=false;
+  try{await api('/api/settings',bkData(data));flash(btn,'Przywrócono','ok');await loadSettings();saved=Object.assign({},S);shot();poll()}
+  catch(e){flash(btn,'Błąd: '+e.message,'bad')}btn.disabled=false}
+$('bkRestore').onclick=async e=>{const b=bkGet();if(b&&b.s){await bkApply(b.s,e.target);bkAsked=true;$('bkBar').hidden=true}};
+$('bkSkip').onclick=()=>{bkAsked=true;$('bkBar').hidden=true};
+$('bkExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bkData(S),null,1)],{type:'application/json'}));
+  a.download='smalltv-ustawienia.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('bkImportBtn').onclick=()=>$('bkImport').click();
+$('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
+  try{d=JSON.parse(await f.text());if(!d||typeof d!=='object')throw 0}catch(_){flash($('bkImportBtn'),'To nie jest plik ustawień','bad');return}
+  await bkApply(d,$('bkImportBtn'))};
 async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024).toFixed(0)+' KB';
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>Rozmiar</span><span>${kb(i.sketch)}</span><span>Miejsce na aktualizację</span><span>${kb(i.ota_free)}</span><span>Układ flash</span><span>${i.layout_ok?'zgodny z oryginałem':'NIEZGODNY!'}</span><span>Ostatni restart</span><span>${esc(i.reset)}</span>`}catch(e){}}
 $$('.rep').forEach(s=>s.innerHTML=REP.map((r,i)=>`<option value="${i}">${r}</option>`).join(''));

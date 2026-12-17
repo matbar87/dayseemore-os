@@ -22,7 +22,8 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md),
 * **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
   prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
-* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu),
+* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność),
+* przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
   (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
 * **panel WWW po polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
@@ -86,7 +87,11 @@ kopii** (wolne ≈389 KB). Strona `/update` to wykryje i poprowadzi przez bezpie
    `firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` przez `/update`,
 2. na stronie `/update` oryginału wgraj nowy `build/geekmagic_custom.bin.gz` (limit oryginału 536 KB).
 
-Ustawienia (`/custom/config.txt`) i kopia oryginału zostają w pamięci urządzenia. `build.sh` wypisuje, czy
+Ustawienia (`/custom/config.txt`) i kopia oryginału zwykle zostają w pamięci urządzenia, ale zdarza się,
+że po przejściu przez oryginał plik ustawień znika. Panel trzyma więc kopię ustawień (bez haseł) w przeglądarce
+i gdy urządzenie zgłosi puste ustawienia, proponuje ich przywrócenie jednym kliknięciem (m.in. adres i token
+kalendarza – skryptu Apps Script nie trzeba wtedy zmieniać). Plik z ustawieniami można też pobrać i wczytać
+w panelu → Urządzenie → Kopia ustawień. `build.sh` wypisuje, czy
 dana wersja zaktualizuje się bezpośrednio, czy wymaga tej drogi.
 Szczegóły i procedura awaryjna przez UART: [docs/ANALIZA.md](docs/ANALIZA.md#7-powrót-do-oryginalnego-firmware).
 

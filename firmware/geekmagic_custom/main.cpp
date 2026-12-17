@@ -511,6 +511,7 @@ void setup() {
 
   if (!rescueMode) {
     Display::begin();
+    Display::canvas().setShift(settings.shiftY);
     Ui::message(FW_NAME " " FW_VERSION, "Łączenie z Wi-Fi...", nullptr);
     Display::setBrightness(settings.brightness);
   }
