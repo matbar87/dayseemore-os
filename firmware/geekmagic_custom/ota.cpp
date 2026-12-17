@@ -1,12 +1,16 @@
 #include "ota.h"
 #include "config.h"
-#include "web_pages.h"
+#include "web_update.h"
 #include "web_auth.h"
 #include <ESP8266WiFi.h>
 #include <WiFiUdp.h>
 #include <flash_hal.h>
 #include <memory>
 #include "image_check.h"
+#include "lang.h"
+
+// Komunikat w języku ustawień (oba warianty we flash).
+#define LF(p, e) (Lang::pl ? String(F(p)) : String(F(e)))
 
 // Zasady bezpieczeństwa (patrz docs/ANALIZA.md):
 //  * Obraz trafia najpierw do WOLNEGO obszaru flash. Bieżący firmware nie jest ruszany, dopóki
@@ -55,11 +59,12 @@ String checkGzipImage(const uint8_t* d, size_t len) {
 }
 
 String returnPathError(uint32_t imageSize) {
-  if (imageSize > SKETCH_AREA) return F("Obraz wiekszy niz obszar firmware (1 MB) - nadpisalby system plikow");
+  if (imageSize > SKETCH_AREA) return LF("Obraz wiekszy niz obszar firmware (1 MB) - nadpisalby system plikow", "Image larger than the firmware area (1 MB) - it would overwrite the file system");
   const uint32_t after = SKETCH_AREA - roundSector(imageSize);
   if (after < RETURN_PATH_BYTES) {
-    return String(F("Po wgraniu zostaloby ")) + after / 1024 + F(" KB na aktualizacje, a powrot do oryginalu wymaga ") +
-           RETURN_PATH_BYTES / 1024 + F(" KB - droga w jedna strone");
+    return LF("Po wgraniu zostaloby ", "After flashing only ") + after / 1024 +
+           LF(" KB na aktualizacje, a powrot do oryginalu wymaga ", " KB would remain for updates, but returning to stock needs ") +
+           RETURN_PATH_BYTES / 1024 + LF(" KB - droga w jedna strone", " KB - a one-way trip");
   }
   return String();
 }
@@ -67,8 +72,8 @@ String returnPathError(uint32_t imageSize) {
 String gzipSizeError() {
   const uint32_t isize = ImageCheck::gzipIsize(tail);
   if (isize < 4096 || isize > SKETCH_AREA)
-    return String(F("Nieprawidlowy rozmiar obrazu po rozpakowaniu (stopka gzip: ")) + isize +
-           F(" B) - eboot nadpisalby system plikow");
+    return LF("Nieprawidlowy rozmiar obrazu po rozpakowaniu (stopka gzip: ", "Invalid unpacked image size (gzip footer: ") + isize +
+           LF(" B) - eboot nadpisalby system plikow", " B) - eboot would overwrite the file system");
   return String();
 }
 
@@ -94,13 +99,15 @@ void sendResult() {
   if (lastError.length() == 0 && committed) {
     srv->sendHeader(F("Connection"), F("close"));
     srv->send(200, F("text/html"),
-              F("<meta http-equiv='refresh' content='20;URL=/'>OK - zapisano. Restart za chwile..."));
+              LF("<meta http-equiv='refresh' content='20;URL=/'>OK - zapisano. Restart za chwile...",
+                 "<meta http-equiv='refresh' content='20;URL=/'>OK - written. Restarting..."));
     restartPending = true;
     restartAt = millis() + 1500;
   } else {
     String msg = lastError;
-    if (msg.length() == 0) msg = Update.hasError() ? Update.getErrorString() : String(F("Nie odebrano pliku"));
-    srv->send(400, F("text/plain"), String(F("BLAD: ")) + msg + F("\nObecny firmware NIE zostal zmieniony."));
+    if (msg.length() == 0) msg = Update.hasError() ? Update.getErrorString() : LF("Nie odebrano pliku", "No file received");
+    srv->send(400, F("text/plain"), LF("BLAD: ", "ERROR: ") + msg +
+                                        LF("\nObecny firmware NIE zostal zmieniony.", "\nThe current firmware was NOT changed."));
   }
 }
 
@@ -148,9 +155,11 @@ void handleUpload() {
       expected = up.contentLength > 0 && up.contentLength < maxSpace ? up.contentLength : maxSpace;
     }
     if (expected < 16 || expected > maxSpace) {
-      lastError = String(F("Plik za duzy: ")) + expected + F(" B, dostepne ") + maxSpace +
-                  F(" B. Uzyj wersji .bin.gz; jesli i ona sie nie miesci - aktualizuj przez oryginalny firmware "
-                    "(Przywroc oryginal, potem strona /update oryginalu).");
+      lastError = LF("Plik za duzy: ", "File too large: ") + expected + LF(" B, dostepne ", " B, available ") + maxSpace +
+                  LF(" B. Uzyj wersji .bin.gz; jesli i ona sie nie miesci - aktualizuj przez oryginalny firmware "
+                     "(Przywroc oryginal, potem strona /update oryginalu).",
+                     " B. Use the .bin.gz version; if that does not fit either, update through the stock firmware "
+                     "(Restore stock, then the stock /update page).");
       return;
     }
     if (!md5ok) md5 = "";
@@ -171,7 +180,7 @@ void handleUpload() {
       if (!Update.begin(expected, U_FLASH)) return fail(Update.getErrorString());
       if (md5.length()) Update.setMD5(md5.c_str());
     }
-    if (received + up.currentSize > expected) return fail(F("Plik wiekszy niz zapowiedziany"));
+    if (received + up.currentSize > expected) return fail(LF("Plik wiekszy niz zapowiedziany", "File larger than declared"));
     pushTail(up.buf, up.currentSize);
     if (gzipped && exactSize && received + up.currentSize == expected) {
       // Ostatni fragment: eboot rozpakuje tyle bajtów, ile podaje stopka gzip - sprawdzamy to
@@ -185,8 +194,8 @@ void handleUpload() {
     if (Update.write(up.buf, up.currentSize) != up.currentSize) return fail(Update.getErrorString());
     received += up.currentSize;
   } else if (up.status == UPLOAD_FILE_END) {
-    if (lastError.length() || Update.hasError() || !Update.isRunning()) return fail(F("Nie odebrano pliku"));
-    if (exactSize && received != expected) return fail(F("Niekompletny plik"));
+    if (lastError.length() || Update.hasError() || !Update.isRunning()) return fail(LF("Nie odebrano pliku", "No file received"));
+    if (exactSize && received != expected) return fail(LF("Niekompletny plik", "Incomplete file"));
     if (gzipped && !exactSize) {  // force bez ?size: stopkę sprawdzamy tutaj, przed zatwierdzeniem
       const String hard = gzipSizeError();
       if (hard.length()) return fail(hard);
@@ -199,7 +208,7 @@ void handleUpload() {
       abortUpdate();  // np. błędne MD5: Updater zostałby w stanie "w toku" do restartu
     }
   } else if (up.status == UPLOAD_FILE_ABORTED) {
-    fail(F("Przesylanie przerwane"));
+    fail(LF("Przesylanie przerwane", "Upload aborted"));
     updating = false;
   }
   yield();
@@ -218,6 +227,7 @@ void handleInfo() {
   j += F(",\"ota_free\":");    j += Ota::freeOtaSpace();
   j += F(",\"fs_start\":");    j += (uint32_t)(FS_start - 0x40200000);
   j += F(",\"fs_size\":");     j += (uint32_t)(FS_end - FS_start);
+  j += Lang::pl ? F(",\"lang\":\"pl\"") : F(",\"lang\":\"en\"");
   j += F(",\"layout_ok\":");   j += (FS_start == EXPECTED_FS_START && FS_end == EXPECTED_FS_END) ? F("true") : F("false");
   j += F(",\"heap\":");        j += ESP.getFreeHeap();
   j += F(",\"uptime\":");      j += millis() / 1000;
@@ -265,7 +275,8 @@ void Ota::setup(ESP8266WebServer& server) {
   srv = &server;
   server.on(F("/update"), HTTP_GET, []() {
     if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
-    srv->send_P(200, PSTR("text/html"), PAGE_UPDATE);
+    srv->sendHeader(F("Content-Encoding"), F("gzip"));
+    srv->send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(UPDATE_GZ), UPDATE_GZ_LEN);
   });
   server.on(F("/update"), HTTP_POST, []() { updating = false; sendResult(); }, handleUpload);
   server.on(F("/api/info"), HTTP_GET, handleInfo);

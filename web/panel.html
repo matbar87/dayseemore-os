@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -399,6 +399,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <section class="view" id="v-urzadzenie" hidden>
   <p class="lead">Sieć, bezpieczeństwo, oprogramowanie i konserwacja.</p>
   <div class="card">
+    <h2>Język / Language</h2>
+    <div class="row"><select id="lang"><option value="en">English</option><option value="pl">Polski</option></select><button class="pri" data-save="lang" style="flex:none">Zapisz</button></div>
+    <div class="btns" style="margin-top:4px"><span class="msg"></span></div>
+  </div>
+  <div class="card">
     <h2>Stan</h2>
     <div class="kv" id="dev"></div>
   </div>
@@ -453,7 +458,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div id="alarmBar" hidden><b>Czas minął!</b><span class="msg" id="alarmHint"></span><button class="danger" data-tm="dismiss">Wycisz alarm</button></div>
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
-const REP=['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'];
+const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
 const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',kalendarz:'Kalendarz',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
 const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza'];
 const TMNOTE=['Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).','Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.','W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.'];
@@ -463,6 +468,82 @@ const toMin=v=>{const[a,b]=(v||'0:0').split(':');return (+a)*60+(+b)};
 const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={},T=[],saved={},st=null;
+// ---- język: angielski domyślnie; tłumaczenie statycznego HTML przez słownik PL->EN ----
+let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
+const P=(pl,en)=>LANG==='pl'?pl:en;
+const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'Timer','Stoper':'Stopwatch','Kalendarz':'Calendar','Ekrany':'Screens','Wygląd':'Appearance','Urządzenie':'Device',
+'Podgląd ekranu urządzenia':'Device screen preview','podgląd ekranu':'screen preview','Ustawienia urządzenia są puste':'Device settings are empty',
+'– zwykle po zmianie firmware. Ta przeglądarka ma kopię z':'– usually after a firmware change. This browser has a copy from','(m.in. kalendarz i token).':'(including the calendar and token).',
+'Przywróć ustawienia':'Restore settings','Nie teraz':'Not now','Na ekranie teraz':'On screen now','Prognoza':'Forecast','Jasność':'Brightness','Pauza':'Pause','Zeruj':'Reset','Wycisz alarm':'Silence alarm',
+'Lokalizacja i odświeżanie danych pogodowych na ekranie.':'Location and refresh of the weather data shown on screen.','Teraz':'Now','Odśwież teraz':'Refresh now','Lokalizacja':'Location',
+'Szukaj miejscowości':'Search for a place','np. Kraków':'e.g. London','Szukaj':'Search','Nazwa na ekranie':'Name on screen','Szerokość geogr.':'Latitude','Długość geogr.':'Longitude',
+'Aktualizacja pogody':'Weather update','co 5 min':'every 5 min','co 10 min':'every 10 min','co 15 min':'every 15 min','co 20 min':'every 20 min','co 30 min':'every 30 min','co godzinę':'every hour',
+'co 2 godziny':'every 2 hours','co 3 godziny':'every 3 hours','co 6 godzin':'every 6 hours','co 12 godzin':'every 12 hours','raz na dobę':'once a day','Zapisz':'Save',
+'Dane: Open-Meteo (prognoza i jakość powietrza CAMS). Jednostki: °C, km/h, hPa.':'Data: Open-Meteo (forecast and CAMS air quality). Units: °C, km/h, hPa.',
+'Czas, strefa czasowa i to, co wyświetla się pod zegarem.':'Time, time zone and what is shown under the clock.','Czas na urządzeniu':'Device time','Ustawienia':'Settings','Strefa czasowa':'Time zone',
+'Polska (Europe/Warsaw)':'Poland (Europe/Warsaw)','Wielka Brytania':'United Kingdom','Europa Wschodnia (EET)':'Eastern Europe (EET)','Inna (POSIX TZ)…':'Other (POSIX TZ)…',
+'Pokazuj adres panelu na zmianę z datą (4 s co 12 s)':'Show the panel address alternating with the date (4 s every 12 s)',
+'Czas jest pobierany z internetu (NTP); zmiana czasu letni/zimowy następuje automatycznie.':'Time comes from the internet (NTP); daylight saving changes are automatic.',
+'Odliczanie określonego czasu – od razu albo z planowanym startem – lub odliczanie do wybranego terminu. Terminy mogą się powtarzać. Po upływie czasu cały ekran miga.':'Count down a set time – right away or with a scheduled start – or count down to a chosen date. Dates can repeat. When time is up the whole screen flashes.',
+'Pokaż na ekranie':'Show on screen','Tryb':'Mode','Odliczanie czasu (start w panelu)':'Countdown (start in the panel)','Planowany start':'Scheduled start','Do terminu':'Until a date',
+'Czas (godziny : minuty : sekundy)':'Duration (hours : minutes : seconds)','Termin':'Date and time','Start odliczania':'Countdown start','Powtarzaj':'Repeat','Alarm miga przez (sekundy)':'Alarm flashes for (seconds)',
+'Dźwięk alarmu':'Alarm sound','Graj alarm w tej przeglądarce, gdy panel jest otwarty':'Play the alarm in this browser while the panel is open',
+'Urządzenie nie ma głośnika, więc dźwięk gra przeglądarka (telefon lub komputer). Panel musi być otwarty – może być w tle, ale przeglądarki w tle odpytują rzadziej, więc dźwięk może się spóźnić o kilka sekund. Przeglądarka pozwala grać dopiero po kliknięciu na stronie. Ustawienie jest zapamiętane w tej przeglądarce.':'The device has no speaker, so the browser (phone or computer) plays the sound. The panel must be open – it can be in the background, but background tabs poll less often, so the sound may be a few seconds late. Browsers only allow sound after you click on the page. This setting is stored in this browser.',
+'Test dźwięku':'Test sound','Liczenie czasu od startu w panelu albo od zaplanowanego terminu, także cyklicznie.':'Count time from a start in the panel or from a scheduled date, also repeating.',
+'Ręczny (start w panelu)':'Manual (start in the panel)','Od terminu':'From a date','Start liczenia':'Counting starts',
+'W trybie „od terminu” stoper pokazuje czas od ostatniego wystąpienia terminu, a przed pierwszym – ile zostało do startu.':'In “from a date” mode the stopwatch shows the time since the last occurrence of the date, and before the first one – the time left until the start.',
+'Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.':'The next event today from the chosen Google calendars. The device talks to a small script in your Google account (Apps Script) that returns only today’s events.',
+'Dziś':'Today','1. Skrypt na koncie Google':'1. Script in your Google account','Otwórz':'Open',
+'(nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „SmallTV kalendarz”.':'(a new Apps Script project; sign in with the account that has the calendar). Name the project e.g. “SmallTV calendar”.',
+'Usuń przykładowy kod i wklej skrypt poniżej (przycisk':'Delete the sample code and paste the script below (the','Kopiuj skrypt':'Copy script','). Token jest już w nim wpisany.':' button). The token is already in it.',
+'Zapisz (ikona dyskietki), potem':'Save (disk icon), then','Wdróż → Nowe wdrożenie':'Deploy → New deployment','→ koło zębate →':'→ gear icon →','Aplikacja internetowa':'Web app','. Ustaw:':'. Set:',
+'Wykonaj jako: Ja':'Execute as: Me','Kto ma dostęp: Każdy':'Who has access: Anyone','Wdróż':'Deploy',
+'Zezwól na dostęp do kalendarza (Google pokaże ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt:':'Allow calendar access (Google will warn “app not verified” – it is your own script:',
+'Zaawansowane → Przejdź do…':'Advanced → Go to…','Skopiuj':'Copy the','URL aplikacji internetowej':'Web app URL','(kończy się na':'(it ends with',') i wklej poniżej.':') and paste it below.',
+'Token (wspólny sekret skryptu i urządzenia)':'Token (secret shared by the script and the device)','Losuj nowy':'Generate new','Pokaż skrypt':'Show script','2. Połączenie':'2. Connection',
+'URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)':'Web app URL (https://script.google.com/macros/s/…/exec)','Odświeżanie':'Refresh',
+'Na ekranie: następne wydarzenie co':'On screen: next event every','nie przełączaj':'don’t switch','Zapisz i połącz':'Save and connect',
+'Zmiana tokenu wymaga wklejenia nowej wersji skryptu i':'Changing the token requires pasting the new script and','Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa':'Deploy → Manage deployments → Edit → Version: New version',
+'(adres /exec się nie zmienia).':'(the /exec address stays the same).','3. Kalendarze':'3. Calendars',
+'Wybierz, z których kalendarzy brać wydarzenia (domyślnie: główny kalendarz).':'Choose which calendars to take events from (default: the main calendar).','Pobierz listę kalendarzy':'Load calendar list','Zapisz wybór':'Save selection',
+'Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.':'Which screens are shown and for how long when automatic switching is on.','Przełączaj ekrany automatycznie':'Switch screens automatically',
+'Ekran (kolejność)':'Screen (order)','Czas (s)':'Time (s)','Pogoda i zegar':'Weather and clock','Pokaż':'Show','Wyżej':'Up','Niżej':'Down','Prognoza (jutro, pojutrze)':'Forecast (next two days)',
+'Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.':'The timer and stopwatch join the rotation only while running or scheduled, and the calendar only when connected. A timer alarm always takes over the screen.',
+'Kolory ekranu i jasność. Zmiany kolorów widać od razu na urządzeniu – zapisz, aby je zachować.':'Screen colors and brightness. Color changes show on the device right away – save to keep them.',
+'Motyw':'Theme','Kolory':'Colors','Tło':'Background','Karty':'Cards','Tekst':'Text','Etykiety':'Labels','Zegar / akcent':'Clock / accent','Zimno / min.':'Cold / min.','Ciepło / max.':'Warm / max.',
+'Cofnij zmiany':'Undo changes','Jasność i tryb nocny':'Brightness and night mode','Jasność dzienna':'Day brightness','Tryb nocny (przyciemnij ekran w nocy)':'Night mode (dim the screen at night)',
+'Od':'From','Do':'To','Jasność nocna':'Night brightness','Zgodność kolorów':'Color accuracy',
+'Plansza testowa pokazuje przez 15 s pasy podpisane nazwą koloru (podgląd obok pokazuje, jak powinny wyglądać). Jeśli na urządzeniu pas „czerwony” jest niebieski, włącz zamianę kanałów.':'The test pattern shows labelled color bars for 15 s (the preview shows how they should look). If the “red” bar is blue on the device, turn on the channel swap.',
+'Zamień czerwony z niebieskim':'Swap red and blue','Pokaż test kolorów':'Show color test','Położenie obrazu':'Image position','Przesunięcie w górę':'Shift up',
+'Obudowa zasłania kilka dolnych linii ekranu. Ustaw tak, aby dolne kafelki były widoczne w całości, a u góry nic nie było ucięte – zmianę widać od razu na urządzeniu.':'The case hides a few bottom lines of the screen. Adjust so the bottom tiles are fully visible and nothing is cut off at the top – the change shows on the device right away.',
+'Sieć, bezpieczeństwo, oprogramowanie i konserwacja.':'Network, security, software and maintenance.','Stan':'Status','Sieć':'Network','Skanuj':'Scan','Hasło':'Password',
+'Nazwa urządzenia w sieci (hostname)':'Device name on the network (hostname)','Zapisz i połącz ponownie':'Save and reconnect',
+'Gdy urządzenie nie połączy się z siecią, uruchomi punkt dostępowy':'If the device cannot connect, it starts the access point','– panel będzie pod adresem http://192.168.4.1.':'– the panel will be at http://192.168.4.1.',
+'Hasło panelu':'Panel password','Hasło dla użytkownika „admin” (puste = bez zmian)':'Password for user “admin” (empty = unchanged)','Oprogramowanie':'Software',
+'Aktualizacja / powrót do oryginału':'Update / return to stock','Kopia flash (4 MB)':'Flash backup (4 MB)','Kopia plików':'Files backup','Kopia ustawień':'Settings backup',
+'Ustawienia (bez haseł) zapisują się też w tej przeglądarce – po zmianie firmware panel zaproponuje ich przywrócenie. Plik przyda się na innym komputerze lub telefonie.':'Settings (without passwords) are also kept in this browser – after a firmware change the panel offers to restore them. The file is useful on another computer or phone.',
+'Pobierz plik ustawień':'Download settings file','Wczytaj z pliku':'Load from file','Powrót do oryginalnego firmware':'Return to the stock firmware','Sprawdzam…':'Checking…',
+'Przywróć oryginał':'Restore stock','Usuń kopię':'Delete copy','Kopię zapisujesz raz:':'You save the copy once:','Aktualizacja':'Update',
+'→ wybierz plik oryginału (np. FW-Smalltv-Ultra-V9.0.50.bin) → „Zapisz jako kopię oryginału” (sam wybór pliku niczego nie wgrywa). Przywrócenie trwa ok. minuty; urządzenie uruchomi się z oryginalnym firmware producenta, a do tego firmware wrócisz przez jego stronę /update.':'→ choose the stock file (e.g. FW-Smalltv-Ultra-V9.0.50.bin) → “Save as stock copy” (choosing the file alone flashes nothing). Restoring takes about a minute; the device then boots the manufacturer’s firmware, and you come back to this firmware through its /update page.',
+'Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Tryb ratunkowy':'Rescue mode','Przywróć ustawienia fabryczne':'Factory reset','przy resecie zachowaj ustawienia Wi-Fi':'keep Wi-Fi settings on reset',
+'Reset dotyczy tylko ustawień tego firmware. Pliki oryginalnego firmware (zdjęcia, ustawienia) pozostają nietknięte.':'The reset only affects this firmware’s settings. The stock firmware’s files (photos, settings) stay untouched.',
+'Czas minął!':'Time’s up!','Granat':'Navy','Grafit':'Graphite','Las':'Forest','Zmierzch':'Dusk','Bursztyn':'Amber','Jasny':'Light','Własny':'Custom','Język':'Language',
+'Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).':'Start the countdown with the Start button (here or in Overview).',
+'Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.':'The timer shows the time left until the date; the alarm goes off exactly then.',
+'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
+const tr=s=>LANG==='pl'?s:(EN[s]||s);
+function i18n(){
+  document.documentElement.lang=LANG;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){
+    if(n._k===undefined){const k=n.nodeValue.replace(/\s+/g,' ').trim();n._k=EN[k]&&!n.parentNode.closest('script,pre,textarea,[data-dyn]')?k:'';n._pl=n.nodeValue}
+    if(n._k)n.nodeValue=LANG==='pl'?n._pl:n._pl.replace(/\S[\s\S]*\S|\S/,EN[n._k])}
+  $$('[placeholder],[title],[alt]').forEach(e=>['placeholder','title','alt'].forEach(a=>{if(!e.hasAttribute(a))return;
+    if(e['_'+a]===undefined)e['_'+a]=e.getAttribute(a);e.setAttribute(a,tr(e['_'+a]))}));
+  $$('.rep').forEach(s=>{const v=s.value;s.innerHTML=REP().map((r,i)=>`<option value="${i}">${r}</option>`).join('');s.value=v||'0'});
+}
+function setLang(l){if(l!=='pl'&&l!=='en'||l===LANG)return;LANG=l;try{localStorage.setItem('gmLang',l)}catch(e){}
+  i18n();route();if(S.tm_mode!==undefined)fill();if(st)render();loadInfo();loadStock();if(T.length)loadThemes().catch(()=>{})}
 
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:'POST',body:new URLSearchParams(body)});
@@ -476,7 +557,7 @@ function route(){
   const v=TITLES[location.hash.slice(1)]?location.hash.slice(1):'przeglad';
   $$('.view[id]').forEach(e=>e.hidden=e.id!=='v-'+v);
   $$('#menu a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  $('title').textContent=TITLES[v];document.title='SmallTV – '+TITLES[v];
+  $('title').textContent=tr(TITLES[v]);document.title='SmallTV – '+tr(TITLES[v]);
   const a=$$('#menu a').find(a=>a.dataset.v===v);if(a&&a.scrollIntoView&&innerWidth<860)a.scrollIntoView({inline:'center',block:'nearest'});
   scrollTo(0,0);
 }
@@ -502,8 +583,8 @@ function fill(){
   const known=[...$('tzSel').options].some(o=>o.value===S.tz);
   $('tzSel').value=known?S.tz:'custom';$('tzBox').hidden=known;
   $('pass').value='';$('admin').value='';
-  $('pass').placeholder=S.has_pass?'(bez zmian)':'(brak)';
-  $('admin').placeholder=S.has_admin?'(ustawione – bez zmian)':'(brak hasła)';
+  $('pass').placeholder=S.has_pass?P('(bez zmian)','(unchanged)'):P('(brak)','(none)');
+  $('admin').placeholder=S.has_admin?P('(ustawione – bez zmian)','(set – unchanged)'):P('(brak hasła)','(no password)');
   $('brtQuick').value=S.brightness;
   if(!$('cal_token').value)$('cal_token').value=genToken();
   showScript();
@@ -521,8 +602,8 @@ $$('#scrList [data-mv]').forEach(b=>b.onclick=()=>{const r=b.closest('.srow'),L=
 function modes(){
   const tm=$('tm_mode').value,sw=$('sw_mode').value==='1';
   $('tmDurBox').hidden=tm==='1';$('tmAtBox').hidden=tm==='0';$('swAtBox').hidden=!sw;
-  $('tmAtLbl').textContent=tm==='2'?'Start odliczania':'Termin';
-  $('tmNote').textContent=TMNOTE[tm];
+  $('tmAtLbl').textContent=tr(tm==='2'?'Start odliczania':'Termin');
+  $('tmNote').textContent=tr(TMNOTE[tm]);
   // start/pauza/zeruj tylko w trybach ręcznych (wg zapisanego trybu)
   $$('[data-tm=start],[data-tm=pause],[data-tm=reset]').forEach(b=>b.hidden=S.tm_mode!=='0');
   $$('[data-sw]').forEach(b=>b.hidden=S.sw_mode==='1');
@@ -532,14 +613,14 @@ function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').text
 
 $$('[data-save]').forEach(b=>b.onclick=async()=>{
   const body={};for(const k of b.dataset.save.split(','))body[k]=val(k);
-  if(body.lat!==undefined&&(body.lat===''||body.lon==='')&&(body.lat+body.lon)!==''){flash(b,'Podaj obie współrzędne','bad');return}
+  if(body.lat!==undefined&&(body.lat===''||body.lon==='')&&(body.lat+body.lon)!==''){flash(b,P('Podaj obie współrzędne','Enter both coordinates'),'bad');return}
   b.disabled=true;
   try{const r=await api('/api/settings',body);
-    flash(b,r.restart?'Zapisano – urządzenie uruchamia się ponownie…':'Zapisano','ok');
+    flash(b,r.restart?P('Zapisano – urządzenie uruchamia się ponownie…','Saved – the device is restarting…'):P('Zapisano','Saved'),'ok');
     await loadSettings();saved=Object.assign({},S);
     if(r.restart)setTimeout(()=>location.reload(),15000);
     shot();poll();}
-  catch(e){flash(b,'Błąd zapisu: '+e.message,'bad')}
+  catch(e){flash(b,P('Błąd zapisu: ','Save error: ')+e.message,'bad')}
   b.disabled=false;
 });
 
@@ -548,7 +629,7 @@ const CK=['c_bg','c_card','c_text','c_muted','c_accent','c_cold','c_warm'];
 function presetMarks(){$$('.sw').forEach(s=>s.classList.toggle('on',s.dataset.n===S.theme))}
 async function loadThemes(){
   T=await api('/api/themes');
-  $('presets').innerHTML=T.map(t=>`<button class="sw" data-n="${esc(t.name)}"><i>${['c_bg','c_card','c_accent','c_warm'].map(k=>`<b style="background:${t[k]}"></b>`).join('')}</i><span>${esc(t.name)}</span></button>`).join('');
+  $('presets').innerHTML=T.map(t=>`<button class="sw" data-n="${esc(t.name)}"><i>${['c_bg','c_card','c_accent','c_warm'].map(k=>`<b style="background:${t[k]}"></b>`).join('')}</i><span>${esc(tr(t.name))}</span></button>`).join('');
   $$('.sw').forEach(b=>b.onclick=()=>{
     const t=T.find(x=>x.name===b.dataset.n);for(const k of CK)$(k).value=t[k].toLowerCase();
     S.theme=t.name;presetMarks();previewTheme();});
@@ -580,47 +661,47 @@ $$('[data-sw]').forEach(b=>b.onclick=async()=>{await api('/api/stopwatch',{a:b.d
 // ---- wyszukiwanie miejscowości (geokodowanie Open-Meteo, z przeglądarki) ----
 async function search(){
   const q=$('q').value.trim(),box=$('qRes');if(!q)return;
-  box.hidden=false;box.innerHTML='<div>Szukam…</div>';
+  box.hidden=false;box.innerHTML='<div>'+P('Szukam…','Searching…')+'</div>';
   try{
-    const r=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pl&format=json&name='+encodeURIComponent(q))).json();
+    const r=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language='+LANG+'&format=json&name='+encodeURIComponent(q))).json();
     const res=r.results||[];
-    box.innerHTML=res.length?res.map((p,i)=>`<div data-i="${i}"><b>${esc(p.name)}</b> ${esc([p.admin1,p.country].filter(Boolean).join(', '))}<small>${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}</small></div>`).join(''):'<div>Nic nie znaleziono</div>';
+    box.innerHTML=res.length?res.map((p,i)=>`<div data-i="${i}"><b>${esc(p.name)}</b> ${esc([p.admin1,p.country].filter(Boolean).join(', '))}<small>${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}</small></div>`).join(''):'<div>'+P('Nic nie znaleziono','Nothing found')+'</div>';
     box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const p=res[+d.dataset.i];
       $('city').value=p.name;$('lat').value=p.latitude.toFixed(4);$('lon').value=p.longitude.toFixed(4);box.hidden=true;});
-  }catch(e){box.innerHTML='<div>Brak dostępu do internetu z przeglądarki – wpisz współrzędne ręcznie.</div>'}
+  }catch(e){box.innerHTML='<div>'+P('Brak dostępu do internetu z przeglądarki – wpisz współrzędne ręcznie.','The browser has no internet access – enter the coordinates manually.')+'</div>'}
 }
 $('qBtn').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
-$('wxRefresh').onclick=async e=>{await api('/api/weather/refresh',{});flash(e.target,'Pobieram…');setTimeout(poll,4000)};
+$('wxRefresh').onclick=async e=>{await api('/api/weather/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,4000)};
 
 // ---- skan Wi-Fi ----
 $('scanBtn').onclick=async()=>{
-  const box=$('scanRes');box.hidden=false;box.innerHTML='<div>Skanowanie…</div>';
+  const box=$('scanRes');box.hidden=false;box.innerHTML='<div>'+P('Skanowanie…','Scanning…')+'</div>';
   for(let i=0;i<20;i++){const r=await api('/api/scan');
-    if(!r.scanning){box.innerHTML=r.networks.length?r.networks.sort((a,b)=>b.rssi-a.rssi).map(n=>`<div data-s="${encodeURIComponent(n.ssid)}">${n.open?'':'🔒 '}${esc(n.ssid)}<small>${n.rssi} dBm</small></div>`).join(''):'<div>Brak sieci</div>';
+    if(!r.scanning){box.innerHTML=r.networks.length?r.networks.sort((a,b)=>b.rssi-a.rssi).map(n=>`<div data-s="${encodeURIComponent(n.ssid)}">${n.open?'':'🔒 '}${esc(n.ssid)}<small>${n.rssi} dBm</small></div>`).join(''):'<div>'+P('Brak sieci','No networks')+'</div>';
       box.querySelectorAll('[data-s]').forEach(d=>d.onclick=()=>{$('ssid').value=decodeURIComponent(d.dataset.s);box.hidden=true;$('pass').focus()});return}
     await new Promise(r=>setTimeout(r,1000));}
-  box.innerHTML='<div>Skanowanie nie powiodło się</div>';
+  box.innerHTML='<div>'+P('Skanowanie nie powiodło się','Scan failed')+'</div>';
 };
 
 // ---- kopia oryginału ----
 async function loadStock(){try{const r=await api('/api/stockfw');
-  $('stockBox').innerHTML=r.present?`Na urządzeniu jest kopia: <b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">nie mieści się w miejscu na aktualizację</span>'):'Brak kopii oryginalnego firmware na urządzeniu.';
+  $('stockBox').innerHTML=r.present?P('Na urządzeniu jest kopia: ','The device holds a copy: ')+`<b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">'+P('nie mieści się w miejscu na aktualizację','does not fit in the update space')+'</span>'):P('Brak kopii oryginalnego firmware na urządzeniu.','No copy of the stock firmware on the device.');
   $('stockRestore').hidden=!(r.present&&r.fits);$('stockDel').hidden=!r.present;
-  $('stockRestore').dataset.name=r.name}catch(e){$('stockBox').textContent='Nie udało się sprawdzić kopii.'}}
+  $('stockRestore').dataset.name=r.name}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
 $('stockRestore').onclick=async e=>{const b=e.target;
-  if(!confirm('Przywrócić oryginalny firmware '+b.dataset.name+'?\n\nUrządzenie uruchomi się z firmware producenta (ten panel przestanie działać). Nie odłączaj zasilania przez ok. 1 minutę.'))return;
-  b.disabled=true;flash(b,'Sprawdzam kopię i zapisuję… (kilkanaście sekund)');
+  if(!confirm(P('Przywrócić oryginalny firmware ','Restore the stock firmware ')+b.dataset.name+'?\n\n'+P('Urządzenie uruchomi się z firmware producenta (ten panel przestanie działać). Nie odłączaj zasilania przez ok. 1 minutę.','The device will boot the manufacturer’s firmware (this panel will stop working). Do not unplug it for about 1 minute.')))return;
+  b.disabled=true;flash(b,P('Sprawdzam kopię i zapisuję… (kilkanaście sekund)','Checking the copy and writing… (a few seconds)'));
   try{const r=await api('/api/stockfw/restore',{});
-    if(r.ok){flash(b,'Gotowe – urządzenie uruchamia się z oryginalnym firmware. Panel producenta będzie pod tym samym adresem za ok. minutę.','ok');clearTimeout(pollT);clearTimeout(shotT)}
-    else{flash(b,'Błąd: '+r.error,'bad');b.disabled=false}}
-  catch(x){flash(b,'Błąd: '+x.message,'bad');b.disabled=false}};
-$('stockDel').onclick=async e=>{if(!confirm('Usunąć kopię oryginału z urządzenia?'))return;await api('/api/stockfw/delete',{});loadStock()};
+    if(r.ok){flash(b,P('Gotowe – urządzenie uruchamia się z oryginalnym firmware. Panel producenta będzie pod tym samym adresem za ok. minutę.','Done – the device is booting the stock firmware. The manufacturer’s panel will be at the same address in about a minute.'),'ok');clearTimeout(pollT);clearTimeout(shotT)}
+    else{flash(b,P('Błąd: ','Error: ')+r.error,'bad');b.disabled=false}}
+  catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad');b.disabled=false}};
+$('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urządzenia?','Delete the stock copy from the device?')))return;await api('/api/stockfw/delete',{});loadStock()};
 
 // ---- konserwacja ----
-$('reboot').onclick=()=>confirm('Uruchomić urządzenie ponownie?')&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
-$('rescueBtn').onclick=()=>confirm('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?')&&api('/api/rescue',{});
+$('reboot').onclick=()=>confirm(P('Uruchomić urządzenie ponownie?','Restart the device?'))&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
+$('rescueBtn').onclick=()=>confirm(P('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?','Restart in rescue mode (Wi-Fi and update only)?'))&&api('/api/rescue',{});
 $('factory').onclick=()=>{const k=$('keepWifi').checked;
-  if(!confirm('Przywrócić ustawienia fabryczne tego firmware?'+(k?'':'\n\nUstawienia Wi-Fi zostaną usunięte – urządzenie uruchomi punkt dostępowy GeekMagic-Setup.')))return;
+  if(!confirm(P('Przywrócić ustawienia fabryczne tego firmware?','Reset this firmware to factory settings?')+(k?'':'\n\n'+P('Ustawienia Wi-Fi zostaną usunięte – urządzenie uruchomi punkt dostępowy GeekMagic-Setup.','Wi-Fi settings will be erased – the device will start the GeekMagic-Setup access point.'))))return;
   api('/api/factory',{keepwifi:k?1:0}).then(()=>setTimeout(()=>location.reload(),15000))};
 
 
@@ -630,92 +711,93 @@ function scriptText(){return APPS_SCRIPT.replace('__TOKEN__',($('cal_token').val
 function showScript(){$('calScript').textContent=scriptText()}
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
 $('cal_token').addEventListener('input',showScript);
-$('calTokGen').onclick=()=>{if(S.cal_token&&!confirm('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?'))return;$('cal_token').value=genToken();showScript()};
+$('calTokGen').onclick=()=>{if(S.cal_token&&!confirm(P('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?','A new token requires pasting the script again and a new deployment version. Continue?')))return;$('cal_token').value=genToken();showScript()};
 $('calCopy').onclick=e=>{const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
   try{ok=document.execCommand('copy')}catch(x){}
-  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,'Skopiowano','ok'));return}
-  flash(e.target,ok?'Skopiowano – wklej w edytorze Apps Script':'Nie udało się – skopiuj z „Pokaż skrypt”',ok?'ok':'bad')};
-$('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,'Pobieram…');setTimeout(poll,5000)};
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,P('Skopiowano','Copied'),'ok'));return}
+  flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt”','Failed – copy it from “Show script”'),ok?'ok':'bad')};
+$('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)};
 let calIds=[];
-$('calLoad').onclick=async e=>{const b=e.target;b.disabled=true;flash(b,'Łączę z Google… (kilka sekund)');
+$('calLoad').onclick=async e=>{const b=e.target;b.disabled=true;flash(b,P('Łączę z Google… (kilka sekund)','Contacting Google… (a few seconds)'));
   try{const r=await api('/api/calendar/list');
-    if(r.error){flash(b,'Błąd: '+r.error,'bad')}
+    if(r.error){flash(b,P('Błąd: ','Error: ')+r.error,'bad')}
     else{calIds=r.calendars.map(c=>c.id);
       $('calCals').innerHTML=r.calendars.map((c,i)=>`<label><input type="checkbox" data-ci="${i}" ${c.on?'checked':''}><i style="background:${esc(c.color||'#888')}"></i>${esc(c.name)}</label>`).join('');
-      $('calSelBox').hidden=false;{const n=r.calendars.length;flash(b,'Pobrano '+n+' '+(n===1?'kalendarz':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'kalendarze':'kalendarzy'),'ok')}}}
-  catch(x){flash(b,'Błąd: '+x.message,'bad')}
+      $('calSelBox').hidden=false;{const n=r.calendars.length;flash(b,P('Pobrano '+n+' '+(n===1?'kalendarz':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'kalendarze':'kalendarzy'),'Loaded '+n+' calendar'+(n===1?'':'s')),'ok')}}}
+  catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}
   b.disabled=false};
 $('calSel').onclick=async e=>{const ids=$$('#calCals [data-ci]').filter(x=>x.checked).map(x=>calIds[+x.dataset.ci]);
-  if(!ids.length){flash(e.target,'Zaznacz przynajmniej jeden kalendarz','bad');return}
+  if(!ids.length){flash(e.target,P('Zaznacz przynajmniej jeden kalendarz','Select at least one calendar'),'bad');return}
   e.target.disabled=true;
-  try{const r=await api('/api/calendar/select',{ids:ids.join(',')});flash(e.target,r.error?'Błąd: '+r.error:'Zapisano – odświeżam wydarzenia',r.error?'bad':'ok');setTimeout(poll,6000)}
-  catch(x){flash(e.target,'Błąd: '+x.message,'bad')}
+  try{const r=await api('/api/calendar/select',{ids:ids.join(',')});flash(e.target,r.error?P('Błąd: ','Error: ')+r.error:P('Zapisano – odświeżam wydarzenia','Saved – refreshing events'),r.error?'bad':'ok');setTimeout(poll,6000)}
+  catch(x){flash(e.target,P('Błąd: ','Error: ')+x.message,'bad')}
   e.target.disabled=false};
 // Godzina z dniem, gdy to nie dziś (wydarzenia wielodniowe): "17:00", "pt 17:00", "24.12 17:00".
 function dayHm(d){const t=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate());
   const days=Math.round((a-b)/864e5),hm=pad(d.getHours())+':'+pad(d.getMinutes());
-  return !days?hm:Math.abs(days)<7?['nd','pn','wt','śr','cz','pt','sb'][d.getDay()]+' '+hm:pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+hm}
+  return !days?hm:Math.abs(days)<7?P(['nd','pn','wt','śr','cz','pt','sb'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[d.getDay()]+' '+hm:P(pad(d.getDate())+'.'+pad(d.getMonth()+1),pad(d.getMonth()+1)+'/'+pad(d.getDate()))+' '+hm}
 function evHtml(c,max){
-  if(!c.configured)return '<span class="msg">Kalendarz nie jest połączony – <a href="#kalendarz">połącz</a>.</span>';
-  if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||'Pobieranie…')}</span>`;
+  if(!c.configured)return '<span class="msg">'+P('Kalendarz nie jest połączony – <a href="#kalendarz">połącz</a>.','The calendar is not connected – <a href="#kalendarz">connect it</a>.')+'</span>';
+  if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||P('Pobieranie…','Loading…'))}</span>`;
   const now=Date.now()/1000,ev=c.events.filter(e=>e.e>now);
-  if(!ev.length)return '<span class="msg">Brak kolejnych wydarzeń dziś.</span>';
+  if(!ev.length)return '<span class="msg">'+P('Brak kolejnych wydarzeń dziś.','No more events today.')+'</span>';
   return ev.slice(0,max).map(e=>{const cur=!e.a&&e.s<=now;const d=new Date(e.s*1000),d2=new Date(e.e*1000);
-    const tm=e.a?'cały dzień':(cur?'teraz':dayHm(d))+'–'+dayHm(d2);
-    return `<div class="ev ${cur?'now':''}"><i style="background:${esc(e.c)}"></i><b>${tm}</b><span>${esc(e.t||'(bez tytułu)')}</span></div>`}).join('');
+    const tm=e.a?P('cały dzień','all day'):(cur?P('teraz','now'):dayHm(d))+'–'+dayHm(d2);
+    return `<div class="ev ${cur?'now':''}"><i style="background:${esc(e.c)}"></i><b>${tm}</b><span>${esc(e.t||P('(bez tytułu)','(no title)'))}</span></div>`}).join('');
 }
 
 // ---- stan ----
 const WMO_ICON=c=>c<=1?'☀️':c<=2?'⛅':c<=3?'☁️':c<=48?'🌫️':c<=67||c>=80&&c<=82?'🌧️':c<=77||c>=85&&c<=86?'🌨️':'⛈️';
 const hm=m=>m<0?'--:--':pad(Math.floor(m/60))+':'+pad(m%60);
 function wxHtml(w){
-  if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?'Pobieranie danych…':'Ustaw lokalizację w zakładce Pogoda.'))}</span>`;
-  return `<span class="ic">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div>${esc(w.desc)}<div class="msg">odczuwalna ${Math.round(w.feels)}° · min ${Math.round(w.tmin)}° · max ${Math.round(w.tmax)}°</div></div>`;
+  if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?P('Pobieranie danych…','Loading data…'):P('Ustaw lokalizację w zakładce Pogoda.','Set the location in the Weather tab.')))}</span>`;
+  return `<span class="ic">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div>${esc(w.desc)}<div class="msg">${P('odczuwalna','feels like')} ${Math.round(w.feels)}° · min ${Math.round(w.tmin)}° · max ${Math.round(w.tmax)}°</div></div>`;
 }
-const DAYN=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const DAYN=()=>P(['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'],['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']);
 function daysHtml(ds){
   if(!ds||!ds.some(d=>d.valid))return '';
-  return ds.map((d,i)=>{const dt=new Date(Date.now()+(i+1)*864e5);const lbl=(i?'Pojutrze':'Jutro')+' · '+DAYN[dt.getDay()];
-    if(!d.valid)return `<div><span class="ic">·</span><b>${lbl}</b><span class="msg">brak danych</span></div>`;
-    const rain=[d.pop>=0?'opady '+d.pop+'%':'',d.precip>=0.95?Math.round(d.precip)+' mm':d.precip>=0.1?'<1 mm':''].filter(Boolean).join(', ');
+  return ds.map((d,i)=>{const dt=new Date(Date.now()+(i+1)*864e5);const lbl=(i?P('Pojutrze','Day after tomorrow'):P('Jutro','Tomorrow'))+' · '+DAYN()[dt.getDay()];
+    if(!d.valid)return `<div><span class="ic">·</span><b>${lbl}</b><span class="msg">${P('brak danych','no data')}</span></div>`;
+    const rain=[d.pop>=0?P('opady ','rain ')+d.pop+'%':'',d.precip>=0.95?Math.round(d.precip)+' mm':d.precip>=0.1?'<1 mm':''].filter(Boolean).join(', ');
     return `<div><span class="ic">${WMO_ICON(d.code)}</span><span><b>${lbl}</b> <span class="msg">${esc(d.desc)}</span></span>`+
-      `<span>min ${Math.round(d.tmin)}° · max ${Math.round(d.tmax)}°${d.tday!=null?' · w dzień '+Math.round(d.tday)+'°':''}</span>`+
-      `<span class="msg">${esc(rain||'bez opadów')} · wiatr do ${Math.round(d.wind)} km/h</span></div>`}).join('');
+      `<span>min ${Math.round(d.tmin)}° · max ${Math.round(d.tmax)}°${d.tday!=null?P(' · w dzień ',' · daytime ')+Math.round(d.tday)+'°':''}</span>`+
+      `<span class="msg">${esc(rain||P('bez opadów','no rain'))} · ${P('wiatr do','wind up to')} ${Math.round(d.wind)} km/h</span></div>`}).join('');
 }
+const ago=a=>a>=0?P('aktualizacja ','updated ')+(a<90?P('przed chwilą','just now'):Math.round(a/60)+P(' min temu',' min ago')):'';
 function render(){
   const n=st,w=n.weather,t=n.timers.timer,s=n.timers.stopwatch;
-  $('pNet').textContent=n.connected?('Wi-Fi: '+n.wifi+' · '+n.ip):n.ap?('Punkt dostępowy '+n.ap_ssid+' · '+n.ip):'Łączenie…';
+  $('pNet').textContent=n.connected?('Wi-Fi: '+n.wifi+' · '+n.ip):n.ap?(P('Punkt dostępowy ','Access point ')+n.ap_ssid+' · '+n.ip):P('Łączenie…','Connecting…');
   $('pNet').className='pill '+(n.connected?'ok':n.ap?'warn':'');
   $('pTime').textContent=n.time_valid?n.time.slice(11,16):'--:--';
-  if(n.rescue){$('rescue').parentNode.hidden=false;$('rescue').innerHTML='<b>Tryb ratunkowy</b> ('+esc(n.rescue)+'). Działa tylko Wi-Fi i aktualizacja firmware. Uruchom ponownie, aby wrócić do normalnej pracy.'}
+  if(n.rescue){$('rescue').parentNode.hidden=false;$('rescue').innerHTML='<b>'+P('Tryb ratunkowy','Rescue mode')+'</b> ('+esc(n.rescue)+'). '+P('Działa tylko Wi-Fi i aktualizacja firmware. Uruchom ponownie, aby wrócić do normalnej pracy.','Only Wi-Fi and firmware update work. Restart to return to normal operation.')}
   // przegląd
   $$('#ovScreens [data-show]').forEach(b=>b.classList.toggle('pri',+b.dataset.show===n.screen));
   $$('.scr [data-show]').forEach(b=>b.classList.toggle('on',+b.dataset.show===n.screen));
-  $('shotCap').textContent='na ekranie: '+SCR[n.screen].toLowerCase();
-  const d1=w.valid&&w.days&&w.days[0];$('ovWx').innerHTML=wxHtml(w)+(d1&&d1.valid?`<div class="msg" style="flex-basis:100%">Jutro: ${WMO_ICON(d1.code)} ${esc(d1.desc.toLowerCase())}, ${Math.round(d1.tmin)}…${Math.round(d1.tmax)}°${d1.pop>=0?', opady '+d1.pop+'%':''}</div>`:'');$('ovWxCity').textContent=S.city||'';
-  const devKv=`<span>Adres</span><span>${n.ip}</span><span>Sieć</span><span>${n.connected?esc(n.wifi)+' ('+n.rssi+' dBm)':n.ap?'punkt dostępowy':'łączenie…'}</span><span>Działa od</span><span>${hms(n.uptime)}</span>`;
+  $('shotCap').textContent=P('na ekranie: ','on screen: ')+tr(SCR[n.screen]).toLowerCase();
+  const d1=w.valid&&w.days&&w.days[0];$('ovWx').innerHTML=wxHtml(w)+(d1&&d1.valid?`<div class="msg" style="flex-basis:100%">${P('Jutro','Tomorrow')}: ${WMO_ICON(d1.code)} ${esc(d1.desc.toLowerCase())}, ${Math.round(d1.tmin)}…${Math.round(d1.tmax)}°${d1.pop>=0?P(', opady ',', rain ')+d1.pop+'%':''}</div>`:'');$('ovWxCity').textContent=S.city||'';
+  const devKv=`<span>${P('Adres','Address')}</span><span>${n.ip}</span><span>${P('Sieć','Network')}</span><span>${n.connected?esc(n.wifi)+' ('+n.rssi+' dBm)':n.ap?P('punkt dostępowy','access point'):P('łączenie…','connecting…')}</span><span>${P('Działa od','Uptime')}</span><span>${hms(n.uptime)}</span>`;
   $('ovDev').innerHTML=devKv+`<span>Firmware</span><span>${n.version}</span>`;
-  $('dev').innerHTML=devKv+`<span>Czas</span><span>${n.time_valid?n.time:'brak synchronizacji'}</span><span>Wolna pamięć</span><span>${n.heap} B</span><span>Jasność teraz</span><span>${n.brightness_now}%</span>`;
+  $('dev').innerHTML=devKv+`<span>${P('Czas','Time')}</span><span>${n.time_valid?n.time:P('brak synchronizacji','not synchronized')}</span><span>${P('Wolna pamięć','Free memory')}</span><span>${n.heap} B</span><span>${P('Jasność teraz','Brightness now')}</span><span>${n.brightness_now}%</span>`;
   // pogoda
   $('wxNow').innerHTML=wxHtml(w);
-  $('wxMore').innerHTML=w.valid?`<span>Wilgotność</span><span>${w.humidity}%</span><span>Wiatr</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>Ciśnienie</span><span>${Math.round(w.pressure)} hPa</span><span>Słońce</span><span>wschód ${hm(w.sunrise)}, zachód ${hm(w.sunset)}</span><span>Powietrze</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':'brak danych'}</span>`+(w.pop>=0?`<span>Opady dziś</span><span>szansa do ${w.pop}% (od teraz do północy)</span>`:'')+(w.uv>=0?`<span>Indeks UV</span><span>${w.uv.toFixed(1)}</span>`:''):'';
+  $('wxMore').innerHTML=w.valid?`<span>${P('Wilgotność','Humidity')}</span><span>${w.humidity}%</span><span>${P('Wiatr','Wind')}</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>${P('Ciśnienie','Pressure')}</span><span>${Math.round(w.pressure)} hPa</span><span>${P('Słońce','Sun')}</span><span>${P('wschód','sunrise')} ${hm(w.sunrise)}, ${P('zachód','sunset')} ${hm(w.sunset)}</span><span>${P('Powietrze','Air')}</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':P('brak danych','no data')}</span>`+(w.pop>=0?`<span>${P('Opady dziś','Rain today')}</span><span>${P('szansa do','chance up to')} ${w.pop}% (${P('od teraz do północy','from now until midnight')})</span>`:'')+(w.uv>=0?`<span>${P('Indeks UV','UV index')}</span><span>${w.uv.toFixed(1)}</span>`:''):'';
   $('wxDays').innerHTML=w.valid?daysHtml(w.days):'';
-  $('wxAgo').textContent=w.ago>=0?'aktualizacja '+(w.ago<90?'przed chwilą':Math.round(w.ago/60)+' min temu'):'';
+  $('wxAgo').textContent=ago(w.ago);
   // kalendarz
   const c=n.calendar;
   $('calList').innerHTML=evHtml(c,8);$('ovCal').innerHTML=evHtml(c,4);
-  $('calAgo').textContent=c.ago>=0?'aktualizacja '+(c.ago<90?'przed chwilą':Math.round(c.ago/60)+' min temu'):'';
-  $('ovCalSt').textContent=c.valid&&c.error?'błąd odświeżania':'';
+  $('calAgo').textContent=ago(c.ago);
+  $('ovCalSt').textContent=c.valid&&c.error?P('błąd odświeżania','refresh error'):'';
   // zegar
   $('clkNow').textContent=n.time_valid?n.time.slice(11):'--:--:--';
-  $('clkSt').textContent=n.time_valid?n.time.slice(0,10)+' · zsynchronizowany':'czekam na synchronizację czasu (potrzebny internet)';
+  $('clkSt').textContent=n.time_valid?n.time.slice(0,10)+P(' · zsynchronizowany',' · synchronized'):P('czekam na synchronizację czasu (potrzebny internet)','waiting for time sync (internet needed)');
   // minutnik / stoper
-  const tmTxt=t.remaining<0?'--:--:--':hms(t.remaining),tmSt=[t.alarm?'ALARM – czas minął!':t.status,t.info].filter(Boolean).join(' · ');
+  const tmTxt=t.remaining<0?'--:--:--':hms(t.remaining),tmSt=[t.alarm?P('ALARM – czas minął!','ALARM – time’s up!'):t.status,t.info].filter(Boolean).join(' · ');
   $('tmBig').textContent=$('ovTm').textContent=tmTxt;$('tmStatus').textContent=$('ovTmSt').textContent=tmSt;
   $('tmState').classList.toggle('alarm',t.alarm);$('alarmBar').hidden=!t.alarm;alarmSound(t.alarm);$$('[data-tm=dismiss]').forEach(b=>b.hidden=!t.alarm);
   const swSt=[s.status,s.info].filter(Boolean).join(' · ');
   $('swBig').textContent=$('ovSw').textContent=hms(s.elapsed);$('swStatus').textContent=$('ovSwSt').textContent=swSt;
-  $('ovTmName').textContent=S.tm_name||'Minutnik';$('ovSwName').textContent=S.sw_name||'Stoper';
+  $('ovTmName').textContent=S.tm_name||tr('Minutnik');$('ovSwName').textContent=S.sw_name||tr('Stoper');
   $('dotTm').hidden=!(t.active&&!t.paused||t.alarm);$('dotTm').classList.toggle('alarm',t.alarm);
   $('dotSw').hidden=!s.running;
 }
@@ -731,19 +813,19 @@ function beep(){const a=audio();if(!a||a.state!=='running')return false;const t0
     o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.18)}
   return true}
 function alarmSound(on){
-  if(on&&sndOn()){if(!beepT){const f=()=>{$('alarmHint').textContent=beep()?'':'Kliknij gdziekolwiek, aby włączyć dźwięk.'};f();beepT=setInterval(f,1300)}}
+  if(on&&sndOn()){if(!beepT){const f=()=>{$('alarmHint').textContent=beep()?'':P('Kliknij gdziekolwiek, aby włączyć dźwięk.','Click anywhere to enable sound.')};f();beepT=setInterval(f,1300)}}
   else if(beepT){clearInterval(beepT);beepT=null;$('alarmHint').textContent=''}
 }
 $('snd').checked=sndOn();
 $('snd').onchange=e=>{try{localStorage.setItem('gmSnd',e.target.checked?'1':'0')}catch(x){}if(e.target.checked)audio();else alarmSound(false)};
-$('sndTest').onclick=e=>{const a=audio();Promise.resolve(a&&a.resume?a.resume():0).catch(()=>{}).then(()=>{const ok=beep();flash(e.target,ok?'Słychać?':'Przeglądarka zablokowała dźwięk',ok?'ok':'bad')})};
-async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent='Brak połączenia z urządzeniem';$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm)?2000:10000)}
+$('sndTest').onclick=e=>{const a=audio();Promise.resolve(a&&a.resume?a.resume():0).catch(()=>{}).then(()=>{const ok=beep();flash(e.target,ok?P('Słychać?','Can you hear it?'):P('Przeglądarka zablokowała dźwięk','The browser blocked the sound'),ok?'ok':'bad')})};
+async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent=P('Brak połączenia z urządzeniem','No connection to the device');$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm)?2000:10000)}
 let shotT;
 function shot(){clearTimeout(shotT);if(st&&st.rescue)return;const img=new Image();
   img.onload=()=>$$('.shot').forEach(e=>e.src=img.src);
-  img.onerror=()=>{$('shotCap').textContent='podgląd niedostępny'};
+  img.onerror=()=>{$('shotCap').textContent=P('podgląd niedostępny','preview unavailable')};
   img.src='/api/screen.bmp?t='+Date.now();shotT=setTimeout(shot,document.hidden?30000:5000)}
-async function loadSettings(){S=await api('/api/settings');fill();bkStore();bkOffer()}
+async function loadSettings(){S=await api('/api/settings');if(S.lang&&S.lang!==LANG)setLang(S.lang);fill();bkStore();bkOffer()}
 // ---- kopia ustawień w przeglądarce ----
 const BK='gmBackup',NOBK=['ssid','hostname','has_pass','has_admin','fresh'];
 function bkData(o){const r={};for(const k in o)if(!NOBK.includes(k)&&typeof o[k]==='string')r[k]=o[k];return r}
@@ -751,21 +833,21 @@ function bkGet(){try{return JSON.parse(localStorage.getItem(BK))}catch(e){return
 function bkStore(){if(S.fresh||bkHold)return;try{localStorage.setItem(BK,JSON.stringify({t:Date.now(),s:bkData(S)}))}catch(e){}}
 let bkAsked=false,bkHold=false;
 function bkOffer(){const b=bkGet();const show=!!(S.fresh&&!bkAsked&&b&&b.s&&Object.keys(b.s).some(k=>k in S&&b.s[k]!==S[k]));
-  $('bkBar').hidden=!show;if(show)bkHold=true;if(show)$('bkDate').textContent=new Date(b.t).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})}
+  $('bkBar').hidden=!show;if(show)bkHold=true;if(show)$('bkDate').textContent=new Date(b.t).toLocaleString(P('pl-PL','en-GB'),{dateStyle:'short',timeStyle:'short'})}
 async function bkApply(data,btn){btn.disabled=true;bkHold=false;
-  try{await api('/api/settings',bkData(data));flash(btn,'Przywrócono','ok');await loadSettings();saved=Object.assign({},S);shot();poll()}
-  catch(e){flash(btn,'Błąd: '+e.message,'bad')}btn.disabled=false}
+  try{await api('/api/settings',bkData(data));flash(btn,P('Przywrócono','Restored'),'ok');await loadSettings();saved=Object.assign({},S);shot();poll()}
+  catch(e){flash(btn,P('Błąd: ','Error: ')+e.message,'bad')}btn.disabled=false}
 $('bkRestore').onclick=async e=>{const b=bkGet();if(b&&b.s){await bkApply(b.s,e.target);bkAsked=true;$('bkBar').hidden=true}};
 $('bkSkip').onclick=()=>{bkAsked=true;$('bkBar').hidden=true};
 $('bkExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bkData(S),null,1)],{type:'application/json'}));
-  a.download='smalltv-ustawienia.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  a.download=P('smalltv-ustawienia.json','smalltv-settings.json');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('bkImportBtn').onclick=()=>$('bkImport').click();
 $('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
-  try{d=JSON.parse(await f.text());if(!d||typeof d!=='object')throw 0}catch(_){flash($('bkImportBtn'),'To nie jest plik ustawień','bad');return}
+  try{d=JSON.parse(await f.text());if(!d||typeof d!=='object')throw 0}catch(_){flash($('bkImportBtn'),P('To nie jest plik ustawień','This is not a settings file'),'bad');return}
   await bkApply(d,$('bkImportBtn'))};
 async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024).toFixed(0)+' KB';
-  $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>Rozmiar</span><span>${kb(i.sketch)}</span><span>Miejsce na aktualizację</span><span>${kb(i.ota_free)}</span><span>Układ flash</span><span>${i.layout_ok?'zgodny z oryginałem':'NIEZGODNY!'}</span><span>Ostatni restart</span><span>${esc(i.reset)}</span>`}catch(e){}}
-$$('.rep').forEach(s=>s.innerHTML=REP.map((r,i)=>`<option value="${i}">${r}</option>`).join(''));
+  $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}
+i18n();
 route();
 (async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();loadStock();setTimeout(shot,300)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
