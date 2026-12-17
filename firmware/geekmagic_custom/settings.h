@@ -29,6 +29,9 @@ struct Settings {
   bool rotation = false;
   bool scrEnabled[SCR_COUNT] = {true, true, true, true, true};
   int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10};
+  String scrOrder;            // kolejność w rotacji, np. "0,4,3,1,2"; pusty = domyślna
+  // Kolejność jako pełna permutacja 0..SCR_COUNT-1 (brakujące/błędne pozycje uzupełnione domyślnie).
+  void screenOrder(int8_t out[SCR_COUNT]) const;
   int alarmSeconds = 60;
   // Minutnik: tryb 0 = czas trwania (start w panelu), 1 = do terminu,
   //           2 = planowany start: w terminie tmAt samo rusza odliczanie tmDuration

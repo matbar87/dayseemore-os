@@ -58,6 +58,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"s3_sec", T_INT, 0, &settings.scrSeconds[SCR_CALENDAR], 3, 3600},
     {"s4_en", T_BOOL, 0, &settings.scrEnabled[SCR_FORECAST], 0, 1},
     {"s4_sec", T_INT, 0, &settings.scrSeconds[SCR_FORECAST], 3, 3600},
+    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 16},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
     {"tm_name", T_STR, 0, &settings.tmName, 0, 0},
     {"tm_mode", T_INT, 0, &settings.tmMode, 0, 2},
@@ -287,6 +288,20 @@ bool Settings::apply(const String& key, const String& value, bool& needRestart) 
     noWifi = false;
   }
   return true;
+}
+
+void Settings::screenOrder(int8_t out[SCR_COUNT]) const {
+  bool used[SCR_COUNT] = {};
+  int n = 0;
+  for (char ch : scrOrder) {
+    const int id = ch - '0';
+    if (id >= 0 && id < SCR_COUNT && !used[id] && n < SCR_COUNT) {
+      used[id] = true;
+      out[n++] = id;
+    }
+  }
+  for (int id = 0; id < SCR_COUNT; id++)
+    if (!used[id]) out[n++] = id;
 }
 
 bool Settings::factoryReset(bool keepWifi) {

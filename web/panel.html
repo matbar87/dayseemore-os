@@ -80,7 +80,8 @@ input[type=time]{min-width:0}
 .colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 12px}
 .colors label{display:flex;align-items:center;gap:9px;color:var(--text);margin:6px 0}
 .colors input{width:40px;height:30px;padding:2px;border-radius:8px;flex:none}
-.scr{display:grid;grid-template-columns:1fr 90px auto;gap:10px 12px;align-items:center}
+.scr{display:grid;grid-template-columns:1fr 90px auto auto;gap:10px 12px;align-items:center}
+.srow{display:contents}.mv{display:flex;gap:4px}.mv button{padding:6px 9px;line-height:1}
 .scr .check{margin:0}
 .scr .on{border-color:var(--acc2);color:var(--acc)}
 .banner{background:#3a1018;border:1px solid #7a2330;color:#ffd5da;border-radius:var(--r);padding:12px 16px}
@@ -114,7 +115,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   #pTime{flex:none}
   nav.side{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
   .card{padding:14px}
-  .scr{grid-template-columns:1fr 64px auto;gap:8px}
+  .scr{grid-template-columns:1fr 58px auto auto;gap:8px 6px}
+  .mv{flex-direction:column;gap:2px}.mv button{padding:2px 8px;font-size:11px}
   .scr button{padding:8px 10px}
   .kv{font-size:13px;word-break:break-word}
   .evs .ev b{min-width:72px}
@@ -329,16 +331,17 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Ekrany</h2>
     <label class="check"><input type="checkbox" id="rot">Przełączaj ekrany automatycznie</label>
-    <div class="scr">
-      <span class="msg">Ekran</span><span class="msg">Czas (s)</span><span></span>
-      <label class="check"><input type="checkbox" id="s0_en">Pogoda i zegar</label><input type="number" id="s0_sec" min="3" max="3600"><button data-show="0">Pokaż</button>
-      <label class="check"><input type="checkbox" id="s1_en">Minutnik</label><input type="number" id="s1_sec" min="3" max="3600"><button data-show="1">Pokaż</button>
-      <label class="check"><input type="checkbox" id="s2_en">Stoper</label><input type="number" id="s2_sec" min="3" max="3600"><button data-show="2">Pokaż</button>
-      <label class="check"><input type="checkbox" id="s3_en">Kalendarz</label><input type="number" id="s3_sec" min="3" max="3600"><button data-show="3">Pokaż</button>
-      <label class="check"><input type="checkbox" id="s4_en">Prognoza (jutro, pojutrze)</label><input type="number" id="s4_sec" min="3" max="3600"><button data-show="4">Pokaż</button>
+    <div class="scr" id="scrList">
+      <span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>
+      <div class="srow" data-id="0"><label class="check"><input type="checkbox" id="s0_en">Pogoda i zegar</label><input type="number" id="s0_sec" min="3" max="3600"><button data-show="0">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
+      <div class="srow" data-id="1"><label class="check"><input type="checkbox" id="s1_en">Minutnik</label><input type="number" id="s1_sec" min="3" max="3600"><button data-show="1">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
+      <div class="srow" data-id="2"><label class="check"><input type="checkbox" id="s2_en">Stoper</label><input type="number" id="s2_sec" min="3" max="3600"><button data-show="2">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
+      <div class="srow" data-id="3"><label class="check"><input type="checkbox" id="s3_en">Kalendarz</label><input type="number" id="s3_sec" min="3" max="3600"><button data-show="3">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
+      <div class="srow" data-id="4"><label class="check"><input type="checkbox" id="s4_en">Prognoza (jutro, pojutrze)</label><input type="number" id="s4_sec" min="3" max="3600"><button data-show="4">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
     </div>
+    <input type="hidden" id="scr_order">
     <p class="note">Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.</p>
-    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec,s4_en,s4_sec">Zapisz</button><span class="msg"></span></div>
+    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec,s4_en,s4_sec,scr_order">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -482,8 +485,17 @@ function fill(){
   $('brtQuick').value=S.brightness;
   if(!$('cal_token').value)$('cal_token').value=genToken();
   showScript();
-  modes();marks();presetMarks();
+  scrOrderFill();modes();marks();presetMarks();
 }
+// Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
+function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^[0-4]$/.test(x));
+  [0,1,2,3,4].forEach(i=>{if(!ids.includes(''+i))ids.push(''+i)});
+  const L=$('scrList');[...new Set(ids)].forEach(i=>{const r=L.querySelector('.srow[data-id="'+i+'"]');if(r)L.appendChild(r)});scrOrderSync()}
+function scrOrderSync(){const rows=[...$$('#scrList .srow')];$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
+  rows.forEach((r,i)=>{r.querySelector('[data-mv="-1"]').disabled=i===0;r.querySelector('[data-mv="1"]').disabled=i===rows.length-1})}
+$$('#scrList [data-mv]').forEach(b=>b.onclick=()=>{const r=b.closest('.srow'),L=$('scrList');
+  if(+b.dataset.mv<0){const p=r.previousElementSibling;if(p&&p.classList.contains('srow'))L.insertBefore(r,p)}
+  else{const n=r.nextElementSibling;if(n)L.insertBefore(n,r)}scrOrderSync()});
 function modes(){
   const tm=$('tm_mode').value,sw=$('sw_mode').value==='1';
   $('tmDurBox').hidden=tm==='1';$('tmAtBox').hidden=tm==='0';$('swAtBox').hidden=!sw;

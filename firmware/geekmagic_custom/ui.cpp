@@ -74,8 +74,13 @@ bool eligible(int id) {
 void rotate() {
   if (!settings.rotation) return;
   if (millis() - shownSinceMs < (uint32_t)settings.scrSeconds[cur] * 1000UL) return;
+  int8_t order[SCR_COUNT];
+  settings.screenOrder(order);
+  int pos = 0;
+  for (int i = 0; i < SCR_COUNT; i++)
+    if (order[i] == cur) pos = i;
   for (int i = 1; i <= SCR_COUNT; i++) {
-    const int id = (cur + i) % SCR_COUNT;
+    const int id = order[(pos + i) % SCR_COUNT];
     if (eligible(id)) {
       if (id != cur) {
         cur = id;
@@ -103,9 +108,11 @@ int nightAdjusted() {
 
 void Ui::begin() {
   cur = SCR_WEATHER;
-  for (int id = 0; id < SCR_COUNT; id++)
-    if (eligible(id)) {
-      cur = id;
+  int8_t order[SCR_COUNT];
+  settings.screenOrder(order);
+  for (int i = 0; i < SCR_COUNT; i++)
+    if (eligible(order[i])) {
+      cur = order[i];
       break;
     }
   needFull = true;
