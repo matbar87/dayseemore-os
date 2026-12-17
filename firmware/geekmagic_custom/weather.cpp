@@ -2,6 +2,7 @@
 #include <ArduinoJson.h>
 #include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
+#include <time.h>
 #include "screen.h"
 #include "settings.h"
 #include "pstr.h"
@@ -13,6 +14,7 @@ String err;
 bool changed = true;
 bool force = true;
 uint32_t lastAttemptMs = 0, lastOkMs = 0;
+int lastYday = -1;  // doba (czas urządzenia) ostatniego pobrania: po północy "jutro" to już dziś
 bool everOk = false;
 
 // "2026-12-17T07:38" -> minuty od północy
@@ -137,8 +139,18 @@ void Weather::loop() {
   const uint32_t interval = (uint32_t)settings.wxInterval * 60000UL;
   // po błędzie ponawiaj co minutę, aż do zwykłego interwału
   const uint32_t retry = err.length() ? min<uint32_t>(60000UL, interval) : interval;
-  if (!force && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
+  // Nowa doba: prognoza "jutro/pojutrze" i min/max "dziś" są nieaktualne - pobierz od razu.
+  const time_t now = time(nullptr);
+  int yday = -1;
+  if (now > 1600000000) {
+    struct tm t;
+    localtime_r(&now, &t);
+    yday = t.tm_yday;
+  }
+  const bool newDay = yday >= 0 && lastYday >= 0 && yday != lastYday;
+  if (!force && !newDay && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
   force = false;
+  if (yday >= 0) lastYday = yday;
   lastAttemptMs = millis();
   update();
 }
