@@ -1,4 +1,5 @@
 #include "safe_boot.h"
+#include "lang.h"
 #include "config.h"
 #include <LittleFS.h>
 #include <user_interface.h>
@@ -179,9 +180,9 @@ void SafeBoot::riskSucceeded() {
 
 void SafeBoot::crashText(char* buf, size_t n) {
   switch (lastCrashReason) {
-    case REASON_EXCEPTION_RST: snprintf_P(buf, n, PSTR("wyjątek %u"), lastCrashCause); break;
-    case REASON_SOFT_WDT_RST: snprintf_P(buf, n, PSTR("watchdog programowy")); break;
-    case REASON_WDT_RST: snprintf_P(buf, n, PSTR("watchdog sprzętowy")); break;
-    default: snprintf_P(buf, n, PSTR("brak pamięci?")); break;
+    case REASON_EXCEPTION_RST: snprintf_P(buf, n, TRP("wyjątek %u", "exception %u"), lastCrashCause); break;
+    case REASON_SOFT_WDT_RST: snprintf_P(buf, n, TRP("watchdog programowy", "software watchdog")); break;
+    case REASON_WDT_RST: snprintf_P(buf, n, TRP("watchdog sprzętowy", "hardware watchdog")); break;
+    default: snprintf_P(buf, n, TRP("brak pamięci?", "out of memory?")); break;
   }
 }

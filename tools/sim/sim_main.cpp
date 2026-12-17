@@ -9,6 +9,7 @@
 #include "screen.h"
 #include "themes.h"
 #include "schedule.h"
+#include "lang.h"
 
 static Theme preset(const char* name) {
   for (int i = 0; i < THEME_PRESET_COUNT; i++)
@@ -26,6 +27,8 @@ static void render(const char* out, const ScreenState& s, const Theme& t) {
 int main(int argc, char** argv) {
   const std::string dir = argc > 1 ? argv[1] : ".";
   auto path = [&](const char* n) { return dir + "/" + n + ".ppm"; };
+  // Język: SIM_LANG=en (domyślnie polski - podglądy w docs/img są do polskiego README).
+  Lang::pl = !(getenv("SIM_LANG") && strcmp(getenv("SIM_LANG"), "en") == 0);
 
   WeatherData w;
   w.valid = true;

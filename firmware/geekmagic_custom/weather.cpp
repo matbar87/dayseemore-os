@@ -1,4 +1,5 @@
 #include "weather.h"
+#include "lang.h"
 #include <ArduinoJson.h>
 #include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
@@ -31,7 +32,7 @@ String fetch(const String& url, JsonDocument& doc, const JsonDocument& filter) {
   HTTPClient http;
   http.setTimeout(8000);
   http.useHTTP10(true);  // bez "chunked" - można parsować prosto ze strumienia
-  if (!http.begin(client, url)) return F("nie można połączyć");
+  if (!http.begin(client, url)) return Lang::pl ? String(F("nie można połączyć")) : String(F("cannot connect"));
   const int code = http.GET();
   String e;
   if (code != HTTP_CODE_OK) {
@@ -63,14 +64,14 @@ void update() {
   JsonDocument doc;
   String e = fetch(url, doc, filter);
   if (e.length()) {
-    err = String(F("pogoda: ")) + e;
+    err = (Lang::pl ? String(F("pogoda: ")) : String(F("weather: "))) + e;
     changed = true;
     return;
   }
   JsonObject cur = doc["current"];
   JsonObject day = doc["daily"];
   if (cur.isNull() || cur["temperature_2m"].isNull()) {
-    err = F("pogoda: niepełna odpowiedź");
+    err = Lang::pl ? F("pogoda: niepełna odpowiedź") : F("weather: incomplete response");
     changed = true;
     return;
   }

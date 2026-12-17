@@ -1,10 +1,10 @@
 #include "calendar.h"
+#include "lang.h"
 #include <ArduinoJson.h>
 #include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
 #include <WiFiClientSecureBearSSL.h>
 #include <time.h>
-#include "display.h"
 #include "google_roots.h"
 #include "safe_boot.h"
 #include "settings.h"
@@ -62,10 +62,10 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
   // BearSSL (6,2 KB), konteksty SSL/X.509 (6,5 KB), certyfikaty główne (~2,7 KB), bufory TCP
   // i HTTP oraz JSON. Brak pamięci w trakcie połączenia kończy się restartem, więc sprawdzamy
   // z zapasem i wolimy zgłosić błąd.
-  Display::canvas().releaseFont();  // tablice czcionki wrócą przy następnym rysowaniu
   const uint32_t heap = ESP.getFreeHeap(), block = ESP.getMaxFreeBlockSize();
   if (heap < rx + 19616u || block < rx + 3616u) {
-    err = String(F("za mało pamięci na HTTPS (wolne ")) + heap + F(" B, blok ") + block + F(" B)");
+    err = String(Lang::pl ? F("za mało pamięci na HTTPS (wolne ") : F("not enough memory for HTTPS (free ")) + heap +
+          (Lang::pl ? F(" B, blok ") : F(" B, block ")) + block + F(" B)");
     return A_FAIL;
   }
   RiskGuard guard;
@@ -85,7 +85,7 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
   url += urlEncode(settings.calToken);
   url += query;
   if (!http.begin(client, url)) {
-    err = F("nieprawidłowy adres skryptu");
+    err = Lang::pl ? F("nieprawidłowy adres skryptu") : F("invalid script URL");
     return A_FAIL;
   }
   const int code = http.GET();
@@ -99,7 +99,8 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
         err += sslErr;
       }
     } else {
-      err = String(F("HTTP ")) + code + (code == 401 || code == 403 ? F(" (dostęp do skryptu: „Każdy”?)") : F(""));
+      err = String(F("HTTP ")) + code;
+      if (code == 401 || code == 403) err += Lang::pl ? F(" (dostęp do skryptu: „Każdy”?)") : F(" (script access: \"Anyone\"?)");
     }
   } else if (raw) {
     *raw = http.getString();
@@ -113,8 +114,9 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
     filter["events"][0]["a"] = true;
     filter["events"][0]["c"] = true;
     DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
-    if (de) err = String(F("odpowiedź nie jest JSON-em (")) + de.c_str() + F(") - sprawdź adres /exec");
-    else if (!(*doc)["error"].isNull()) err = String(F("skrypt: ")) + (*doc)["error"].as<const char*>();
+    if (de) err = String(Lang::pl ? F("odpowiedź nie jest JSON-em (") : F("response is not JSON (")) + de.c_str() +
+                  (Lang::pl ? F(") - sprawdź adres /exec") : F(") - check the /exec URL"));
+    else if (!(*doc)["error"].isNull()) err = String(Lang::pl ? F("skrypt: ") : F("script: ")) + (*doc)["error"].as<const char*>();
     else ok = true;
   }
   // Rekord TLS większy niż bufor - w trakcie uzgadniania albo w środku odpowiedzi (wtedy dane
@@ -129,20 +131,20 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
 // czy zapisać surową odpowiedź (raw) czy ją sparsować (doc).
 bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
   if (!Calendar::configured()) {
-    err = F("kalendarz nie jest skonfigurowany");
+    err = Lang::pl ? F("kalendarz nie jest skonfigurowany") : F("calendar is not configured");
     return false;
   }
   if (!settings.calUrl.startsWith(F("https://"))) {
-    err = F("adres skryptu musi zaczynać się od https://");
+    err = Lang::pl ? F("adres skryptu musi zaczynać się od https://") : F("script URL must start with https://");
     return false;
   }
   if (WiFi.status() != WL_CONNECTED) {
-    err = F("brak Wi-Fi");
+    err = Lang::pl ? F("brak Wi-Fi") : F("no Wi-Fi");
     return false;
   }
   const time_t now = time(nullptr);
   if (now < TIME_VALID) {
-    err = F("brak synchronizacji czasu");
+    err = Lang::pl ? F("brak synchronizacji czasu") : F("time not synchronized");
     return false;
   }
   // Najpierw mniejszy bufor odbioru (8 KB zamiast 16 KB): Google przy krótkich odpowiedziach
@@ -233,10 +235,12 @@ void Calendar::loop() {
       const uint32_t n = SafeBoot::riskCrashes();
       if (n >= MAX_TLS_CRASHES) {
         pausedAfterCrash = true;
-        setError(String(F("awaria pobierania (")) + why + F(") - odśwież w panelu"));
+        setError(String(Lang::pl ? F("awaria pobierania (") : F("crash while fetching (")) + why +
+                 (Lang::pl ? F(") - odśwież w panelu") : F(") - refresh in the panel")));
       } else {
         crashDelayMs = n * 600000UL;
-        setError(String(F("awaria pobierania (")) + why + F("), ponowię za ") + n * 10 + F(" min"));
+        setError(String(Lang::pl ? F("awaria pobierania (") : F("crash while fetching (")) + why +
+                 (Lang::pl ? F("), ponowię za ") : F("), retry in ")) + n * 10 + F(" min"));
       }
     }
   }

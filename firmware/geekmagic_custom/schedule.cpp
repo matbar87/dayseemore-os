@@ -1,10 +1,16 @@
 #include "schedule.h"
 #include <stdio.h>
+#include <string.h>
 #include "pstr.h"
+#include "lang.h"
+
+// Definicja tutaj: schedule.cpp kompiluje się wszędzie (firmware, symulator, testy).
+bool Lang::pl = false;
 
 namespace {
 
-const char* const WDAY_SHORT[] = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+const char WDAY_SHORT[7][4] PROGMEM = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+const char WDAY_EN[7][4] PROGMEM = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
 time_t makeLocal(int y, int mon1, int d, int h, int mi) {
   struct tm t = {};
@@ -81,19 +87,31 @@ void Schedule::describe(char* buf, size_t n) const {
   char hm[8];
   snprintf_P(hm, sizeof hm, PSTR("%02d:%02d"), hour, minute);
   switch (repeat) {
-    case R_DAILY: snprintf_P(buf, n, PSTR("codziennie o %s"), hm); break;
-    case R_WORKDAYS: snprintf_P(buf, n, PSTR("w dni robocze o %s"), hm); break;
+    case R_DAILY: snprintf_P(buf, n, TRP("codziennie o %s", "daily at %s"), hm); break;
+    case R_WORKDAYS: snprintf_P(buf, n, TRP("w dni robocze o %s", "weekdays at %s"), hm); break;
     case R_WEEKLY: {
       struct tm f = {};
       time_t ft = first();
       localtime_r(&ft, &f);
-      snprintf_P(buf, n, PSTR("co tydzień (%s) o %s"), WDAY_SHORT[f.tm_wday % 7], hm);
+      char wd[4];
+      strncpy_P(wd, Lang::pl ? WDAY_SHORT[f.tm_wday % 7] : WDAY_EN[f.tm_wday % 7], sizeof wd - 1);
+      wd[sizeof wd - 1] = 0;
+      snprintf_P(buf, n, TRP("co tydzień (%s) o %s", "weekly (%s) at %s"), wd, hm);
       break;
     }
-    case R_MONTHLY: snprintf_P(buf, n, PSTR("co miesiąc %d. dnia o %s"), day, hm); break;
-    case R_YEARLY: snprintf_P(buf, n, PSTR("co roku %02d.%02d o %s"), day, mon, hm); break;
-    default: snprintf_P(buf, n, PSTR("%02d.%02d.%04d o %s"), day, mon, year, hm); break;
+    case R_MONTHLY: snprintf_P(buf, n, TRP("co miesiąc %d. dnia o %s", "monthly on day %d at %s"), day, hm); break;
+    case R_YEARLY:
+      if (Lang::pl) snprintf_P(buf, n, PSTR("co roku %02d.%02d o %s"), day, mon, hm);
+      else snprintf_P(buf, n, PSTR("yearly on %02d/%02d at %s"), mon, day, hm);
+      break;
+    default:
+      if (Lang::pl) snprintf_P(buf, n, PSTR("%02d.%02d.%04d o %s"), day, mon, year, hm);
+      else snprintf_P(buf, n, PSTR("%02d/%02d/%04d at %s"), mon, day, year, hm);
+      break;
   }
 }
 
-const char* daysWord(long days) { return days == 1 ? "dzień" : "dni"; }
+const char* daysWord(long days) {
+  if (!Lang::pl) return days == 1 ? "day" : "days";
+  return days == 1 ? "dzień" : "dni";
+}

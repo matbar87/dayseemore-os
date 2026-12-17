@@ -1,4 +1,5 @@
 #include "canvas_tft.h"
+#include "font_render.h"
 
 namespace {
 // Warstwa = sprite + własny Canvas (każdy obiekt TFT_eSPI ma osobny stan czcionki).
@@ -8,32 +9,25 @@ struct Layer : public TftCanvas {
 };
 }  // namespace
 
-void TftCanvas::useFont(const uint8_t* font) {
-  if (font_ == font) return;
-  if (font_) g_.unloadFont();
-  g_.loadFont(font);
-  font_ = font;
-}
-
-void TftCanvas::releaseFont() {
-  if (font_) g_.unloadFont();
-  font_ = nullptr;
-}
+namespace {
+// Tekst rysowany własnym rendererem (font_render.cpp): czcionki skompresowane w PROGMEM,
+// bez ładowania tablic na stertę (TFT_eSPI loadFont potrzebował 1-2 KB RAM).
+struct TftSink : FontRender::Sink {
+  TFT_eSPI& g;
+  int dy;
+  TftSink(TFT_eSPI& t, int shift) : g(t), dy(shift) {}
+  void hline(int x, int y, int w, uint16_t c) override { g.drawFastHLine(x, y - dy, w, c); }
+  void rect(int x, int y, int w, int h, uint16_t c) override { g.fillRect(x, y - dy, w, h, c); }
+};
+}  // namespace
 
 void TftCanvas::text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
                      int padding, bool fill) {
-  useFont(font);
-  g_.setTextColor(fg, bg, fill);
-  g_.setTextDatum(datum);
-  g_.setTextPadding(padding);
-  g_.drawString(s, x, y - dy_);
-  g_.setTextPadding(0);
+  TftSink sink(g_, dy_);
+  FontRender::draw(sink, s, x, y, font, fg, bg, datum, padding, fill);
 }
 
-int TftCanvas::textWidth(const char* s, const uint8_t* font) {
-  useFont(font);
-  return g_.textWidth(s);
-}
+int TftCanvas::textWidth(const char* s, const uint8_t* font) { return FontRender::textWidth(font, s); }
 
 Canvas* TftCanvas::createLayer(int w, int h) {
   Layer* l = new Layer(&g_);
@@ -55,7 +49,6 @@ void TftCanvas::pushLayer(Canvas* layer, int x, int y) {
 void TftCanvas::deleteLayer(Canvas* layer) {
   if (!layer) return;
   Layer* l = static_cast<Layer*>(layer);
-  l->spr.unloadFont();
   l->spr.deleteSprite();
   delete l;
 }

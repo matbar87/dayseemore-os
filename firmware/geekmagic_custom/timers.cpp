@@ -1,4 +1,5 @@
 #include "timers.h"
+#include "lang.h"
 #include "settings.h"
 #include <time.h>
 #include "pstr.h"
@@ -65,9 +66,12 @@ void fmtWhen(char* buf, size_t n, time_t t) {
   const time_t nw = now();
   localtime_r(&t, &a);
   localtime_r(&nw, &b);
-  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday) snprintf_P(buf, n, PSTR("dziś %02d:%02d"), a.tm_hour, a.tm_min);
-  else if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday + 1) snprintf_P(buf, n, PSTR("jutro %02d:%02d"), a.tm_hour, a.tm_min);
-  else snprintf_P(buf, n, PSTR("%02d.%02d %02d:%02d"), a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
+  if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday)
+    snprintf_P(buf, n, TRP("dziś %02d:%02d", "today %02d:%02d"), a.tm_hour, a.tm_min);
+  else if (a.tm_year == b.tm_year && a.tm_yday == b.tm_yday + 1)
+    snprintf_P(buf, n, TRP("jutro %02d:%02d", "tomorrow %02d:%02d"), a.tm_hour, a.tm_min);
+  else if (Lang::pl) snprintf_P(buf, n, PSTR("%02d.%02d %02d:%02d"), a.tm_mday, a.tm_mon + 1, a.tm_hour, a.tm_min);
+  else snprintf_P(buf, n, PSTR("%02d/%02d %02d:%02d"), a.tm_mon + 1, a.tm_mday, a.tm_hour, a.tm_min);
 }
 
 }  // namespace
@@ -145,7 +149,7 @@ bool Timers::timerActive() {
 
 void Timers::timerView(TimerView& v) {
   v = TimerView();
-  v.name = settings.tmName.c_str();
+  v.name = settings.tmName.length() ? settings.tmName.c_str() : (Lang::pl ? "Minutnik" : "Timer");
   v.alarm = alarm;
   char hm[24];
   if (settings.tmMode == 0) {
@@ -154,18 +158,18 @@ void Timers::timerView(TimerView& v) {
     v.total = d;
     v.active = tmRunning;
     v.paused = !tmRunning && tmUsed && v.remaining > 0;
-    snprintf_P(v.info, sizeof v.info, PSTR("ustawiono %02ld:%02ld:%02ld"), d / 3600, (d / 60) % 60, d % 60);
-    if (tmRunning) snprintf_P(v.status, sizeof v.status, PSTR("Odliczanie"));
-    else if (v.paused) snprintf_P(v.status, sizeof v.status, PSTR("Pauza"));
-    else if (tmUsed) snprintf_P(v.status, sizeof v.status, PSTR("Koniec"));
-    else snprintf_P(v.status, sizeof v.status, PSTR("Gotowy - start w panelu"));
+    snprintf_P(v.info, sizeof v.info, TRP("ustawiono %02ld:%02ld:%02ld", "set to %02ld:%02ld:%02ld"), d / 3600, (d / 60) % 60, d % 60);
+    if (tmRunning) snprintf_P(v.status, sizeof v.status, TRP("Odliczanie", "Counting down"));
+    else if (v.paused) snprintf_P(v.status, sizeof v.status, TRP("Pauza", "Paused"));
+    else if (tmUsed) snprintf_P(v.status, sizeof v.status, TRP("Koniec", "Finished"));
+    else snprintf_P(v.status, sizeof v.status, TRP("Gotowy - start w panelu", "Ready - start in the panel"));
   } else if (settings.tmMode == 2) {
     const long d = settings.tmDuration;
     settings.tmAt.describe(v.info, sizeof v.info);
     v.total = d;
     v.remaining = d;
     if (!timeValid()) {
-      snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
+      snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
     } else {
       const time_t nw = now();
       updateStartCache(nw);
@@ -173,27 +177,27 @@ void Timers::timerView(TimerView& v) {
       if (rem > 0) {
         v.active = true;
         v.remaining = rem;
-        snprintf_P(v.status, sizeof v.status, PSTR("Odliczanie"));
+        snprintf_P(v.status, sizeof v.status, TRP("Odliczanie", "Counting down"));
       } else if (tmNext > 0) {
         fmtWhen(hm, sizeof hm, tmNext);
-        snprintf_P(v.status, sizeof v.status, PSTR("Start: %s"), hm);
+        snprintf_P(v.status, sizeof v.status, TRP("Start: %s", "Starts %s"), hm);
       } else {
         v.remaining = 0;
-        snprintf_P(v.status, sizeof v.status, PSTR("Termin minął"));
+        snprintf_P(v.status, sizeof v.status, TRP("Termin minął", "Deadline passed"));
       }
     }
   } else {
     settings.tmAt.describe(v.info, sizeof v.info);
     if (!timeValid()) {
-      snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
+      snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
     } else if (tmTarget > 0) {
       v.remaining = (long)(tmTarget - now());
       v.active = true;
       fmtWhen(hm, sizeof hm, tmTarget);
-      snprintf_P(v.status, sizeof v.status, PSTR("Do terminu: %s"), hm);
+      snprintf_P(v.status, sizeof v.status, TRP("Do terminu: %s", "Until %s"), hm);
     } else {
       v.remaining = 0;
-      snprintf_P(v.status, sizeof v.status, PSTR("Termin minął"));
+      snprintf_P(v.status, sizeof v.status, TRP("Termin minął", "Deadline passed"));
     }
   }
 }
@@ -222,19 +226,19 @@ bool Timers::swActive() {
 
 void Timers::swView(StopwatchView& v) {
   v = StopwatchView();
-  v.name = settings.swName.c_str();
+  v.name = settings.swName.length() ? settings.swName.c_str() : (Lang::pl ? "Stoper" : "Stopwatch");
   char hm[24];
   if (settings.swMode == 0) {
     v.elapsed = (long)((swElapsedMs + (swRunning ? millis() - swStartMs : 0)) / 1000);
     v.running = swRunning;
     v.paused = !swRunning && swElapsedMs > 0;
     snprintf_P(v.status, sizeof v.status, PSTR("%s"), swRunning ? "Liczy" : (v.paused ? "Pauza" : "Gotowy - start w panelu"));
-    snprintf_P(v.info, sizeof v.info, PSTR("tryb ręczny"));
+    snprintf_P(v.info, sizeof v.info, TRP("tryb ręczny", "manual mode"));
     return;
   }
   settings.swAt.describe(v.info, sizeof v.info);
   if (!timeValid()) {
-    snprintf_P(v.status, sizeof v.status, PSTR("Czekam na synchronizację czasu"));
+    snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
     return;
   }
   const time_t nw = now();
@@ -248,12 +252,12 @@ void Timers::swView(StopwatchView& v) {
     v.running = true;
     v.elapsed = (long)(nw - prev);
     fmtWhen(hm, sizeof hm, prev);
-    snprintf_P(v.status, sizeof v.status, PSTR("Liczy od %s"), hm);
+    snprintf_P(v.status, sizeof v.status, TRP("Liczy od %s", "Counting since %s"), hm);
   } else {
     const time_t nx = swNext;
     v.waiting = nx > 0;
     v.untilStart = nx > 0 ? (long)(nx - nw) : 0;
-    snprintf_P(v.status, sizeof v.status, PSTR("do startu"));
+    snprintf_P(v.status, sizeof v.status, TRP("do startu", "until start"));
   }
 }
 

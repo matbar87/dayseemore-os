@@ -16,6 +16,7 @@
 #include "screen_common.h"
 #include "schedule.h"
 #include "pstr.h"
+#include "lang.h"
 
 namespace {
 
@@ -101,8 +102,8 @@ void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase
   c.fillRect(0, 0, 240, 240, bg);
   c.text(v.name, 120, 70, FONT_TEXT, fg, bg, C_BASE);
   c.text(RS("00:00:00"), 120, 136, FONT_TEMP, fg, bg, C_BASE);
-  c.text(RS("Czas minął!"), 120, 180, FONT_TEXT, fg, bg, C_BASE);
-  c.text(RS("wycisz w panelu"), 120, 206, FONT_SMALL, fg, bg, C_BASE);
+  c.text(TR("Czas minął!", "Time's up!"), 120, 180, FONT_TEXT, fg, bg, C_BASE);
+  c.text(TR("wycisz w panelu", "dismiss in the web panel"), 120, 206, FONT_SMALL, fg, bg, C_BASE);
 }
 
 // Plansza testu kolorów: czyste kolory podpisane nazwą i skala szarości. Gdy na ekranie "czerwony"
@@ -114,8 +115,9 @@ void Screen::drawColorTest(Canvas& c) {
     bool darkText;
   };
   static const Bar BARS[] = {
-      {0xFF0000, "czerwony", false}, {0x00FF00, "zielony", true}, {0x0000FF, "niebieski", false},
-      {0xFFFF00, "żółty", true},     {0x00FFFF, "turkusowy", true},
+      {0xFF0000, "czerwony / red", false}, {0x00FF00, "zielony / green", true},
+      {0x0000FF, "niebieski / blue", false}, {0xFFFF00, "żółty / yellow", true},
+      {0x00FFFF, "turkusowy / cyan", true},
   };
   const int H = 40;
   for (int i = 0; i < 5; i++) {

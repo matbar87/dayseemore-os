@@ -1,6 +1,7 @@
 #include "settings.h"
 #include "config.h"
 #include <LittleFS.h>
+#include "lang.h"
 #include "pstr.h"
 
 Settings settings;
@@ -29,6 +30,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"nowifi", T_BOOL, F_RESTART, &settings.noWifi, 0, 1},
     {"tz", T_STR, 0, &settings.tz, 0, 0},
     {"admin", T_STR, F_SECRET, &settings.adminPass, 0, 0},
+    {"lang", T_STR, 0, &settings.lang, 0, 2},
     {"brightness", T_INT, 0, &settings.brightness, 0, 100},
     {"shift_y", T_INT, 0, &settings.shiftY, 0, 14},
     {"swap_rb", T_BOOL, 0, &settings.swapRB, 0, 1},
@@ -208,6 +210,7 @@ void Settings::load() {
   // 2) Własny plik konfiguracyjny ma pierwszeństwo.
   File f = LittleFS.open(OWN_CONFIG, "r");
   fresh = !f;
+  Lang::pl = false;
   if (!f) return;
   String ownSsid;
   while (f.available()) {
@@ -222,6 +225,7 @@ void Settings::load() {
   }
   f.close();
   ownWifi = ownSsid.length() > 0;
+  Lang::pl = lang == "pl";
 }
 
 // Zapis atomowy: najpierw plik tymczasowy (sprawdzamy, czy zapisał się w całości), potem
@@ -295,6 +299,7 @@ bool Settings::apply(const String& key, const String& value, bool& needRestart) 
     ownWifi = true;
     noWifi = false;
   }
+  if (key == "lang") Lang::pl = lang == "pl";
   return true;
 }
 

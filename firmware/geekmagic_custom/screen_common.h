@@ -1,5 +1,6 @@
 // Wspólne elementy rysowania ekranów (tylko dla screen*.cpp).
 #pragma once
+#include <stddef.h>
 #include "canvas.h"
 #include "model.h"
 
@@ -11,8 +12,10 @@ struct Colors {
 };
 
 namespace ScreenUtil {
-extern const char* const DAYS[7];     // "Poniedziałek"...
-extern const char* const MONTHS[12];  // w dopełniaczu: "stycznia"...
+// Nazwa dnia tygodnia w bieżącym języku (bufor statyczny, ważny do następnego wywołania).
+const char* dayName(int wday);
+// "Czwartek, 17 grudnia" / "Thursday, December 17".
+void formatDate(char* buf, size_t n, int wday, int mday, int mon);
 // Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści. Nie tnie znaków UTF-8.
 void fitText(Canvas& c, char* s, const uint8_t* font, int maxW);
 }

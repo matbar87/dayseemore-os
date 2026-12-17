@@ -14,6 +14,7 @@ struct Settings {
   String tz;                  // pusty = DEFAULT_TZ
   String adminPass;           // pusty = brak hasła (jak w stocku)
   // Ekran
+  String lang = "en";         // język ekranu i panelu: "en" albo "pl"
   int brightness = 80;        // 0..100 %
   bool swapRB = false;        // zamiana czerwony <-> niebieski w sterowniku ekranu
   int shiftY = 8;            // przesunięcie obrazu w górę (px): obudowa zasłania dół matrycy
@@ -40,11 +41,11 @@ struct Settings {
   int alarmSeconds = 60;
   // Minutnik: tryb 0 = czas trwania (start w panelu), 1 = do terminu,
   //           2 = planowany start: w terminie tmAt samo rusza odliczanie tmDuration
-  String tmName = "Minutnik";
+  String tmName;              // pusta = "Timer" / "Minutnik" (wg języka)
   int tmMode = 0, tmDuration = 10 * 60;
   Schedule tmAt;
   // Stoper: tryb 0 = ręczny, 1 = od terminu
-  String swName = "Stoper";
+  String swName;              // pusta = "Stopwatch" / "Stoper"
   int swMode = 0;
   Schedule swAt;
 

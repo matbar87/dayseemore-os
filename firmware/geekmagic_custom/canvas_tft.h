@@ -37,17 +37,9 @@ class TftCanvas : public Canvas {
   static TftCanvas* newSprite(TFT_eSPI& parent, int w, int h);
 
  private:
-  void useFont(const uint8_t* font);
-
- public:
-  // Zwalnia tablice załadowanej czcionki (~1-2 KB RAM); następny tekst załaduje ją ponownie.
-  void releaseFont();
-
- private:
   TFT_eSPI& g_;
   TFT_eSprite* self_;
-  const uint8_t* font_ = nullptr;
-  int dy_ = 0;  // aktualnie załadowana czcionka (ładowanie kosztuje malloc + parsowanie)
+  int dy_ = 0;  // przesunięcie obrazu w górę (tylko canvas ekranu)
 };
 
 // Canvas przesunięty w pionie: rysuje pas ekranu [dy, dy + wysokość) do sprite'a.

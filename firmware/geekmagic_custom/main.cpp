@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "lang.h"
 // GeekMagic SmallTV Ultra - własny firmware: ekran pogody, minutnik, stoper, panel WWW po polsku.
 //
 // Najważniejsza zasada: urządzenie ZAWSZE musi dać się zaktualizować przez WiFi.
@@ -493,7 +494,7 @@ static void setupWeb() {
   WebAuth::setup(server);
   Ota::setup(server);
   StockFw::setup(server, []() {
-    if (!rescueMode) Ui::message("Przywracanie oryginału", "nie wyłączaj zasilania", nullptr);
+    if (!rescueMode) Ui::message(TR("Przywracanie oryginału", "Restoring original"), TR("nie wyłączaj zasilania", "do not unplug"), nullptr);
   });
   // Captive portal (telefony sprawdzają te adresy po połączeniu z AP) i nieznane ścieżki -> strona główna.
   server.onNotFound([]() {
@@ -517,7 +518,7 @@ void setup() {
   if (!rescueMode) {
     Display::begin();
     Display::canvas().setShift(settings.shiftY);
-    Ui::message(FW_NAME " " FW_VERSION, "Łączenie z Wi-Fi...", nullptr);
+    Ui::message(FW_NAME " " FW_VERSION, TR("Łączenie z Wi-Fi...", "Connecting to Wi-Fi..."), nullptr);
     Display::setBrightness(settings.brightness);
   }
 

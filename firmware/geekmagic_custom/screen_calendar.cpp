@@ -21,6 +21,7 @@
 #include "screen.h"
 #include "screen_common.h"
 #include "pstr.h"
+#include "lang.h"
 
 using namespace ScreenUtil;
 
@@ -39,7 +40,8 @@ void hhmm(char* buf, size_t n, long long t) {
 
 // Godzina z dniem, gdy to nie dziś (wydarzenia wielodniowe): "17:00", "pt 17:00", "24.12 17:00".
 void dayHhmm(char* buf, size_t n, long long t, long long now) {
-  static const char WD[7][4] = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+  static const char WD[7][4] PROGMEM = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+  static const char WE[7][4] PROGMEM = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   time_t tt = (time_t)t, tn = (time_t)now;
   struct tm a, b;
   localtime_r(&tt, &a);
@@ -52,8 +54,13 @@ void dayHhmm(char* buf, size_t n, long long t, long long now) {
   const long days = lround(difftime(mktime(&da), mktime(&db)) / 86400.0);
   const unsigned h = (uint8_t)a.tm_hour, mi = (uint8_t)a.tm_min, d = (uint8_t)a.tm_mday, mo = (uint8_t)(a.tm_mon + 1);
   if (days == 0) snprintf_P(buf, n, PSTR("%02u:%02u"), h, mi);
-  else if (days >= -6 && days <= 6) snprintf_P(buf, n, PSTR("%s %02u:%02u"), WD[a.tm_wday % 7], h, mi);
-  else snprintf_P(buf, n, PSTR("%02u.%02u %02u:%02u"), d, mo, h, mi);
+  else if (days >= -6 && days <= 6) {
+    char wd[4];
+    strncpy_P(wd, Lang::pl ? WD[a.tm_wday % 7] : WE[a.tm_wday % 7], sizeof wd - 1);
+    wd[sizeof wd - 1] = 0;
+    snprintf_P(buf, n, PSTR("%s %02u:%02u"), wd, h, mi);
+  } else if (Lang::pl) snprintf_P(buf, n, PSTR("%02u.%02u %02u:%02u"), d, mo, h, mi);
+  else snprintf_P(buf, n, PSTR("%02u/%02u %02u:%02u"), mo, d, h, mi);
 }
 
 // Zawijanie tytułu do 2 linii (po słowach); nadmiar kończy się kropką.
@@ -132,11 +139,11 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   if (full) c.fillRect(0, 0, 240, 240, k.bg);
 
   // Nagłówek
-  c.text(RS("Kalendarz"), 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
+  c.text(TR("Kalendarz", "Calendar"), 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
   if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
   else snprintf_P(buf, sizeof buf, PSTR("--:--"));
   c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
-  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%s, %d %s"), DAYS[s.wday % 7], s.mday, MONTHS[s.mon % 12]);
+  if (s.timeValid) formatDate(buf, sizeof buf, s.wday, s.mday, s.mon);
   else buf[0] = 0;
   c.text(buf, 12, 54, FONT_SMALL, k.muted, k.bg, L_BASE, 216);
 
@@ -145,14 +152,14 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
 
   if (!cal.configured) {
     snprintf_P(buf, sizeof buf, PSTR("http://%s"), s.ip);
-    message(c, RS("Połącz kalendarz"), RS("w panelu w przeglądarce:"), s.ip[0] ? buf : nullptr, k);
+    message(c, TR("Połącz kalendarz", "Connect your calendar"), TR("w panelu w przeglądarce:", "in the web panel:"), s.ip[0] ? buf : nullptr, k);
     return;
   }
   if (!cal.valid) {
     if (cal.error[0]) {
-      message(c, RS("Brak danych kalendarza"), cal.error, nullptr, k);
+      message(c, TR("Brak danych kalendarza", "No calendar data"), cal.error, nullptr, k);
     } else {
-      message(c, RS("Pobieranie kalendarza..."), nullptr, nullptr, k);
+      message(c, TR("Pobieranie kalendarza...", "Loading calendar..."), nullptr, nullptr, k);
     }
     return;
   }
@@ -165,7 +172,7 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   for (int i = 0; i < cal.count; i++)
     if (cal.ev[i].allDay && cal.ev[i].end > now) act[na++] = i;
   if (na == 0) {
-    message(c, RS("Na dziś to wszystko"), RS("brak kolejnych wydarzeń"), nullptr, k);
+    message(c, TR("Na dziś to wszystko", "That's all for today"), TR("brak kolejnych wydarzeń", "no more events"), nullptr, k);
     return;
   }
   const int cur = (page < 0 ? 0 : page) % na;
@@ -180,14 +187,14 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   dayHhmm(t1, sizeof t1, e.start, now);
   dayHhmm(t2, sizeof t2, e.end, now);
   if (e.allDay) {
-    snprintf_P(buf, sizeof buf, PSTR("Cały dzień"));
+    snprintf_P(buf, sizeof buf, TRP("Cały dzień", "All day"));
   } else if (e.start <= now) {
-    snprintf_P(buf, sizeof buf, PSTR("Teraz · do %s"), t2);
+    snprintf_P(buf, sizeof buf, TRP("Teraz · do %s", "Now · until %s"), t2);
     whenCol = k.warm;
   } else {
     const long mins = (long)((e.start - now + 59) / 60);
-    if (mins < 60) snprintf_P(buf, sizeof buf, PSTR("Za %ld min · %s"), mins, t1);
-    else snprintf_P(buf, sizeof buf, PSTR("O %s · za %ld g %ld min"), t1, mins / 60, mins % 60);
+    if (mins < 60) snprintf_P(buf, sizeof buf, TRP("Za %ld min · %s", "In %ld min · %s"), mins, t1);
+    else snprintf_P(buf, sizeof buf, TRP("O %s · za %ld g %ld min", "At %s · in %ldh %ldmin"), t1, mins / 60, mins % 60);
   }
   int whenW = TW;
   if (na > 1) {  // numer pozycji w prawym górnym rogu karty
@@ -200,12 +207,12 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   c.text(buf, TX, CARD_Y + 22, FONT_SMALL, whenCol, k.card, L_BASE, 0, false);
 
   // Tytuł (1-2 linie)
-  wrap2(c, e.title[0] ? e.title : "(bez tytułu)", FONT_TEXT, TW, l1, l2, sizeof l1);
+  wrap2(c, e.title[0] ? e.title : (Lang::pl ? "(bez tytułu)" : "(no title)"), FONT_TEXT, TW, l1, l2, sizeof l1);
   c.text(l1, TX, CARD_Y + (l2[0] ? 46 : 56), FONT_TEXT, k.text, k.card, L_BASE, 0, false);
   if (l2[0]) c.text(l2, TX, CARD_Y + 66, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
 
   // Godziny
-  if (e.allDay) snprintf_P(buf, sizeof buf, PSTR("wydarzenie całodniowe"));
+  if (e.allDay) snprintf_P(buf, sizeof buf, TRP("wydarzenie całodniowe", "all-day event"));
   else snprintf_P(buf, sizeof buf, PSTR("%s – %s"), t1, t2);
   c.text(buf, TX, CARD_Y + 88, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
 
@@ -217,16 +224,17 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
     const CalEvent& x = cal.ev[order[r]];
     const int y = ROW0 + r * ROW_H;
     if (r == 2 && n > 3) {  // nie mieści się więcej: podsumowanie
-      snprintf_P(buf, sizeof buf, PSTR("i jeszcze %d %s"), n - 2, n - 2 < 5 ? "wydarzenia" : "wydarzeń");
+      if (Lang::pl) snprintf_P(buf, sizeof buf, PSTR("i jeszcze %d %s"), n - 2, n - 2 < 5 ? "wydarzenia" : "wydarzeń");
+      else snprintf_P(buf, sizeof buf, PSTR("and %d more events"), n - 2);
       c.text(buf, 26, y, FONT_SMALL, k.muted, k.bg, L_BASE, 0, false);
       break;
     }
     c.fillCircle(16, y - 5, 4, rgb565(x.color), k.bg);
-    if (x.allDay) snprintf_P(t1, sizeof t1, PSTR("dziś"));
-    else if (x.start <= now) snprintf_P(t1, sizeof t1, PSTR("teraz"));  // trwa (np. od wczoraj)
+    if (x.allDay) snprintf_P(t1, sizeof t1, TRP("dziś", "today"));
+    else if (x.start <= now) snprintf_P(t1, sizeof t1, TRP("teraz", "now"));  // trwa (np. od wczoraj)
     else hhmm(t1, sizeof t1, x.start);
     c.text(t1, 26, y, FONT_SMALL, k.text, k.bg, L_BASE, 0, false);
-    snprintf_P(buf, sizeof buf, PSTR("%s"), x.title[0] ? x.title : "(bez tytułu)");
+    snprintf_P(buf, sizeof buf, PSTR("%s"), x.title[0] ? x.title : (Lang::pl ? "(bez tytułu)" : "(no title)"));
     fitText(c, buf, FONT_SMALL, 228 - 72);
     c.text(buf, 72, y, FONT_SMALL, k.muted, k.bg, L_BASE, 0, false);
   }
