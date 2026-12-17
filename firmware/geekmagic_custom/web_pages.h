@@ -14,40 +14,7 @@ input,select,button{font-size:1em;margin:.2em 0;padding:.3em}button{cursor:point
 label{display:block}
 )CSS";
 
-static const char PAGE_INDEX[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>GeekMagic Custom</title>
-<link rel="stylesheet" href="/style.css"></head><body>
-<h1>GeekMagic SmallTV Ultra &ndash; custom firmware</h1>
-<div id="rescue"></div>
-<fieldset><legend>Status</legend><pre id="st">...</pre></fieldset>
-<fieldset><legend>Ustawienia</legend>
-<form method="POST" action="/api/settings">
-<label>WiFi SSID <input name="ssid" id="ssid"></label>
-<label>WiFi hasło <input name="pass" type="password" placeholder="(bez zmian)"></label>
-<label>Nazwa hosta <input name="hostname" id="hostname"></label>
-<label>Strefa czasowa (POSIX TZ) <input name="tz" id="tz" placeholder="CET-1CEST,M3.5.0,M10.5.0/3"></label>
-<label>Hasło panelu (użytkownik admin, puste = brak) <input name="admin" type="password" placeholder="(bez zmian)"></label>
-<label>Jasność <input name="brightness" id="brightness" type="range" min="0" max="100"
- oninput="fetch('/api/brightness?v='+this.value)"></label>
-<button>Zapisz i uruchom ponownie</button></form></fieldset>
-<fieldset><legend>Firmware i kopie zapasowe</legend>
-<p><a href="/update"><b>Aktualizacja / powrót do oryginalnego firmware</b></a></p>
-<p><a href="/backup/flash.bin">Pobierz pełny zrzut flash (4 MB)</a> &ndash; do przywrócenia przez UART (esptool).</p>
-<p><a href="/backup/fs.bin">Pobierz obraz systemu plików LittleFS</a> (zdjęcia, GIF-y, ustawienia stocku).</p>
-<button onclick="if(confirm('Restart?'))fetch('/api/reboot',{method:'POST'})">Restart</button>
-<button onclick="if(confirm('Restart w trybie ratunkowym?'))fetch('/api/rescue',{method:'POST'})">Tryb ratunkowy</button>
-</fieldset>
-<script>
-fetch('/api/info').then(r=>r.json()).then(i=>{
- const kb=v=>(v/1024).toFixed(1)+' KB';
- st.textContent=`${i.fw} ${i.version}  (core ${i.core}, SDK ${i.sdk})
-IP: ${i.ip}  RSSI: ${i.rssi} dBm  uptime: ${i.uptime}s  reset: ${i.reset}
-Flash: ${i.flash_real/1048576} MB  firmware: ${kb(i.sketch)}  wolne na OTA: ${kb(i.ota_free)}
-Układ flash zgodny ze stockiem: ${i.layout_ok?'TAK':'NIE!'}  wolny RAM: ${i.heap} B`;
-});
-fetch('/api/settings').then(r=>r.json()).then(s=>{ssid.value=s.ssid;hostname.value=s.hostname;tz.value=s.tz;brightness.value=s.brightness;
- if(s.rescue)rescue.innerHTML='<p class="bad"><b>TRYB RATUNKOWY</b> ('+s.rescue+'). Działa tylko WiFi i aktualizacja.</p>'});
-</script></body></html>)HTML";
+// Panel główny: web/panel.html -> web_panel.h (gzip, tools/make_web.py).
 
 static const char PAGE_UPDATE[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Aktualizacja</title>

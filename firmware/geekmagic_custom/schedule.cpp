@@ -1,0 +1,98 @@
+#include "schedule.h"
+#include <stdio.h>
+
+namespace {
+
+const char* const WDAY_SHORT[] = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+
+time_t makeLocal(int y, int mon1, int d, int h, int mi) {
+  struct tm t = {};
+  t.tm_year = y - 1900;
+  t.tm_mon = mon1 - 1;
+  t.tm_mday = d;  // może wyjść poza zakres - mktime normalizuje
+  t.tm_hour = h;
+  t.tm_min = mi;
+  t.tm_isdst = -1;
+  return mktime(&t);
+}
+
+bool matches(const Schedule& s, const struct tm& d) {
+  switch (s.repeat) {
+    case R_ONCE: return d.tm_year + 1900 == s.year && d.tm_mon + 1 == s.mon && d.tm_mday == s.day;
+    case R_DAILY: return true;
+    case R_WORKDAYS: return d.tm_wday >= 1 && d.tm_wday <= 5;
+    case R_WEEKLY: {
+      struct tm f = {};
+      time_t ft = s.first();
+      localtime_r(&ft, &f);
+      return d.tm_wday == f.tm_wday;
+    }
+    case R_MONTHLY: return d.tm_mday == s.day;
+    case R_YEARLY: return d.tm_mon + 1 == s.mon && d.tm_mday == s.day;
+    default: return false;
+  }
+}
+
+// Przeszukuje kolejne dni (maks. ~13 miesięcy) w podanym kierunku.
+time_t search(const Schedule& s, time_t now, int dir) {
+  const time_t first = s.first();
+  if (first < 0) return -1;
+  if (s.repeat == R_ONCE) {
+    if (dir < 0) return first <= now ? first : -1;
+    return first > now ? first : -1;
+  }
+  struct tm today = {};
+  localtime_r(&now, &today);
+  for (int i = 0; i <= 400; i++) {
+    const int d = today.tm_mday + dir * i;
+    const time_t occ = makeLocal(today.tm_year + 1900, today.tm_mon + 1, d, s.hour, s.minute);
+    if (occ < first) {
+      if (dir < 0) return -1;  // dalej w przeszłość już tylko wcześniejsze
+      continue;
+    }
+    if (dir < 0 ? occ > now : occ <= now) continue;
+    struct tm od = {};
+    localtime_r(&occ, &od);
+    if (matches(s, od)) return occ;
+  }
+  return -1;
+}
+
+}  // namespace
+
+bool Schedule::parse(const char* iso) {
+  int y, mo, d, h, mi;
+  if (!iso || sscanf(iso, "%d-%d-%dT%d:%d", &y, &mo, &d, &h, &mi) != 5) return false;
+  if (y < 2020 || mo < 1 || mo > 12 || d < 1 || d > 31 || h < 0 || h > 23 || mi < 0 || mi > 59) return false;
+  year = y; mon = mo; day = d; hour = h; minute = mi;
+  return true;
+}
+
+void Schedule::format(char* buf, size_t n) const {
+  snprintf(buf, n, "%04d-%02d-%02dT%02d:%02d", year, mon, day, hour, minute);
+}
+
+time_t Schedule::first() const { return makeLocal(year, mon, day, hour, minute); }
+time_t Schedule::previous(time_t now) const { return search(*this, now, -1); }
+time_t Schedule::next(time_t now) const { return search(*this, now, +1); }
+
+void Schedule::describe(char* buf, size_t n) const {
+  char hm[8];
+  snprintf(hm, sizeof hm, "%02d:%02d", hour, minute);
+  switch (repeat) {
+    case R_DAILY: snprintf(buf, n, "codziennie o %s", hm); break;
+    case R_WORKDAYS: snprintf(buf, n, "w dni robocze o %s", hm); break;
+    case R_WEEKLY: {
+      struct tm f = {};
+      time_t ft = first();
+      localtime_r(&ft, &f);
+      snprintf(buf, n, "co tydzień (%s) o %s", WDAY_SHORT[f.tm_wday % 7], hm);
+      break;
+    }
+    case R_MONTHLY: snprintf(buf, n, "co miesiąc %d. dnia o %s", day, hm); break;
+    case R_YEARLY: snprintf(buf, n, "co roku %02d.%02d o %s", day, mon, hm); break;
+    default: snprintf(buf, n, "%02d.%02d.%04d o %s", day, mon, year, hm); break;
+  }
+}
+
+const char* daysWord(long days) { return days == 1 ? "dzień" : "dni"; }

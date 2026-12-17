@@ -1,0 +1,236 @@
+#include "ui.h"
+#include <ESP8266WiFi.h>
+#include <time.h>
+#include "config.h"
+#include "display.h"
+#include "screen.h"
+#include "timers.h"
+#include "weather.h"
+
+namespace {
+
+int cur = SCR_WEATHER;
+bool needFull = true;
+uint32_t shownSinceMs = 0;
+
+// stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
+int lastMinute = -1;
+bool lastIpPhase = false;
+int lastNet = -1;
+uint32_t lastSecond = UINT32_MAX;
+
+bool alarmShown = false;
+bool alarmPhase = false;
+uint32_t alarmToggleMs = 0;
+
+int previewPct = -1;
+uint32_t previewUntilMs = 0;
+
+char ipBuf[16] = "";
+
+// 0 = łączenie, 1 = połączone, 2 = punkt dostępowy
+int netState() {
+  if (WiFi.status() == WL_CONNECTED) return 1;
+  return (WiFi.getMode() & WIFI_AP) ? 2 : 0;
+}
+
+void buildState(ScreenState& s) {
+  const time_t now = time(nullptr);
+  s.timeValid = now > 1600000000;
+  if (s.timeValid) {
+    struct tm t;
+    localtime_r(&now, &t);
+    s.hour = t.tm_hour;
+    s.minute = t.tm_min;
+    s.wday = t.tm_wday;
+    s.mday = t.tm_mday;
+    s.mon = t.tm_mon;
+  }
+  const int net = netState();
+  if (net == 1) snprintf(ipBuf, sizeof ipBuf, "%s", WiFi.localIP().toString().c_str());
+  else if (net == 2) snprintf(ipBuf, sizeof ipBuf, "%s", WiFi.softAPIP().toString().c_str());
+  else ipBuf[0] = 0;
+  s.ip = ipBuf;
+  s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;
+  // IP przez 4 s co 12 s (w trybie AP zawsze - inaczej nie da się trafić do panelu)
+  s.showIp = ipBuf[0] && (settings.showIp || net == 2) && (millis() / 1000) % 12 >= 8;
+  s.city = settings.city.c_str();
+  s.locationSet = settings.locationSet();
+  s.wx = &Weather::data();
+  s.wxError = Weather::lastError().c_str();
+}
+
+bool eligible(int id) {
+  if (!settings.scrEnabled[id]) return false;
+  if (id == SCR_TIMER) return Timers::timerActive();
+  if (id == SCR_STOPWATCH) return Timers::swActive();
+  return true;
+}
+
+void rotate() {
+  if (!settings.rotation) return;
+  if (millis() - shownSinceMs < (uint32_t)settings.scrSeconds[cur] * 1000UL) return;
+  for (int i = 1; i <= SCR_COUNT; i++) {
+    const int id = (cur + i) % SCR_COUNT;
+    if (eligible(id)) {
+      if (id != cur) {
+        cur = id;
+        needFull = true;
+      }
+      break;
+    }
+  }
+  shownSinceMs = millis();
+}
+
+int nightAdjusted() {
+  if (!settings.nightEn) return settings.brightness;
+  const time_t now = time(nullptr);
+  if (now < 1600000000) return settings.brightness;
+  struct tm t;
+  localtime_r(&now, &t);
+  const int m = t.tm_hour * 60 + t.tm_min;
+  const int a = settings.nightFrom, b = settings.nightTo;
+  const bool night = a <= b ? (m >= a && m < b) : (m >= a || m < b);  // np. 22:00-6:00 przez północ
+  return night ? settings.nightBrightness : settings.brightness;
+}
+
+}  // namespace
+
+void Ui::begin() {
+  cur = SCR_WEATHER;
+  for (int id = 0; id < SCR_COUNT; id++)
+    if (eligible(id)) {
+      cur = id;
+      break;
+    }
+  needFull = true;
+  shownSinceMs = millis();
+}
+
+int Ui::current() { return cur; }
+
+void Ui::show(int screen) {
+  if (screen < 0 || screen >= SCR_COUNT) return;
+  cur = screen;
+  needFull = true;
+  shownSinceMs = millis();
+}
+
+void Ui::redraw() { needFull = true; }
+
+void Ui::previewBrightness(int pct) {
+  previewPct = constrain(pct, 0, 100);
+  previewUntilMs = millis() + 10000;
+}
+
+int Ui::targetBrightness() { return nightAdjusted(); }
+
+void Ui::message(const char* title, const char* line1, const char* line2) {
+  Display::message(title, line1, line2, settings.theme);
+  needFull = true;
+}
+
+void Ui::render(Canvas& c) {
+  const Theme& th = settings.theme;
+  ScreenState s;
+  buildState(s);
+  if (Timers::alarmActive()) {
+    TimerView v;
+    Timers::timerView(v);
+    Screen::drawAlarm(c, v, th, true);
+  } else if (cur == SCR_TIMER) {
+    TimerView v;
+    Timers::timerView(v);
+    Screen::drawTimer(c, s, v, th, true);
+  } else if (cur == SCR_STOPWATCH) {
+    StopwatchView v;
+    Timers::swView(v);
+    Screen::drawStopwatch(c, s, v, th, true);
+  } else {
+    Screen::drawAll(c, s, th);
+  }
+}
+
+void Ui::loop() {
+  // ~20 razy na sekundę wystarczy (zegar, alarm 2 Hz); reszta czasu dla serwera WWW
+  static uint32_t lastRunMs = 0;
+  if (!needFull && millis() - lastRunMs < 50) return;
+  lastRunMs = millis();
+  TftCanvas& c = Display::canvas();
+  const Theme& th = settings.theme;
+
+  // --- Alarm minutnika: cały ekran miga 2x na sekundę, pełna jasność ---
+  if (Timers::alarmActive()) {
+    if (!alarmShown || millis() - alarmToggleMs >= 500) {
+      alarmShown = true;
+      alarmPhase = !alarmPhase;
+      alarmToggleMs = millis();
+      TimerView v;
+      Timers::timerView(v);
+      Screen::drawAlarm(c, v, th, alarmPhase);
+      Display::setBrightness(100);
+    }
+    return;
+  }
+  if (alarmShown) {
+    alarmShown = false;
+    needFull = true;
+    show(SCR_TIMER);  // po alarmie zostań chwilę na minutniku
+  }
+
+  // --- Jasność ---
+  if (previewPct >= 0 && (int32_t)(millis() - previewUntilMs) < 0) Display::setBrightness(previewPct);
+  else {
+    previewPct = -1;
+    Display::setBrightness(nightAdjusted());
+  }
+
+  rotate();
+
+  ScreenState s;
+  buildState(s);
+  const int net = netState();
+  if (net != lastNet) {
+    lastNet = net;
+    needFull = true;
+  }
+
+  if (cur == SCR_WEATHER) {
+    if (needFull) {
+      Weather::consumeChanged();
+      Screen::drawAll(c, s, th);
+      lastMinute = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+      lastIpPhase = s.showIp;
+    } else {
+      const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+      if (minuteKey != lastMinute) {
+        lastMinute = minuteKey;
+        Screen::drawClock(c, s, th);
+        Screen::drawInfoLine(c, s, th);  // data mogła się zmienić o północy
+        lastIpPhase = s.showIp;
+      } else if (s.showIp != lastIpPhase) {
+        lastIpPhase = s.showIp;
+        Screen::drawInfoLine(c, s, th);
+      }
+      if (Weather::consumeChanged()) Screen::drawWeather(c, s, th);
+    }
+    needFull = false;
+    return;
+  }
+
+  // Minutnik / stoper: odświeżenie co sekundę (cyfry rysowane z tłem - bez migotania)
+  const uint32_t sec = millis() / 1000;
+  if (!needFull && sec == lastSecond) return;
+  lastSecond = sec;
+  if (cur == SCR_TIMER) {
+    TimerView v;
+    Timers::timerView(v);
+    Screen::drawTimer(c, s, v, th, needFull);
+  } else {
+    StopwatchView v;
+    Timers::swView(v);
+    Screen::drawStopwatch(c, s, v, th, needFull);
+  }
+  needFull = false;
+}

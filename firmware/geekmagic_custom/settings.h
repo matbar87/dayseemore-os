@@ -1,19 +1,54 @@
 // Ustawienia własnego firmware. Zapis tylko do /custom/config.txt (format key=value).
-// Pliki stocku (/wifi.json, /brt.json, ...) są wyłącznie ODCZYTYWANE jako wartości domyślne.
+// Pliki stocku (/wifi.json, /brt.json, /city.json, /lon.json) są wyłącznie ODCZYTYWANE jako wartości domyślne.
 #pragma once
 #include <Arduino.h>
+#include "model.h"
+#include "schedule.h"
+
+enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_COUNT = 3 };
 
 struct Settings {
-  String ssid;
-  String pass;
-  String hostname = "geekmagic";
-  String tz = "";            // pusty = DEFAULT_TZ
-  String adminPass;          // pusty = brak hasła (jak w stocku)
-  int brightness = 80;       // 0..100 %
-  bool ownWifi = false;      // dane WiFi z naszego pliku (a nie z /wifi.json stocku)
+  // Wi-Fi / system
+  String ssid, pass, hostname = "geekmagic";
+  bool noWifi = false;        // po resecie fabrycznym: tylko punkt dostępowy do konfiguracji
+  String tz;                  // pusty = DEFAULT_TZ
+  String adminPass;           // pusty = brak hasła (jak w stocku)
+  // Ekran
+  int brightness = 80;        // 0..100 %
+  bool nightEn = false;
+  int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
+  bool showIp = true;         // IP na zmianę z datą
+  // Pogoda
+  String city;
+  float lat = NAN, lon = NAN;
+  int wxInterval = 20;        // minuty
+  // Wygląd
+  String themeName = "Granat";
+  Theme theme;
+  // Ekrany i rotacja
+  bool rotation = false;
+  bool scrEnabled[SCR_COUNT] = {true, true, true};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10};
+  int alarmSeconds = 60;
+  // Minutnik: tryb 0 = czas trwania, 1 = do terminu
+  String tmName = "Minutnik";
+  int tmMode = 0, tmDuration = 10 * 60;
+  Schedule tmAt;
+  // Stoper: tryb 0 = ręczny, 1 = od terminu
+  String swName = "Stoper";
+  int swMode = 0;
+  Schedule swAt;
+
+  bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 
   void load();
   bool save() const;
+  void toJson(String& out) const;                       // bez haseł
+  // Ustawia pole z formularza panelu. Zwraca false dla nieznanego klucza.
+  // needRestart ustawiane, gdy zmiana dotyczy Wi-Fi / nazwy hosta.
+  bool apply(const String& key, const String& value, bool& needRestart);
+  void factoryReset(bool keepWifi);
+  bool locationSet() const { return !isnan(lat) && !isnan(lon); }
 };
 
 extern Settings settings;

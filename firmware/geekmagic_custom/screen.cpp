@@ -1,0 +1,442 @@
+// Układ ekranu 240x240 (wszystkie współrzędne w pikselach):
+//
+//   0 ┌──────────────────────────────────────┐
+//     │ 14:37                        [ikona] │  zegar (kolor akcentu) + ikona pogody 64x64
+//  80 │ Czwartek, 17 grudnia          Kraków │  data <-> "Panel: 192.168.1.23", miasto
+//  88 │╭────────────────────────────────────╮│
+//     ││  -2°        Pochmurno              ││  karta: temperatura teraz, opis,
+//     ││             Odczuwalna -6°         ││  odczuwalna,
+//     ││             ▼ -5°   ▲ 1°           ││  min / max dziś
+// 150 │╰────────────────────────────────────╯│
+// 156 │ [ 87 %   ] [ 12 km/h ] [ 1013 hPa ]  │  wilgotność / wiatr (+strzałka) / ciśnienie
+// 198 │ [ 07:38  15:24 ] [ Dobra          ]  │  wschód i zachód słońca / jakość powietrza
+// 236 └──────────────────────────────────────┘
+#include "screen.h"
+#include "screen_common.h"
+#include "fonts.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+namespace {
+
+const char* const DAYS[] = {"Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"};
+const char* const MONTHS[] = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
+                              "sierpnia", "września", "października", "listopada", "grudnia"};
+#define DEG "\xC2\xB0"
+
+// --- geometria ---
+const int CLOCK_X = 8, CLOCK_BASE = 55, CLOCK_PAD = 156;
+const int ICON_X = 170, ICON_Y = 0, ICON_S = 64;
+const int INFO_BASE = 81;
+const int CARD_X = 6, CARD_Y = 88, CARD_W = 228, CARD_H = 62, RADIUS = 10;
+const int COL2_X = 118;
+const int T1_Y = 156, T2_Y = 198, TILE_H = 38;
+
+
+bool isLight(uint32_t rgb) {
+  const int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140;
+}
+
+int roundTemp(float v) {
+  int r = (int)lroundf(v);
+  return r == 0 ? 0 : r;  // bez "-0"
+}
+
+void fmtTime(char* buf, size_t n, int minutes) {
+  if (minutes < 0) snprintf(buf, n, "--:--");
+  else snprintf(buf, n, "%02d:%02d", minutes / 60, minutes % 60);
+}
+
+// Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści.
+void fitText(Canvas& c, char* s, const uint8_t* font, int maxW) {
+  if (c.textWidth(s, font) <= maxW) return;
+  size_t len = strlen(s);
+  while (len > 1) {
+    do { len--; } while (len > 0 && (s[len] & 0xC0) == 0x80);  // nie tnij w środku znaku UTF-8
+    s[len] = '.';
+    s[len + 1] = 0;
+    if (c.textWidth(s, font) <= maxW) return;
+  }
+}
+
+// ---------------------------------------------------------------- ikony pogody
+enum Icon { I_CLEAR, I_PARTLY, I_OVERCAST, I_FOG, I_DRIZZLE, I_RAIN, I_SHOWERS, I_SLEET, I_SNOW, I_THUNDER };
+
+Icon iconFor(int code) {
+  switch (code) {
+    case 0: return I_CLEAR;
+    case 1: case 2: return I_PARTLY;
+    case 3: return I_OVERCAST;
+    case 45: case 48: return I_FOG;
+    case 51: case 53: case 55: return I_DRIZZLE;
+    case 56: case 57: case 66: case 67: return I_SLEET;
+    case 61: case 63: case 65: return I_RAIN;
+    case 80: case 81: case 82: return I_SHOWERS;
+    case 71: case 73: case 75: case 77: case 85: case 86: return I_SNOW;
+    case 95: case 96: case 99: return I_THUNDER;
+    default: return I_OVERCAST;
+  }
+}
+
+struct IconColors {
+  uint16_t bg, sun, moon, cloud, cloudDark, rain, snow, bolt, fog;
+};
+
+void sun(Canvas& c, const IconColors& k, float cx, float cy, float r) {
+  for (int i = 0; i < 8; i++) {
+    const float a = i * (float)M_PI / 4;
+    c.wideLine(cx + cosf(a) * (r + 4.5f), cy + sinf(a) * (r + 4.5f), cx + cosf(a) * (r + 9.5f),
+               cy + sinf(a) * (r + 9.5f), r > 10 ? 3.6f : 3.0f, k.sun, BG_READ);
+  }
+  c.fillCircle(cx, cy, r, k.sun, BG_READ);
+}
+
+void moon(Canvas& c, const IconColors& k, float cx, float cy, float r) {
+  c.fillCircle(cx, cy, r, k.moon, BG_READ);
+  c.fillCircle(cx + r * 0.55f, cy - r * 0.42f, r * 0.82f, k.bg, BG_READ);  // wycięcie -> sierp
+}
+
+// Chmura o szerokości ok. 2*s, środek podstawy w (cx, cy).
+void cloud(Canvas& c, float cx, float cy, float s, uint16_t col) {
+  c.fillCircle(cx - s * 0.42f, cy - s * 0.12f, s * 0.36f, col, BG_READ);
+  c.fillCircle(cx + s * 0.05f, cy - s * 0.34f, s * 0.50f, col, BG_READ);
+  c.fillCircle(cx + s * 0.50f, cy - s * 0.10f, s * 0.34f, col, BG_READ);
+  c.fillRoundRect(lroundf(cx - s * 0.80f), lroundf(cy - s * 0.22f), lroundf(s * 1.62f), lroundf(s * 0.48f),
+                  lroundf(s * 0.24f), col, BG_READ);
+}
+
+void drops(Canvas& c, float y, uint16_t col, int n, float len) {
+  for (int i = 0; i < n; i++) {
+    const float x = 32 - (n - 1) * 6.5f + i * 13;
+    c.wideLine(x + 2, y, x - 2, y + len, 3.2f, col, BG_READ);
+  }
+}
+
+void flake(Canvas& c, float x, float y, uint16_t col) {
+  for (int i = 0; i < 3; i++) {
+    const float a = i * (float)M_PI / 3 + (float)M_PI / 2;
+    c.wideLine(x - cosf(a) * 4.5f, y - sinf(a) * 4.5f, x + cosf(a) * 4.5f, y + sinf(a) * 4.5f, 2.0f, col, BG_READ);
+  }
+}
+
+void drawIcon(Canvas& c, int code, bool day, const Theme& t) {
+  const bool light = isLight(t.bg);
+  IconColors k;
+  k.bg = rgb565(t.bg);
+  k.sun = rgb565(0xFFC53D);
+  k.moon = rgb565(light ? 0xC9A227 : 0xF2E7BF);
+  k.cloud = rgb565(light ? 0xAAB7CB : 0xE2E8F0);
+  k.cloudDark = rgb565(light ? 0x7D8AA2 : 0x9AA8BD);
+  k.rain = rgb565(t.cold);
+  k.snow = rgb565(light ? 0x7D8AA2 : 0xFFFFFF);
+  k.bolt = rgb565(0xFFC53D);
+  k.fog = rgb565(t.muted);
+
+  c.fillRect(0, 0, ICON_S, ICON_S, k.bg);
+  switch (iconFor(code)) {
+    case I_CLEAR:
+      if (day) sun(c, k, 32, 32, 13);
+      else moon(c, k, 32, 32, 17);
+      break;
+    case I_PARTLY:
+      if (day) sun(c, k, 23, 22, 10);
+      else moon(c, k, 22, 21, 12);
+      cloud(c, 37, 46, 21, k.cloud);
+      break;
+    case I_OVERCAST:
+      cloud(c, 41, 33, 15, k.cloudDark);
+      cloud(c, 29, 46, 22, k.cloud);
+      break;
+    case I_FOG:
+      cloud(c, 32, 32, 21, k.cloud);
+      c.wideLine(12, 44, 52, 44, 3.5f, k.fog, BG_READ);
+      c.wideLine(16, 51, 48, 51, 3.5f, k.fog, BG_READ);
+      c.wideLine(12, 58, 52, 58, 3.5f, k.fog, BG_READ);
+      break;
+    case I_DRIZZLE:
+      cloud(c, 32, 34, 23, k.cloud);
+      for (int i = 0; i < 3; i++) {
+        c.fillCircle(21 + i * 11, 46 + (i % 2) * 6, 2, k.rain, BG_READ);
+        c.fillCircle(25 + i * 11, 56 - (i % 2) * 5, 2, k.rain, BG_READ);
+      }
+      break;
+    case I_RAIN:
+      cloud(c, 32, 34, 23, k.cloudDark);
+      drops(c, 44, k.rain, 3, 12);
+      break;
+    case I_SHOWERS:
+      if (day) sun(c, k, 20, 16, 8);
+      else moon(c, k, 19, 16, 9);
+      cloud(c, 35, 34, 21, k.cloud);
+      drops(c, 44, k.rain, 3, 11);
+      break;
+    case I_SLEET:
+      cloud(c, 32, 34, 23, k.cloudDark);
+      c.wideLine(22, 44, 18, 55, 3.2f, k.rain, BG_READ);
+      flake(c, 32, 52, k.snow);
+      c.wideLine(46, 44, 42, 55, 3.2f, k.rain, BG_READ);
+      break;
+    case I_SNOW:
+      cloud(c, 32, 34, 23, k.cloud);
+      flake(c, 19, 48, k.snow);
+      flake(c, 32, 55, k.snow);
+      flake(c, 45, 48, k.snow);
+      break;
+    case I_THUNDER:
+      cloud(c, 32, 32, 23, k.cloudDark);
+      c.fillTriangle(34, 38, 24, 52, 32, 52, k.bolt);
+      c.fillTriangle(32, 50, 38, 50, 27, 63, k.bolt);
+      break;
+  }
+}
+
+// ---------------------------------------------------------------- elementy
+void tile(Canvas& c, int x, int y, int w, const Colors& k) {
+  c.fillRoundRect(x, y, w, TILE_H, RADIUS, k.card, k.bg);
+}
+
+// Wartość (duża) + jednostka (mała, przygaszona), wycentrowane w cx; etykieta pod spodem.
+void valueTile(Canvas& c, int cx, int y, const char* value, const char* unit, const char* label, uint16_t valueColor,
+               const Colors& k) {
+  const int wv = c.textWidth(value, FONT_VALUE);
+  const int wu = unit && *unit ? c.textWidth(unit, FONT_SMALL) + 3 : 0;
+  const int x = cx - (wv + wu) / 2;
+  c.text(value, x, y + 22, FONT_VALUE, valueColor, k.card, L_BASE, 0, false);
+  if (wu) c.text(unit, x + wv + 3, y + 22, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+  if (label) c.text(label, cx, y + 34, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+}
+
+void arrow(Canvas& c, int cx, int cy, int towardsDeg, uint16_t col, uint16_t bg) {
+  // 0 st. = północ (w górę ekranu), zgodnie z ruchem wskazówek zegara
+  const float a = towardsDeg * (float)M_PI / 180.0f;
+  const float dx = sinf(a), dy = -cosf(a);
+  const float tipX = cx + dx * 5.5f, tipY = cy + dy * 5.5f;
+  c.wideLine(cx - dx * 5, cy - dy * 5, cx + dx * 1.5f, cy + dy * 1.5f, 2.0f, col, bg);
+  const float px = -dy, py = dx;  // prostopadła
+  c.fillTriangle(lroundf(tipX), lroundf(tipY), lroundf(cx + px * 4 - dx * 0.5f), lroundf(cy + py * 4 - dy * 0.5f),
+                 lroundf(cx - px * 4 - dx * 0.5f), lroundf(cy - py * 4 - dy * 0.5f), col);
+}
+
+void minMax(Canvas& c, int x, int base, float tmin, float tmax, const Colors& k) {
+  char buf[12];
+  // ▼ min
+  c.fillTriangle(x, base - 10, x + 9, base - 10, x + 4, base - 2, k.cold);
+  snprintf(buf, sizeof buf, "%d" DEG, roundTemp(tmin));
+  c.text(buf, x + 13, base, FONT_TEXT, k.cold, k.card, L_BASE, 0, false);
+  x += 13 + c.textWidth(buf, FONT_TEXT) + 12;
+  // ▲ max
+  c.fillTriangle(x + 4, base - 11, x, base - 3, x + 9, base - 3, k.warm);
+  snprintf(buf, sizeof buf, "%d" DEG, roundTemp(tmax));
+  c.text(buf, x + 13, base, FONT_TEXT, k.warm, k.card, L_BASE, 0, false);
+}
+
+void cardMessage(Canvas& c, const char* l1, const char* l2, const char* l3, const Colors& k) {
+  c.text(l1, CARD_X + CARD_W / 2, CARD_Y + 22, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
+  if (l2) c.text(l2, CARD_X + CARD_W / 2, CARD_Y + 41, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+  if (l3) c.text(l3, CARD_X + CARD_W / 2, CARD_Y + 56, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- API
+
+const char* Screen::weatherDescription(int code) {
+  switch (code) {
+    case 0: return "Bezchmurnie";
+    case 1: return "Pogodnie";
+    case 2: return "Przejaśnienia";
+    case 3: return "Pochmurno";
+    case 45: return "Mgła";
+    case 48: return "Mgła osadzająca szadź";
+    case 51: return "Słaba mżawka";
+    case 53: return "Mżawka";
+    case 55: return "Gęsta mżawka";
+    case 56: case 57: return "Marznąca mżawka";
+    case 61: return "Słaby deszcz";
+    case 63: return "Deszcz";
+    case 65: return "Ulewa";
+    case 66: case 67: return "Marznący deszcz";
+    case 71: return "Słaby śnieg";
+    case 73: return "Śnieg";
+    case 75: return "Śnieżyca";
+    case 77: return "Krupa śnieżna";
+    case 80: return "Przelotny deszcz";
+    case 81: return "Przelotne opady";
+    case 82: return "Gwałtowna ulewa";
+    case 85: return "Przelotny śnieg";
+    case 86: return "Intensywny śnieg";
+    case 95: return "Burza";
+    case 96: case 99: return "Burza z gradem";
+    default: return "-";
+  }
+}
+
+// European AQI (Open-Meteo / CAMS), nazwy kategorii jak w polskim indeksie jakości powietrza.
+const char* Screen::aqiCategory(int aqi) {
+  if (aqi < 0) return "brak danych";
+  if (aqi <= 20) return "bardzo dobra";
+  if (aqi <= 40) return "dobra";
+  if (aqi <= 60) return "umiarkowana";
+  if (aqi <= 80) return "dostateczna";
+  if (aqi <= 100) return "zła";
+  return "bardzo zła";
+}
+
+uint32_t Screen::aqiColor(int aqi) {
+  if (aqi < 0) return 0x8A9BB8;
+  if (aqi <= 20) return 0x34D399;
+  if (aqi <= 40) return 0xA3E635;
+  if (aqi <= 60) return 0xFACC15;
+  if (aqi <= 80) return 0xFB923C;
+  if (aqi <= 100) return 0xF43F5E;
+  return 0xC026D3;
+}
+
+const char* Screen::windDirection(int deg) {
+  static const char* const D[] = {"Pn", "Pn-Wsch", "Wsch", "Pd-Wsch", "Pd", "Pd-Zach", "Zach", "Pn-Zach"};
+  return D[((deg % 360 + 360) % 360 + 22) / 45 % 8];
+}
+
+void Screen::drawClock(Canvas& c, const ScreenState& s, const Theme& t) {
+  const Colors k(t);
+  char buf[8];
+  if (s.timeValid) snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
+  else snprintf(buf, sizeof buf, "--:--");
+  c.text(buf, CLOCK_X, CLOCK_BASE, FONT_CLOCK, k.accent, k.bg, L_BASE, CLOCK_PAD);
+}
+
+void Screen::drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t) {
+  const Colors k(t);
+  char buf[48];
+  uint16_t col = k.text;
+  if (s.showIp) {
+    snprintf(buf, sizeof buf, "Panel: %s", s.ip);
+    col = k.accent;
+  } else if (s.apSsid) {
+    snprintf(buf, sizeof buf, "Wi-Fi: %s", s.apSsid);
+    col = k.warm;
+  } else if (s.timeValid) {
+    snprintf(buf, sizeof buf, "%s, %d %s", DAYS[s.wday % 7], s.mday, MONTHS[s.mon % 12]);
+  } else {
+    snprintf(buf, sizeof buf, "Synchronizacja czasu...");
+    col = k.muted;
+  }
+  // Pole na całą szerokość: kasuje też miasto, które dorysowujemy przy dacie.
+  c.text(buf, 8, INFO_BASE, FONT_TEXT, col, k.bg, L_BASE, 226);
+  if (!s.showIp && !s.apSsid && s.city && *s.city) {
+    const int dateW = c.textWidth(buf, FONT_TEXT);
+    char city[40];
+    snprintf(city, sizeof city, "%s", s.city);
+    const int maxW = 232 - (8 + dateW + 10);
+    if (maxW > 24) {
+      fitText(c, city, FONT_SMALL, maxW);
+      c.text(city, 232, INFO_BASE, FONT_SMALL, k.muted, k.bg, R_BASE);
+    }
+  }
+}
+
+void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
+  const Colors k(t);
+  const WeatherData* w = (s.wx && s.wx->valid) ? s.wx : nullptr;
+  char buf[48], buf2[16];
+
+  // Ikona (na warstwie: nakładające się kształty wygładzone bez obwódek)
+  Canvas* layer = c.createLayer(ICON_S, ICON_S);
+  if (layer) {
+    if (w) drawIcon(*layer, w->code, w->isDay, t);
+    else layer->fillRect(0, 0, ICON_S, ICON_S, k.bg);
+    c.pushLayer(layer, ICON_X, ICON_Y);
+    c.deleteLayer(layer);
+  }
+
+  // Karta główna
+  c.fillRoundRect(CARD_X, CARD_Y, CARD_W, CARD_H, RADIUS + 2, k.card, k.bg);
+  if (!w) {
+    if (s.apSsid) {
+      cardMessage(c, "Brak połączenia z Wi-Fi", "Połącz się z siecią", s.apSsid, k);
+    } else if (!s.locationSet) {
+      snprintf(buf, sizeof buf, "http://%s", s.ip);
+      cardMessage(c, "Ustaw lokalizację", "w panelu w przeglądarce:", buf, k);
+    } else if (s.wxError && *s.wxError) {
+      snprintf(buf, sizeof buf, "%s", s.wxError);
+      fitText(c, buf, FONT_SMALL, CARD_W - 16);
+      cardMessage(c, "Brak danych pogody", buf, "ponowię próbę za chwilę", k);
+    } else {
+      cardMessage(c, "Pobieranie pogody...", nullptr, nullptr, k);
+    }
+  } else {
+    snprintf(buf, sizeof buf, "%d" DEG, roundTemp(w->temp));
+    c.text(buf, (CARD_X + COL2_X) / 2 + 2, CARD_Y + 47, FONT_TEMP, k.text, k.card, C_BASE, 0, false);
+
+    snprintf(buf, sizeof buf, "%s", weatherDescription(w->code));
+    const int colW = CARD_X + CARD_W - COL2_X - 8;
+    const uint8_t* f = c.textWidth(buf, FONT_TEXT) <= colW ? FONT_TEXT : FONT_SMALL;
+    fitText(c, buf, f, colW);
+    c.text(buf, COL2_X, CARD_Y + 20, f, k.text, k.card, L_BASE, 0, false);
+
+    snprintf(buf, sizeof buf, "Odczuwalna %d" DEG, roundTemp(w->feels));
+    c.text(buf, COL2_X, CARD_Y + 38, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+
+    minMax(c, COL2_X, CARD_Y + 56, w->tmin, w->tmax, k);
+  }
+
+  // Rząd 1: wilgotność | wiatr | ciśnienie
+  const int tw = 72;
+  for (int i = 0; i < 3; i++) tile(c, 6 + i * (tw + 6), T1_Y, tw, k);
+  if (w) {
+    snprintf(buf, sizeof buf, "%d%%", w->humidity);
+    valueTile(c, 6 + tw / 2, T1_Y, buf, nullptr, "wilgotność", k.text, k);
+
+    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->wind));
+    valueTile(c, 84 + tw / 2, T1_Y, buf, "km/h", nullptr, k.text, k);
+    const char* dir = windDirection(w->windDir);
+    const int dw = c.textWidth(dir, FONT_SMALL);
+    const int lx = 84 + tw / 2 - (dw + 14) / 2;
+    arrow(c, lx + 5, T1_Y + 30, (w->windDir + 180) % 360, k.muted, k.card);
+    c.text(dir, lx + 14, T1_Y + 34, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+
+    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->pressure));
+    valueTile(c, 162 + tw / 2, T1_Y, buf, nullptr, "ciśn. hPa", k.text, k);
+  } else {
+    valueTile(c, 6 + tw / 2, T1_Y, "--", nullptr, "wilgotność", k.muted, k);
+    valueTile(c, 84 + tw / 2, T1_Y, "--", nullptr, "wiatr", k.muted, k);
+    valueTile(c, 162 + tw / 2, T1_Y, "--", nullptr, "ciśnienie", k.muted, k);
+  }
+
+  // Rząd 2: wschód + zachód słońca | jakość powietrza
+  const int sw = 124, aw = 228 - sw - 6;
+  tile(c, 6, T2_Y, sw, k);
+  tile(c, 6 + sw + 6, T2_Y, aw, k);
+  fmtTime(buf, sizeof buf, w ? w->sunrise : -1);
+  fmtTime(buf2, sizeof buf2, w ? w->sunset : -1);
+  valueTile(c, 6 + sw / 4 + 1, T2_Y, buf, nullptr, "wschód", w ? k.warm : k.muted, k);
+  valueTile(c, 6 + sw * 3 / 4 - 1, T2_Y, buf2, nullptr, "zachód", w ? k.text : k.muted, k);
+
+  const int ax = 6 + sw + 6, acx = ax + aw / 2;
+  if (w && w->aqi >= 0) {
+    const uint16_t col = rgb565(aqiColor(w->aqi));
+    snprintf(buf, sizeof buf, "%s", aqiCategory(w->aqi));
+    buf[0] = buf[0] - 'a' + 'A';  // wielka litera (kategorie zaczynają się od a-z)
+    const uint8_t* f = c.textWidth(buf, FONT_TEXT) <= aw - 22 ? FONT_TEXT : FONT_SMALL;
+    const int tw2 = c.textWidth(buf, f);
+    const int x0 = acx - (tw2 + 11) / 2;
+    c.fillCircle(x0 + 3.5f, T2_Y + 15, 3.5f, col, k.card);
+    c.text(buf, x0 + 11, T2_Y + 21, f, col, k.card, L_BASE, 0, false);
+    snprintf(buf, sizeof buf, "powietrze %d", w->aqi);
+    c.text(buf, acx, T2_Y + 34, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
+  } else if (w && w->uvMax >= 0) {
+    snprintf(buf, sizeof buf, "%d", (int)lroundf(w->uvMax));
+    valueTile(c, acx, T2_Y, buf, nullptr, "indeks UV", k.text, k);
+  } else {
+    valueTile(c, acx, T2_Y, "--", nullptr, "powietrze", k.muted, k);
+  }
+}
+
+void Screen::drawAll(Canvas& c, const ScreenState& s, const Theme& t) {
+  c.fillRect(0, 0, 240, 240, rgb565(t.bg));
+  drawClock(c, s, t);
+  drawInfoLine(c, s, t);
+  drawWeather(c, s, t);
+}

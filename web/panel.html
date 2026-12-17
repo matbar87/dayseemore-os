@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmallTV – panel</title>
+<style>
+:root{--bg:#0b1020;--card:#141b2e;--line:#243049;--text:#e8edf6;--muted:#8a98b3;--acc:#7dd3fc;--acc2:#38bdf8;--bad:#f87171;--ok:#34d399;--warn:#fbbf24;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,16,32,.92);backdrop-filter:blur(8px);z-index:5}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sp{flex:1}
+.pill{font-size:12.5px;padding:3px 10px;border-radius:99px;background:#1c2640;color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.warn{color:var(--warn)}
+main{display:grid;grid-template-columns:300px 1fr;gap:20px;max-width:1100px;margin:20px auto;padding:0 20px}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{position:static!important}}
+aside{position:sticky;top:76px;align-self:start;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:auto}
+.cols{display:flex;flex-direction:column;gap:16px}
+.screen{width:240px;height:240px;margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 8px #05070d,0 0 0 9px #2a3550;image-rendering:pixelated}
+.screen img{width:240px;height:240px;display:block}
+.seg{display:flex;background:#0e1426;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:var(--muted);padding:7px 4px;border-radius:8px;font-weight:550}
+.seg button.on{background:#22304f;color:var(--text)}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+input,select{width:100%;background:#0e1426;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit}
+input:focus,select:focus{outline:2px solid #2b5c86;border-color:transparent}
+input[type=range]{padding:0;accent-color:var(--acc2);background:none;border:0}
+input[type=checkbox]{width:auto;accent-color:var(--acc2);transform:scale(1.15);margin:0 8px 0 2px}
+.check{display:flex;align-items:center;color:var(--text);font-size:14px;margin:10px 0}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#1b2540;color:var(--text);padding:8px 14px}
+button:hover{border-color:#3a4a70}
+button.pri{background:var(--acc2);border-color:var(--acc2);color:#04121f;font-weight:650}
+button.danger{border-color:#5b2330;color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.msg{font-size:13px;color:var(--muted)}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.big{font:600 34px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px}
+.state{background:#0e1426;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px}
+.state .msg{margin-top:2px}
+.alarm{background:#3b1d0b;border-color:#9a4a12}
+.wx{display:flex;gap:14px;align-items:center}
+.wx .t{font-size:38px;font-weight:650}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px}.kv span:nth-child(odd){color:var(--muted)}
+.list{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.list div{padding:8px 12px;border-top:1px solid var(--line);cursor:pointer;display:flex;gap:8px}
+.list div:first-child{border-top:0}.list div:hover{background:#1b2540}.list small{color:var(--muted);margin-left:auto}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{border:2px solid transparent;border-radius:11px;padding:3px;background:none}
+.sw.on{border-color:var(--acc2)}
+.sw i{display:flex;width:62px;height:40px;border-radius:8px;overflow:hidden;position:relative}
+.sw i b{flex:1}
+.sw span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px}
+.colors label{display:flex;align-items:center;gap:8px;color:var(--text);margin:6px 0}
+.colors input{width:38px;height:30px;padding:2px;border-radius:8px;flex:none}
+.scr{display:grid;grid-template-columns:1fr auto 90px;gap:8px 12px;align-items:center}
+.scr .check{margin:0}
+.hidden{display:none!important}
+.banner{background:#3a1018;border:1px solid #7a2330;color:#ffd5da;border-radius:var(--r);padding:12px 16px}
+.hms{display:flex;gap:6px;align-items:center}.hms input{text-align:center}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SmallTV</h1><span class="pill" id="pNet">…</span><span class="sp"></span><span class="pill" id="pTime">--:--</span>
+</header>
+<main>
+<aside>
+  <div class="card">
+    <h2>Ekran <small id="shotAge"></small></h2>
+    <div class="screen"><img id="shot" alt="Podgląd ekranu urządzenia"></div>
+    <div class="seg" id="scrSeg" style="margin-top:18px">
+      <button data-id="0">Pogoda</button><button data-id="1">Minutnik</button><button data-id="2">Stoper</button>
+    </div>
+    <label>Jasność <span id="brtV"></span></label>
+    <input type="range" min="0" max="100" id="brtQuick">
+  </div>
+  <div class="card">
+    <h2>Urządzenie</h2>
+    <div class="kv" id="dev"></div>
+  </div>
+</aside>
+
+<div class="cols">
+  <div class="banner hidden" id="rescue"></div>
+
+  <!-- POGODA -->
+  <section class="card" id="secWx">
+    <h2>Pogoda <small id="wxAgo"></small></h2>
+    <div class="wx" id="wxNow"></div>
+    <label>Miejscowość</label>
+    <div class="row"><input id="q" placeholder="np. Kraków"><button id="qBtn" style="flex:none">Szukaj</button></div>
+    <div class="list hidden" id="qRes"></div>
+    <div class="row">
+      <div><label>Nazwa na ekranie</label><input id="city" maxlength="40"></div>
+      <div><label>Szer. geogr.</label><input id="lat" inputmode="decimal"></div>
+      <div><label>Dł. geogr.</label><input id="lon" inputmode="decimal"></div>
+    </div>
+    <label>Aktualizacja pogody</label>
+    <select id="wx_int">
+      <option value="10">co 10 min</option><option value="15">co 15 min</option><option value="20">co 20 min</option>
+      <option value="30">co 30 min</option><option value="60">co godzinę</option><option value="120">co 2 godziny</option>
+    </select>
+    <div class="btns"><button class="pri" data-save="city,lat,lon,wx_int">Zapisz</button>
+      <button id="wxRefresh">Odśwież teraz</button><span class="msg"></span></div>
+    <p class="note">Dane: Open-Meteo (prognoza i jakość powietrza CAMS). Jednostki: °C, km/h, hPa.</p>
+  </section>
+
+  <!-- WYGLĄD -->
+  <section class="card">
+    <h2>Wygląd</h2>
+    <div class="swatches" id="presets"></div>
+    <label>Kolory (zmiany widać od razu na urządzeniu)</label>
+    <div class="colors">
+      <label><input type="color" id="c_bg">Tło</label>
+      <label><input type="color" id="c_card">Karty</label>
+      <label><input type="color" id="c_text">Tekst</label>
+      <label><input type="color" id="c_muted">Etykiety</label>
+      <label><input type="color" id="c_accent">Zegar / akcent</label>
+      <label><input type="color" id="c_cold">Zimno / min.</label>
+      <label><input type="color" id="c_warm">Ciepło / max.</label>
+    </div>
+    <label class="check"><input type="checkbox" id="show_ip">Pokazuj adres IP panelu na zmianę z datą</label>
+    <div class="btns"><button class="pri" data-save="theme,c_bg,c_card,c_text,c_muted,c_accent,c_cold,c_warm,show_ip">Zapisz</button>
+      <button id="themeUndo">Cofnij zmiany</button><span class="msg"></span></div>
+  </section>
+
+  <!-- JASNOŚĆ -->
+  <section class="card">
+    <h2>Jasność i tryb nocny</h2>
+    <label>Jasność dzienna <span id="brtDayV"></span></label>
+    <input type="range" min="0" max="100" id="brightness">
+    <label class="check"><input type="checkbox" id="night_en">Tryb nocny (przyciemnij ekran w nocy)</label>
+    <div class="row" id="nightBox">
+      <div><label>Od</label><input type="time" id="night_from"></div>
+      <div><label>Do</label><input type="time" id="night_to"></div>
+      <div><label>Jasność nocna <span id="brtNightV"></span></label><input type="range" min="0" max="100" id="night_brt"></div>
+    </div>
+    <div class="btns"><button class="pri" data-save="brightness,night_en,night_from,night_to,night_brt">Zapisz</button><span class="msg"></span></div>
+  </section>
+
+  <!-- EKRANY -->
+  <section class="card">
+    <h2>Ekrany i automatyczne przełączanie</h2>
+    <label class="check"><input type="checkbox" id="rot">Przełączaj ekrany automatycznie</label>
+    <div class="scr">
+      <label class="check"><input type="checkbox" id="s0_en">Pogoda i zegar</label><span class="msg">czas</span><input type="number" id="s0_sec" min="3" max="3600">
+      <label class="check"><input type="checkbox" id="s1_en">Minutnik</label><span class="msg">czas</span><input type="number" id="s1_sec" min="3" max="3600">
+      <label class="check"><input type="checkbox" id="s2_en">Stoper</label><span class="msg">czas</span><input type="number" id="s2_sec" min="3" max="3600">
+    </div>
+    <p class="note">Czasy w sekundach. Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy są uruchomione lub mają ustawiony termin.</p>
+    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec">Zapisz</button><span class="msg"></span></div>
+  </section>
+
+  <!-- MINUTNIK -->
+  <section class="card">
+    <h2>Minutnik</h2>
+    <div class="state" id="tmState"><div class="big" id="tmBig">--:--:--</div><div class="msg" id="tmStatus"></div></div>
+    <div class="btns" id="tmCtl">
+      <button class="pri" data-tm="start">Start</button><button data-tm="pause">Pauza</button><button data-tm="reset">Zeruj</button>
+      <button class="danger hidden" id="tmDismiss" data-tm="dismiss">Wycisz alarm</button>
+    </div>
+    <div class="row">
+      <div><label>Nazwa na ekranie</label><input id="tm_name" maxlength="24"></div>
+      <div><label>Tryb</label><select id="tm_mode"><option value="0">Odliczanie czasu</option><option value="1">Do terminu</option></select></div>
+    </div>
+    <div id="tmDurBox"><label>Czas (godziny : minuty : sekundy)</label>
+      <div class="hms"><input type="number" id="tmH" min="0" max="99">:<input type="number" id="tmM" min="0" max="59">:<input type="number" id="tmS" min="0" max="59"></div>
+    </div>
+    <div class="row" id="tmAtBox">
+      <div><label>Termin</label><input type="datetime-local" id="tm_at"></div>
+      <div><label>Powtarzaj</label><select id="tm_rep" class="rep"></select></div>
+    </div>
+    <div class="row"><div><label>Alarm miga przez (s)</label><input type="number" id="alarm_sec" min="5" max="3600"></div><div></div></div>
+    <div class="btns"><button class="pri" data-save="tm_name,tm_mode,tm_dur,tm_at,tm_rep,alarm_sec">Zapisz</button><span class="msg"></span></div>
+  </section>
+
+  <!-- STOPER -->
+  <section class="card">
+    <h2>Stoper</h2>
+    <div class="state"><div class="big" id="swBig">--:--:--</div><div class="msg" id="swStatus"></div></div>
+    <div class="btns" id="swCtl"><button class="pri" data-sw="start">Start</button><button data-sw="pause">Pauza</button><button data-sw="reset">Zeruj</button></div>
+    <div class="row">
+      <div><label>Nazwa na ekranie</label><input id="sw_name" maxlength="24"></div>
+      <div><label>Tryb</label><select id="sw_mode"><option value="0">Ręczny (start w panelu)</option><option value="1">Od terminu</option></select></div>
+    </div>
+    <div class="row" id="swAtBox">
+      <div><label>Start liczenia</label><input type="datetime-local" id="sw_at"></div>
+      <div><label>Powtarzaj</label><select id="sw_rep" class="rep"></select></div>
+    </div>
+    <p class="note" id="swNote">W trybie „od terminu” stoper pokazuje czas, jaki upłynął od ostatniego wystąpienia terminu, a przed pierwszym – ile zostało do startu.</p>
+    <div class="btns"><button class="pri" data-save="sw_name,sw_mode,sw_at,sw_rep">Zapisz</button><span class="msg"></span></div>
+  </section>
+
+  <!-- WI-FI -->
+  <section class="card">
+    <h2>Wi-Fi</h2>
+    <div class="row"><div><label>Sieć</label><input id="ssid" autocomplete="off"></div><button id="scanBtn" style="flex:none">Skanuj</button></div>
+    <div class="list hidden" id="scanRes"></div>
+    <label>Hasło</label><input id="pass" type="password" placeholder="(bez zmian)" autocomplete="new-password">
+    <label>Nazwa urządzenia w sieci (hostname)</label><input id="hostname" maxlength="32">
+    <div class="btns"><button class="pri" data-save="ssid,pass,hostname">Zapisz i połącz ponownie</button><span class="msg"></span></div>
+    <p class="note">Gdy urządzenie nie połączy się z siecią, uruchomi punkt dostępowy <b>GeekMagic-Setup</b> – panel będzie pod adresem http://192.168.4.1.</p>
+  </section>
+
+  <!-- SYSTEM -->
+  <section class="card">
+    <h2>System</h2>
+    <div class="row">
+      <div><label>Strefa czasowa</label><select id="tzSel">
+        <option value="">Polska (Europe/Warsaw)</option>
+        <option value="GMT0BST,M3.5.0/1,M10.5.0">Wielka Brytania</option>
+        <option value="EET-2EEST,M3.5.0/3,M10.5.0/4">Europa Wschodnia (EET)</option>
+        <option value="UTC0">UTC</option>
+        <option value="custom">Inna (POSIX TZ)…</option></select></div>
+      <div id="tzBox" class="hidden"><label>POSIX TZ</label><input id="tz" placeholder="CET-1CEST,M3.5.0,M10.5.0/3"></div>
+    </div>
+    <label>Hasło panelu (użytkownik „admin”; puste = bez zmian)</label><input id="admin" type="password" autocomplete="new-password">
+    <div class="btns"><button class="pri" data-save="tz,admin">Zapisz</button><span class="msg"></span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <div class="kv" id="fwInfo"></div>
+    <div class="btns">
+      <a href="/update"><button class="pri">Aktualizacja / powrót do oryginału</button></a>
+      <a href="/backup/flash.bin"><button>Kopia flash (4 MB)</button></a>
+      <a href="/backup/fs.bin"><button>Kopia plików</button></a>
+    </div>
+    <div class="btns">
+      <button id="reboot">Uruchom ponownie</button>
+      <button id="rescueBtn">Tryb ratunkowy</button>
+      <button class="danger" id="factory">Przywróć ustawienia fabryczne</button>
+    </div>
+    <label class="check"><input type="checkbox" id="keepWifi" checked>przy resecie zachowaj ustawienia Wi-Fi</label>
+  </section>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const REP=['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'];
+const pad=n=>String(n).padStart(2,'0');
+const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d+' d  ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
+const toMin=v=>{const[a,b]=(v||'0:0').split(':');return (+a)*60+(+b)};
+const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+let S={},T=[],saved={},st={};
+
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',body:new URLSearchParams(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();
+}
+function flash(btn,text,cls){const m=btn.parentNode.querySelector('.msg');if(!m)return;m.textContent=text;m.className='msg '+(cls||'');clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',4000)}
+
+// ---- odczyt / zapis pól ----
+function val(k){
+  const e=$(k);
+  if(k==='tm_dur')return (+$('tmH').value||0)*3600+(+$('tmM').value||0)*60+(+$('tmS').value||0);
+  if(k==='night_from'||k==='night_to')return toMin(e.value);
+  if(k==='tz'){const s=$('tzSel').value;return s==='custom'?$('tz').value:s}
+  if(k==='theme')return S.theme;
+  if(e.type==='checkbox')return e.checked?1:0;
+  return e.value;
+}
+function fill(){
+  for(const k in S){const e=$(k);if(!e)continue;
+    if(e.type==='checkbox')e.checked=S[k]==='1';
+    else if(k==='night_from'||k==='night_to')e.value=fromMin(+S[k]);
+    else e.value=S[k];}
+  const d=+S.tm_dur;$('tmH').value=Math.floor(d/3600);$('tmM').value=Math.floor(d/60)%60;$('tmS').value=d%60;
+  const known=[...$('tzSel').options].some(o=>o.value===S.tz);
+  $('tzSel').value=known?S.tz:'custom';$('tzBox').classList.toggle('hidden',known);
+  $('pass').value='';$('admin').value='';
+  $('pass').placeholder=S.has_pass?'(bez zmian)':'(brak)';
+  $('admin').placeholder=S.has_admin?'(ustawione – bez zmian)':'(brak hasła)';
+  $('brtQuick').value=S.brightness;
+  modes();marks();presetMarks();
+}
+function modes(){
+  const tm=$('tm_mode').value==='1',sw=$('sw_mode').value==='1';
+  $('tmDurBox').classList.toggle('hidden',tm);$('tmAtBox').classList.toggle('hidden',!tm);
+  $('swAtBox').classList.toggle('hidden',!sw);
+  for(const b of document.querySelectorAll('[data-tm=start],[data-tm=pause],[data-tm=reset]'))b.classList.toggle('hidden',tm&&S.tm_mode==='1');
+  for(const b of document.querySelectorAll('#swCtl button'))b.classList.toggle('hidden',sw&&S.sw_mode==='1');
+  $('nightBox').style.opacity=$('night_en').checked?1:.45;
+}
+function marks(){$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
+
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{
+  const keys=b.dataset.save.split(','),body={};
+  for(const k of keys)body[k]=val(k);
+  if(body.lat!==undefined&&(body.lat===''||body.lon==='')&&(body.lat+body.lon)!==''){flash(b,'Podaj obie współrzędne','bad');return}
+  b.disabled=true;
+  try{const r=await api('/api/settings',body);
+    flash(b,r.restart?'Zapisano – urządzenie uruchamia się ponownie…':'Zapisano','ok');
+    await loadSettings();saved=Object.assign({},S);
+    if(r.restart)setTimeout(()=>location.reload(),15000);
+    shot();}
+  catch(e){flash(b,'Błąd zapisu: '+e.message,'bad')}
+  b.disabled=false;
+});
+
+// ---- motywy ----
+const CK=['c_bg','c_card','c_text','c_muted','c_accent','c_cold','c_warm'];
+function presetMarks(){document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.n===S.theme))}
+async function loadThemes(){
+  T=await api('/api/themes');
+  $('presets').innerHTML=T.map(t=>`<button class="sw" data-n="${t.name}"><i>${CK.slice(0,1).concat(['c_card','c_accent','c_warm']).map(k=>`<b style="background:${t[k]}"></b>`).join('')}</i><span>${t.name}</span></button>`).join('');
+  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{
+    const t=T.find(x=>x.name===b.dataset.n);for(const k of CK)$(k).value=t[k].toLowerCase();
+    S.theme=t.name;presetMarks();previewTheme();});
+  presetMarks();
+}
+let pt;
+function previewTheme(){clearTimeout(pt);pt=setTimeout(async()=>{const b={nosave:1,theme:S.theme};for(const k of CK)b[k]=$(k).value;await api('/api/settings',b);shot()},250)}
+CK.forEach(k=>$(k).addEventListener('input',()=>{S.theme='Własny';presetMarks();previewTheme()}));
+$('themeUndo').onclick=async()=>{const b={nosave:1,theme:saved.theme};for(const k of CK){b[k]=saved[k];$(k).value=saved[k].toLowerCase()}S.theme=saved.theme;presetMarks();await api('/api/settings',b);shot()};
+
+// ---- jasność ----
+let bt;
+function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80)}
+$('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
+$('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
+$('brightness').oninput=e=>{marks();brt(e.target.value)};
+$('night_brt').oninput=e=>{marks();brt(e.target.value)};
+['tm_mode','sw_mode','night_en'].forEach(k=>$(k).onchange=modes);
+$('tzSel').onchange=()=>$('tzBox').classList.toggle('hidden',$('tzSel').value!=='custom');
+
+// ---- ekrany ----
+document.querySelectorAll('#scrSeg button').forEach(b=>b.onclick=async()=>{await api('/api/screen',{id:b.dataset.id});setTimeout(shot,300);poll()});
+document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=async()=>{await api('/api/timer',{a:b.dataset.tm});poll();setTimeout(shot,400)});
+document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=async()=>{await api('/api/stopwatch',{a:b.dataset.sw});poll();setTimeout(shot,400)});
+
+// ---- wyszukiwanie miejscowości (geokodowanie Open-Meteo, z przeglądarki) ----
+async function search(){
+  const q=$('q').value.trim(),box=$('qRes');if(!q)return;
+  box.classList.remove('hidden');box.innerHTML='<div>Szukam…</div>';
+  try{
+    const r=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pl&format=json&name='+encodeURIComponent(q))).json();
+    const res=r.results||[];
+    box.innerHTML=res.length?res.map((p,i)=>`<div data-i="${i}"><b>${p.name}</b> ${[p.admin1,p.country].filter(Boolean).join(', ')}<small>${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}</small></div>`).join(''):'<div>Nic nie znaleziono</div>';
+    box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const p=res[+d.dataset.i];
+      $('city').value=p.name;$('lat').value=p.latitude.toFixed(4);$('lon').value=p.longitude.toFixed(4);box.classList.add('hidden');
+      flash($('qBtn'),'');});
+  }catch(e){box.innerHTML='<div>Brak dostępu do internetu z przeglądarki – wpisz współrzędne ręcznie.</div>'}
+}
+$('qBtn').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+$('wxRefresh').onclick=async e=>{await api('/api/weather/refresh',{});flash(e.target,'Pobieram…');setTimeout(poll,4000)};
+
+// ---- skan Wi-Fi ----
+$('scanBtn').onclick=async()=>{
+  const box=$('scanRes');box.classList.remove('hidden');box.innerHTML='<div>Skanowanie…</div>';
+  for(let i=0;i<20;i++){const r=await api('/api/scan');
+    if(!r.scanning){box.innerHTML=r.networks.length?r.networks.sort((a,b)=>b.rssi-a.rssi).map(n=>`<div data-s="${encodeURIComponent(n.ssid)}">${n.open?'':'🔒 '}${n.ssid.replace(/</g,'&lt;')}<small>${n.rssi} dBm</small></div>`).join(''):'<div>Brak sieci</div>';
+      box.querySelectorAll('[data-s]').forEach(d=>d.onclick=()=>{$('ssid').value=decodeURIComponent(d.dataset.s);box.classList.add('hidden');$('pass').focus()});return}
+    await new Promise(r=>setTimeout(r,1000));}
+  box.innerHTML='<div>Skanowanie nie powiodło się</div>';
+};
+
+// ---- system ----
+$('reboot').onclick=()=>confirm('Uruchomić urządzenie ponownie?')&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
+$('rescueBtn').onclick=()=>confirm('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?')&&api('/api/rescue',{});
+$('factory').onclick=()=>{const k=$('keepWifi').checked;
+  if(!confirm('Przywrócić ustawienia fabryczne tego firmware?'+(k?'':'\n\nUstawienia Wi-Fi zostaną usunięte – urządzenie uruchomi punkt dostępowy GeekMagic-Setup.')))return;
+  api('/api/factory',{keepwifi:k?1:0}).then(()=>setTimeout(()=>location.reload(),15000))};
+
+// ---- stan ----
+const WMO_ICON=c=>c<=1?'☀️':c<=2?'⛅':c<=3?'☁️':c<=48?'🌫️':c<=67||c>=80&&c<=82?'🌧️':c<=77||c>=85&&c<=86?'🌨️':'⛈️';
+function render(){
+  const n=st;
+  $('pNet').textContent=n.connected?('Wi-Fi: '+n.wifi+' · '+n.ip):n.ap?('Punkt dostępowy '+n.ap_ssid):'Łączenie…';
+  $('pNet').className='pill '+(n.connected?'ok':n.ap?'warn':'');
+  $('pTime').textContent=n.time_valid?n.time.slice(11,16):'--:--';
+  document.querySelectorAll('#scrSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.id===n.screen));
+  $('dev').innerHTML=`<span>Adres</span><span>${n.ip}</span><span>Sygnał</span><span>${n.connected?n.rssi+' dBm':'–'}</span><span>Czas</span><span>${n.time_valid?n.time:'brak synchronizacji'}</span><span>Działa od</span><span>${hms(n.uptime)}</span><span>Wolna pamięć</span><span>${n.heap} B</span>`;
+  if(n.rescue){$('rescue').classList.remove('hidden');$('rescue').innerHTML='<b>Tryb ratunkowy</b> ('+n.rescue+'). Działa tylko Wi-Fi i aktualizacja firmware. Uruchom ponownie, aby wrócić do normalnej pracy.'}
+  const w=n.weather;
+  $('wxNow').innerHTML=w.valid?`<span style="font-size:40px">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div class="msg" style="color:var(--text)">${w.desc}<br><span class="msg">odczuwalna ${Math.round(w.feels)}° · ${Math.round(w.tmin)}°/${Math.round(w.tmax)}° · wiatr ${Math.round(w.wind)} km/h ${w.wind_dir_txt}${w.aqi>=0?' · powietrze: '+w.aqi_txt:''}</span></div>`
+    :`<span class="msg ${w.error?'bad':''}">${w.error||(S.lat?'Pobieranie danych…':'Ustaw lokalizację poniżej.')}</span>`;
+  $('wxAgo').textContent=w.ago>=0?'aktualizacja '+(w.ago<90?'przed chwilą':Math.round(w.ago/60)+' min temu'):'';
+  const t=n.timers.timer,s=n.timers.stopwatch;
+  $('tmBig').textContent=t.remaining<0?'--:--:--':hms(t.remaining);
+  $('tmStatus').textContent=[t.alarm?'ALARM – czas minął!':t.status,t.info].filter(Boolean).join(' · ');
+  $('tmState').classList.toggle('alarm',t.alarm);$('tmDismiss').classList.toggle('hidden',!t.alarm);
+  $('swBig').textContent=hms(s.elapsed);
+  $('swStatus').textContent=[s.status,s.info].filter(Boolean).join(' · ');
+}
+let pollT;
+async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent='Brak połączenia z urządzeniem';$('pNet').className='pill bad'}pollT=setTimeout(poll,document.hidden?10000:1000)}
+let shotT,shotAt=0;
+function shot(){clearTimeout(shotT);if(st.rescue)return;const img=new Image();
+  img.onload=()=>{$('shot').src=img.src;shotAt=Date.now();$('shotAge').textContent='podgląd na żywo'};
+  img.onerror=()=>{$('shotAge').textContent='podgląd niedostępny'};
+  img.src='/api/screen.bmp?t='+Date.now();shotT=setTimeout(shot,document.hidden?30000:5000)}
+async function loadSettings(){S=await api('/api/settings');fill()}
+async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024).toFixed(0)+' KB';
+  $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>Rozmiar</span><span>${kb(i.sketch)}</span><span>Miejsce na aktualizację</span><span>${kb(i.ota_free)}</span><span>Układ flash</span><span>${i.layout_ok?'zgodny z oryginałem':'NIEZGODNY!'}</span><span>Ostatni restart</span><span>${i.reset}</span>`}catch(e){}}
+document.querySelectorAll('.rep').forEach(s=>s.innerHTML=REP.map((r,i)=>`<option value="${i}">${r}</option>`).join(''));
+(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();setTimeout(shot,300)})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
+</script>
+</body>
+</html>

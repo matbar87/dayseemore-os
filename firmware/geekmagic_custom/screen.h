@@ -1,0 +1,25 @@
+// Ekran pogody 240x240: zegar, data/IP, bieżąca pogoda, 6 kafelków ze szczegółami.
+#pragma once
+#include "canvas.h"
+#include "model.h"
+
+namespace Screen {
+  // Pełne przerysowanie (start, zmiana motywu).
+  void drawAll(Canvas& c, const ScreenState& s, const Theme& t);
+  // Częściowe odświeżenia (bez migotania - nadpisywanie z tłem):
+  void drawClock(Canvas& c, const ScreenState& s, const Theme& t);     // co minutę
+  void drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t);  // data <-> IP
+  void drawWeather(Canvas& c, const ScreenState& s, const Theme& t);   // po aktualizacji pogody
+
+  // Minutnik / stoper: full=true rysuje cały ekran, false tylko zmieniające się pola (co sekundę).
+  void drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full);
+  void drawStopwatch(Canvas& c, const ScreenState& s, const StopwatchView& v, const Theme& t, bool full);
+  // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
+  void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
+
+  // Wspólne z panelem / API:
+  const char* weatherDescription(int code);   // opis po polsku
+  const char* aqiCategory(int aqi);           // "bardzo dobra" ... "bardzo zła"
+  uint32_t aqiColor(int aqi);
+  const char* windDirection(int deg);         // "Pd-Zach" itd. (skąd wieje)
+}

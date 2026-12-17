@@ -98,8 +98,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware (szkielet) | 414 688 (`.gz`: 294 286) |
-| Wolne na OTA, gdy działa nasz firmware | 630 784 → oryginał wraca nawet jako surowy `.bin` |
+| Nasz firmware 0.2.0 (pogoda, minutnik, stoper, panel) | 567 792 (`.gz`: ≈388 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.2.0 | 479 232 → oryginał wraca jako `.bin.gz` (363 845) |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** (oryginał jako `.gz`) | ≈ 679 936 |
 
 Wnioski:
@@ -107,7 +107,9 @@ Wnioski:
   Skompresowany obraz może więc rozpakować się nawet do ~660 KB.
 * Firmware większy niż ~664 KB byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
   Strona `/update` naszego firmware i `tools/check_image.py` **blokują** takie obrazy.
-* Zostaje ~250 KB zapasu na rozwój. Przy ESP8266 to dużo, bo większym ograniczeniem będzie RAM (~80 KB).
+* Wersja 0.2.0 ma 567 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
+  Do granicy drogi powrotu zostaje ~110 KB. Największe pozycje: czcionki z polskimi znakami (55 KB),
+  biblioteki sieciowe i panel WWW (9 KB po gzip). HTTPS (np. kalendarz Google) dołożyłby ok. 60–80 KB.
 
 ## 6. Ryzyka i zabezpieczenia
 
@@ -150,7 +152,11 @@ i `/backup/fs.bin` i zachowaj je.
 ## 9. Stan prac i co trzeba sprawdzić na urządzeniu
 
 Gotowe i sprawdzone w tym środowisku:
-* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43): 414 688 B, RAM statyczny 34,6 KB z 80 KB,
+* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3): 567 792 B,
+* układ ekranów: ten sam kod rysujący (`screen.cpp`, `screen_tools.cpp`) skompilowany na PC w symulatorze
+  (`tools/sim/`) – podglądy w `docs/img/`,
+* terminy z cyklicznością (`schedule.cpp`): testy jednostkowe z przejściem czas letni/zimowy,
+* panel WWW w Chromium na atrapie API (zapis ustawień, motywy, wyszukiwanie miejscowości, skan Wi-Fi),
 * bootloader i nagłówek identyczne z oryginałem; budżet OTA w obie strony z zapasem,
 * logika strony `/update` w Chromium na atrapie urządzenia: przepuszcza oryginał (rozpoznany jako
   „SmallTV-Ultra-V9.0.50”) i nasz `.gz`; blokuje obraz „w jedną stronę”, obraz bez eboot i śmieci;
@@ -162,7 +168,9 @@ Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruc
   wystarczy poprawić flagi w `build.sh`,
 * polaryzacja podświetlenia,
 * faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),
-* stabilność przy WiFi + serwerze WWW + ekranie (RAM).
+* stabilność przy WiFi + serwerze WWW + ekranie (RAM), zwłaszcza zrzut ekranu dla panelu (2 sprite'y, ~16 KB),
+* pobieranie pogody i jakości powietrza z Open-Meteo po HTTP (z tego środowiska serwery Open-Meteo były niedostępne),
+* wydajność rysowania czcionek wygładzanych (odświeżanie minutnika co sekundę).
 
 ## 10. Kierunki rozwoju
 

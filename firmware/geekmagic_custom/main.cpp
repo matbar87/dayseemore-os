@@ -1,5 +1,5 @@
 #include <Arduino.h>
-// GeekMagic SmallTV Ultra - własny firmware (szkielet / proof of concept).
+// GeekMagic SmallTV Ultra - własny firmware: ekran pogody, minutnik, stoper, panel WWW po polsku.
 //
 // Najważniejsza zasada: urządzenie ZAWSZE musi dać się zaktualizować przez WiFi.
 //  - strona /update jest dostępna w każdym trybie (normalnym, AP, ratunkowym),
@@ -15,32 +15,43 @@
 #include <time.h>
 
 #include "config.h"
+#include "display.h"
+#include "ota.h"
 #include "safe_boot.h"
 #include "settings.h"
-#include "ota.h"
-#include "display.h"
-#include "web_pages.h"
+#include "themes.h"
+#include "timers.h"
+#include "ui.h"
+#include "weather.h"
 #include "web_auth.h"
+#include "web_pages.h"
+#include "web_panel.h"
 
 static ESP8266WebServer server(80);
 static DNSServer dns;
 static bool rescueMode = false;
 static bool apMode = false;
-static bool shownConnected = false;
+static bool mdnsStarted = false;
 static uint32_t wifiStart = 0;
+static uint32_t restartAt = 0;  // != 0: zaplanowany restart (po wysłaniu odpowiedzi)
+
+// ---------------------------------------------------------------- Wi-Fi
 
 static void startAp() {
   if (apMode) return;
   apMode = true;
-  WiFi.mode(WIFI_AP_STA);  // STA dalej próbuje się łączyć w tle
+  WiFi.mode(settings.noWifi && !rescueMode ? WIFI_AP : WIFI_AP_STA);  // STA dalej próbuje w tle
   WiFi.softAP(FALLBACK_AP_SSID);
   dns.start(53, "*", WiFi.softAPIP());  // captive portal: każda domena -> 192.168.4.1
-  if (!rescueMode) Display::showStatus(settings.hostname, WiFi.softAPIP().toString(), true);
 }
 
 static void startWifi() {
   WiFi.persistent(false);  // nie nadpisuj danych WiFi zapisanych przez SDK/stock
   WiFi.hostname(settings.hostname);
+  if (settings.noWifi) {  // po resecie fabrycznym bez zachowania Wi-Fi: od razu punkt dostępowy
+    startAp();
+    return;
+  }
   WiFi.mode(WIFI_STA);
   // Kolejność: nasza konfiguracja -> dane zapisane przez SDK (stock) -> /wifi.json stocku.
   if (settings.ownWifi) {
@@ -53,59 +64,318 @@ static void startWifi() {
   wifiStart = millis();
 }
 
-static void handleSettingsPost() {
-  if (!WebAuth::check(server)) return WebAuth::request(server);
-  if (server.hasArg("ssid")) settings.ssid = server.arg("ssid");
-  if (server.arg("pass").length()) settings.pass = server.arg("pass");
-  if (server.arg("hostname").length()) settings.hostname = server.arg("hostname");
-  if (server.hasArg("tz")) settings.tz = server.arg("tz");
-  if (server.arg("admin").length()) settings.adminPass = server.arg("admin");
-  if (server.hasArg("brightness")) settings.brightness = constrain(server.arg("brightness").toInt(), 0, 100);
-  if (!settings.save()) {
-    server.send(500, F("text/plain"), F("Nie udalo sie zapisac /custom/config.txt"));
-    return;
-  }
-  server.send(200, F("text/html"), F("<meta http-equiv='refresh' content='15;URL=/'>Zapisano. Restart..."));
-  delay(300);
-  ESP.restart();
+static void applyTz() {
+  configTime(settings.tz.length() ? settings.tz.c_str() : DEFAULT_TZ, "pool.ntp.org", "time.google.com");
 }
 
-static String jsonEscape(const String& s) {
-  String o;
-  for (char c : s) {
-    if (c == '"' || c == '\\') o += '\\';
-    o += c;
+// ---------------------------------------------------------------- pomocnicze
+
+static void jsonStr(String& out, const char* s) {
+  out += '"';
+  for (; *s; s++) {
+    const char c = *s;
+    if (c == '"' || c == '\\') {
+      out += '\\';
+      out += c;
+    } else if ((uint8_t)c >= 0x20) {
+      out += c;
+    }
   }
-  return o;
+  out += '"';
+}
+
+static bool auth() {
+  if (WebAuth::check(server)) return true;
+  WebAuth::request(server);
+  return false;
+}
+
+static void sendJson(const String& j) {
+  server.sendHeader(F("Cache-Control"), F("no-store"));
+  server.send(200, F("application/json"), j);
+}
+
+static void sendOk() { sendJson(F("{\"ok\":true}")); }
+
+// ---------------------------------------------------------------- API
+
+static void handleState() {
+  if (!auth()) return;
+  const time_t now = time(nullptr);
+  struct tm t;
+  localtime_r(&now, &t);
+  char clock[24];
+  strftime(clock, sizeof clock, "%Y-%m-%d %H:%M:%S", &t);
+  const bool connected = WiFi.status() == WL_CONNECTED;
+
+  String j;
+  j.reserve(1500);
+  j = F("{\"fw\":\"" FW_NAME "\",\"version\":\"" FW_VERSION "\",\"rescue\":");
+  jsonStr(j, rescueMode ? SafeBoot::reason() : "");
+  j += F(",\"connected\":");
+  j += connected ? "true" : "false";
+  j += F(",\"ap\":");
+  j += apMode ? "true" : "false";
+  j += F(",\"ap_ssid\":\"" FALLBACK_AP_SSID "\",\"wifi\":");
+  jsonStr(j, connected ? WiFi.SSID().c_str() : "");
+  j += F(",\"ip\":\"");
+  j += connected ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
+  j += F("\",\"rssi\":");
+  j += connected ? WiFi.RSSI() : 0;
+  j += F(",\"uptime\":");
+  j += millis() / 1000;
+  j += F(",\"heap\":");
+  j += ESP.getFreeHeap();
+  j += F(",\"time_valid\":");
+  j += now > 1600000000 ? "true" : "false";
+  j += F(",\"time\":\"");
+  j += clock;
+  j += F("\",\"screen\":");
+  j += Ui::current();
+  j += F(",\"brightness_now\":");
+  j += Display::brightness();
+  j += F(",\"weather\":");
+  String part;
+  Weather::toJson(part);
+  j += part;
+  j += F(",\"timers\":");
+  Timers::stateJson(part);
+  j += part;
+  j += '}';
+  sendJson(j);
+}
+
+static void handleSettingsGet() {
+  if (!auth()) return;
+  String j;
+  settings.toJson(j);
+  sendJson(j);
+}
+
+// Formularz panelu: dowolny podzbiór pól. nosave=1 -> tylko podgląd na ekranie (np. kolory podczas wybierania).
+static void handleSettingsPost() {
+  if (!auth()) return;
+  const float lat0 = settings.lat, lon0 = settings.lon;
+  const String tz0 = settings.tz;
+  bool needRestart = false, timersChanged = false;
+  String unknown;
+  for (int i = 0; i < server.args(); i++) {
+    const String k = server.argName(i);
+    if (k == "nosave" || k == "plain") continue;
+    if (!settings.apply(k, server.arg(i), needRestart)) {
+      if (unknown.length()) unknown += ',';
+      unknown += k;
+      continue;
+    }
+    if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
+  }
+  const bool save = !server.hasArg("nosave");
+  if (save && !settings.save()) {
+    server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
+    return;
+  }
+  if (timersChanged) Timers::onSettingsChanged();
+  const bool moved = !(settings.lat == lat0 || (isnan(settings.lat) && isnan(lat0))) ||
+                     !(settings.lon == lon0 || (isnan(settings.lon) && isnan(lon0)));
+  if (moved) Weather::refreshNow(true);
+  if (settings.tz != tz0) applyTz();
+  Ui::redraw();
+
+  String j = F("{\"ok\":true,\"restart\":");
+  j += needRestart && save ? "true" : "false";
+  j += F(",\"ignored\":");
+  jsonStr(j, unknown.c_str());
+  j += '}';
+  sendJson(j);
+  if (needRestart && save) restartAt = millis() + 800;
+}
+
+static void handleThemes() {
+  String j = "[";
+  char buf[200];
+  for (int i = 0; i < THEME_PRESET_COUNT; i++) {
+    const Theme& t = THEME_PRESETS[i].t;
+    snprintf(buf, sizeof buf,
+             "%s{\"name\":\"%s\",\"c_bg\":\"#%06lX\",\"c_card\":\"#%06lX\",\"c_text\":\"#%06lX\","
+             "\"c_muted\":\"#%06lX\",\"c_accent\":\"#%06lX\",\"c_cold\":\"#%06lX\",\"c_warm\":\"#%06lX\"}",
+             i ? "," : "", THEME_PRESETS[i].name, (unsigned long)t.bg, (unsigned long)t.card, (unsigned long)t.text,
+             (unsigned long)t.muted, (unsigned long)t.accent, (unsigned long)t.cold, (unsigned long)t.warm);
+    j += buf;
+  }
+  j += ']';
+  server.sendHeader(F("Cache-Control"), F("max-age=3600"));
+  server.send(200, F("application/json"), j);
+}
+
+static void handleScan() {
+  if (!auth()) return;
+  const int n = WiFi.scanComplete();
+  if (n == WIFI_SCAN_FAILED || n == WIFI_SCAN_RUNNING) {
+    if (n == WIFI_SCAN_FAILED) WiFi.scanNetworks(true);  // asynchronicznie; panel odpyta ponownie
+    sendJson(F("{\"scanning\":true}"));
+    return;
+  }
+  String j = F("{\"scanning\":false,\"networks\":[");
+  int shown = 0;
+  for (int i = 0; i < n && shown < 25; i++) {
+    const String ssid = WiFi.SSID(i);
+    if (!ssid.length()) continue;
+    bool dup = false;  // ta sama sieć z kilku punktów dostępowych: pokaż raz
+    for (int k = 0; k < i && !dup; k++) dup = WiFi.SSID(k) == ssid;
+    if (dup) continue;
+    if (shown++) j += ',';
+    j += F("{\"ssid\":");
+    jsonStr(j, ssid.c_str());
+    j += F(",\"rssi\":");
+    j += WiFi.RSSI(i);
+    j += F(",\"open\":");
+    j += WiFi.encryptionType(i) == ENC_TYPE_NONE ? "true" : "false";
+    j += '}';
+  }
+  j += "]}";
+  WiFi.scanDelete();
+  sendJson(j);
+}
+
+// Zrzut bieżącego ekranu jako BMP 16 bit (RGB565). Ekran rysowany jest ponownie pasami po 16 linii do sprite'a,
+// bo pamięci obrazu ST7789 nie da się odczytać (brak linii MISO), a cały ekran (115 KB) nie zmieści się w RAM.
+static void handleScreenshot() {
+  if (!auth()) return;
+  if (rescueMode) {
+    server.send(404, F("text/plain"), F("tryb ratunkowy"));
+    return;
+  }
+  const int W = 240, H = 240, STRIP = 16;
+  TftCanvas* strip = TftCanvas::newSprite(Display::canvas().gfx(), W, STRIP);
+  if (!strip) {
+    server.send(503, F("text/plain"), F("za mało pamięci"));
+    return;
+  }
+  // Nagłówek BMP: BITMAPINFOHEADER + maski BI_BITFIELDS, wysokość ujemna = wiersze od góry.
+  uint8_t hdr[66] = {'B', 'M'};
+  auto put32 = [&](int off, uint32_t v) {
+    for (int i = 0; i < 4; i++) hdr[off + i] = (v >> (8 * i)) & 0xFF;
+  };
+  put32(2, sizeof hdr + W * H * 2);
+  put32(10, sizeof hdr);
+  put32(14, 40);
+  put32(18, W);
+  put32(22, (uint32_t)-H);
+  hdr[26] = 1;
+  hdr[28] = 16;
+  put32(30, 3);  // BI_BITFIELDS
+  put32(34, W * H * 2);
+  put32(54, 0xF800);
+  put32(58, 0x07E0);
+  put32(62, 0x001F);
+
+  server.sendHeader(F("Cache-Control"), F("no-store"));
+  server.setContentLength(sizeof hdr + W * H * 2);
+  server.send(200, F("image/bmp"), "");
+  server.sendContent(reinterpret_cast<const char*>(hdr), sizeof hdr);
+  static uint8_t row[W * 2];
+  TFT_eSprite* spr = strip->sprite();
+  for (int y0 = 0; y0 < H && server.client().connected(); y0 += STRIP) {
+    spr->fillSprite(0);
+    ShiftedCanvas sc(*strip, y0);
+    Ui::render(sc);
+    for (int y = 0; y < STRIP; y++) {
+      for (int x = 0; x < W; x++) {
+        const uint16_t c = spr->readPixel(x, y);
+        row[2 * x] = c & 0xFF;
+        row[2 * x + 1] = c >> 8;
+      }
+      server.sendContent(reinterpret_cast<const char*>(row), sizeof row);
+    }
+    yield();
+  }
+  Display::canvas().deleteLayer(strip);
+}
+
+static void handleTimer() {
+  if (!auth()) return;
+  const String a = server.arg("a");
+  if (a == "start") {
+    Timers::timerStart();
+    Ui::show(SCR_TIMER);
+  } else if (a == "pause") {
+    Timers::timerPause();
+  } else if (a == "reset") {
+    Timers::timerReset();
+  } else if (a == "dismiss") {
+    Timers::dismissAlarm();
+  } else {
+    server.send(400, F("text/plain"), F("a=start|pause|reset|dismiss"));
+    return;
+  }
+  sendOk();
+}
+
+static void handleStopwatch() {
+  if (!auth()) return;
+  const String a = server.arg("a");
+  if (a == "start") {
+    Timers::swStart();
+    Ui::show(SCR_STOPWATCH);
+  } else if (a == "pause") {
+    Timers::swPause();
+  } else if (a == "reset") {
+    Timers::swReset();
+  } else {
+    server.send(400, F("text/plain"), F("a=start|pause|reset"));
+    return;
+  }
+  sendOk();
 }
 
 static void setupWeb() {
-  server.on(F("/"), HTTP_GET, []() { server.send_P(200, PSTR("text/html"), PAGE_INDEX); });
+  // Panel: strona skompresowana gzipem w czasie budowania (tools/make_web.py).
+  server.on(F("/"), HTTP_GET, []() {
+    if (!auth()) return;
+    server.sendHeader(F("Content-Encoding"), F("gzip"));
+    server.sendHeader(F("Cache-Control"), F("no-cache"));
+    server.send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(PANEL_GZ), PANEL_GZ_LEN);
+  });
   server.on(F("/style.css"), HTTP_GET, []() { server.send_P(200, PSTR("text/css"), PAGE_CSS); });
-  server.on(F("/api/settings"), HTTP_GET, []() {
-    server.send(200, F("application/json"),
-                String(F("{\"ssid\":\"")) + jsonEscape(settings.ssid) + F("\",\"hostname\":\"") +
-                    jsonEscape(settings.hostname) + F("\",\"tz\":\"") + jsonEscape(settings.tz) +
-                    F("\",\"brightness\":") + settings.brightness + F(",\"rescue\":\"") +
-                    (rescueMode ? SafeBoot::reason() : "") + F("\"}"));
-  });
+  server.on(F("/api/state"), HTTP_GET, handleState);
+  server.on(F("/api/settings"), HTTP_GET, handleSettingsGet);
   server.on(F("/api/settings"), HTTP_POST, handleSettingsPost);
-  server.on(F("/api/brightness"), HTTP_GET, []() {
-    if (!WebAuth::check(server)) return WebAuth::request(server);
-    if (!rescueMode) Display::setBrightness(server.arg("v").toInt());
-    server.send(204);
+  server.on(F("/api/themes"), HTTP_GET, handleThemes);
+  server.on(F("/api/scan"), HTTP_GET, handleScan);
+  server.on(F("/api/screen.bmp"), HTTP_GET, handleScreenshot);
+  server.on(F("/api/screen"), HTTP_POST, []() {
+    if (!auth()) return;
+    Ui::show(server.arg("id").toInt());
+    sendOk();
   });
+  server.on(F("/api/brightness"), HTTP_POST, []() {  // podgląd suwaka (bez zapisu)
+    if (!auth()) return;
+    Ui::previewBrightness(server.arg("v").toInt());
+    sendOk();
+  });
+  server.on(F("/api/weather/refresh"), HTTP_POST, []() {
+    if (!auth()) return;
+    Weather::refreshNow(false);
+    sendOk();
+  });
+  server.on(F("/api/timer"), HTTP_POST, handleTimer);
+  server.on(F("/api/stopwatch"), HTTP_POST, handleStopwatch);
   server.on(F("/api/reboot"), HTTP_POST, []() {
-    if (!WebAuth::check(server)) return WebAuth::request(server);
-    server.send(200, F("text/plain"), F("OK"));
-    delay(200);
-    ESP.restart();
+    if (!auth()) return;
+    sendOk();
+    restartAt = millis() + 500;
   });
   server.on(F("/api/rescue"), HTTP_POST, []() {
-    if (!WebAuth::check(server)) return WebAuth::request(server);
-    server.send(200, F("text/plain"), F("OK"));
+    if (!auth()) return;
+    sendOk();
     delay(200);
     SafeBoot::rebootIntoRescue();
+  });
+  server.on(F("/api/factory"), HTTP_POST, []() {
+    if (!auth()) return;
+    settings.factoryReset(server.arg("keepwifi") == "1");
+    sendOk();
+    restartAt = millis() + 800;
   });
   Ota::setup(server);
   // Captive portal (telefony sprawdzają te adresy po połączeniu z AP) i nieznane ścieżki -> strona główna.
@@ -116,21 +386,23 @@ static void setupWeb() {
   server.begin();
 }
 
+// ---------------------------------------------------------------- setup / loop
+
 void setup() {
   rescueMode = SafeBoot::begin();  // montuje też LittleFS (bez autoformatu!)
   settings.load();
 
   if (!rescueMode) {
     Display::begin();
-    Display::showMessage(F(FW_NAME), F("v" FW_VERSION), F("Laczenie z WiFi..."), 0x07FF /* cyan */);
+    Ui::message(FW_NAME " " FW_VERSION, "Łączenie z Wi-Fi...", nullptr);
     Display::setBrightness(settings.brightness);
   }
 
   startWifi();
   if (rescueMode) startAp();  // w trybie ratunkowym AP od razu, niezależnie od STA
   setupWeb();
-
-  configTime(settings.tz.length() ? settings.tz.c_str() : DEFAULT_TZ, "pool.ntp.org", "time.google.com");
+  applyTz();
+  if (!rescueMode) Ui::begin();
 }
 
 void loop() {
@@ -138,6 +410,7 @@ void loop() {
   if (apMode) dns.processNextRequest();
   Ota::loop();
   SafeBoot::loop();
+  if (restartAt && (int32_t)(millis() - restartAt) >= 0) ESP.restart();
 
   const bool connected = WiFi.status() == WL_CONNECTED;
   // Otwarty AP nie powinien wisieć bez potrzeby: wyłącz go, gdy STA działa i nikt nie jest podłączony.
@@ -146,18 +419,16 @@ void loop() {
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_STA);
     apMode = false;
-    shownConnected = false;
   }
-  if (connected && !shownConnected) {
-    shownConnected = true;
-    if (!MDNS.isRunning()) {
-      MDNS.begin(settings.hostname.c_str());
-      MDNS.addService("http", "tcp", 80);
-    }
-    if (!rescueMode) Display::showStatus(settings.hostname, WiFi.localIP().toString(), apMode);
+  if (connected && !mdnsStarted) {
+    mdnsStarted = MDNS.begin(settings.hostname.c_str());
+    if (mdnsStarted) MDNS.addService("http", "tcp", 80);
   }
   if (!connected && !apMode && millis() - wifiStart > WIFI_CONNECT_TIMEOUT_MS) startAp();
-  if (connected) MDNS.update();
+  if (mdnsStarted) MDNS.update();
 
-  if (!rescueMode && !Ota::inProgress()) Display::loop();
+  if (rescueMode || Ota::inProgress()) return;
+  Timers::loop();
+  Weather::loop();
+  Ui::loop();
 }

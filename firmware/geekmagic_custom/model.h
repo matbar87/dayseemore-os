@@ -1,0 +1,68 @@
+// Dane wspólne dla ekranu, panelu i pobierania pogody (bez zależności od Arduino - kompiluje się też na PC).
+#pragma once
+#include <stdint.h>
+
+// Motyw kolorystyczny (kolory 0xRRGGBB, jak w <input type="color"> w panelu).
+struct Theme {
+  uint32_t bg = 0x0B1220;      // tło
+  uint32_t card = 0x17223A;    // karty / kafelki
+  uint32_t text = 0xF1F5F9;    // tekst główny
+  uint32_t muted = 0x8A9BB8;   // tekst pomocniczy (etykiety)
+  uint32_t accent = 0x7DD3FC;  // zegar
+  uint32_t cold = 0x60A5FA;    // temperatura minimalna, opady
+  uint32_t warm = 0xFB923C;    // temperatura maksymalna, słońce
+};
+
+struct WeatherData {
+  bool valid = false;
+  float temp = 0, feels = 0, tmin = 0, tmax = 0;
+  int humidity = 0;
+  float wind = 0;          // km/h
+  int windDir = 0;         // stopnie, skąd wieje
+  float pressure = 0;      // hPa (zredukowane do poziomu morza)
+  int code = 0;            // kod pogody WMO
+  bool isDay = true;
+  int sunrise = -1;        // minuty od północy (czas lokalny miejsca)
+  int sunset = -1;
+  int aqi = -1;            // European AQI, -1 = brak danych
+  float pm25 = -1, pm10 = -1;
+  float uvMax = -1;        // maks. indeks UV dziś, -1 = brak
+};
+
+// Stan wejściowy ekranu, przygotowywany przez main.cpp.
+struct ScreenState {
+  bool timeValid = false;
+  int hour = 0, minute = 0;
+  int wday = 0, mday = 1, mon = 0;   // 0 = niedziela, 0 = styczeń
+  const char* ip = "";
+  const char* apSsid = nullptr;      // != nullptr: brak WiFi, działa punkt dostępowy
+  bool showIp = false;               // ta faza naprzemiennego wyświetlania: IP zamiast daty
+  const char* city = "";
+  bool locationSet = false;
+  const WeatherData* wx = nullptr;
+  const char* wxError = "";          // pusty = brak błędu
+};
+
+// Widok minutnika (przygotowuje timers.cpp).
+struct TimerView {
+  const char* name = "Minutnik";
+  bool active = false;      // odlicza (lub zaplanowany termin w przyszłości)
+  bool paused = false;
+  bool alarm = false;       // czas minął - ekran miga
+  long remaining = -1;      // sekundy do końca, -1 = nie ustawiony
+  long total = 0;           // do paska postępu (0 = bez paska)
+  char status[48] = "";
+  char info[48] = "";
+};
+
+// Widok stopera.
+struct StopwatchView {
+  const char* name = "Stoper";
+  bool running = false;
+  bool paused = false;
+  bool waiting = false;     // zaplanowany start w przyszłości
+  long elapsed = 0;         // sekundy od startu
+  long untilStart = 0;      // sekundy do zaplanowanego startu
+  char status[48] = "";
+  char info[48] = "";
+};

@@ -1,0 +1,18 @@
+// Menedżer ekranów: wybór i rotacja ekranów, częściowe odświeżanie, alarm, jasność/tryb nocny.
+#pragma once
+#include <Arduino.h>
+#include "canvas.h"
+#include "settings.h"
+
+namespace Ui {
+  void begin();
+  void loop();
+  void show(int screen);            // przełącz teraz (z panelu); rotacja liczy czas od nowa
+  int current();
+  void redraw();                    // pełne przerysowanie (np. zmiana motywu, miasta)
+  void previewBrightness(int pct);  // podgląd suwaka jasności z panelu (na 10 s)
+  int targetBrightness();           // jasność wynikająca z ustawień i trybu nocnego
+  void message(const char* title, const char* line1, const char* line2);
+  // Rysuje pełny bieżący widok na podanym canvasie (zrzut ekranu dla panelu).
+  void render(Canvas& c);
+}

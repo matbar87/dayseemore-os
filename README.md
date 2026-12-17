@@ -5,13 +5,23 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALIZA.md](docs/ANALIZA.md)**.
 
-> Status: szkielet (proof of concept). Kompiluje się, a mechanizmy bezpieczeństwa są przetestowane
-> poza urządzeniem. Nie był jeszcze uruchomiony na fizycznym SmallTV Ultra.
+> Status: wersja 0.2.0. Kompiluje się, układ ekranów sprawdzony w symulatorze, panel w przeglądarce na atrapie API.
+> **Nie był jeszcze uruchomiony na fizycznym SmallTV Ultra.**
 
-## Co potrafi szkielet
+![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
-* zegar (NTP, strefa Europe/Warsaw) i adres IP na ekranie,
-* panel WWW: status, ustawienia WiFi, jasność, opcjonalne hasło, restart,
+## Co potrafi
+
+* **ekran pogody** (wszystko na jednym widoku): zegar, data na zmianę z adresem panelu, temperatura teraz
+  i odczuwalna, min/max dziś, ikona, wilgotność, wiatr z kierunkiem, ciśnienie, wschód i zachód słońca,
+  jakość powietrza (European AQI, gdy dostępna; inaczej indeks UV). Dane: Open-Meteo, bez klucza API,
+* **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
+  dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
+* **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
+* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu),
+* **panel WWW po polsku**: podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
+  i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
+  hasło panelu, restart, reset ustawień, aktualizacja firmware,
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
 * AP `GeekMagic-Setup` (http://192.168.4.1), gdy nie ma połączenia z WiFi,
@@ -26,7 +36,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 ```
 
 Przy pierwszym uruchomieniu `tools/setup_toolchain.sh` pobierze do `.sdk/` z GitHuba: Arduino ESP8266 core 3.1.2
-(ta sama wersja co u producenta), TFT_eSPI 2.5.43 i arduino-cli. Potrzebny jest też `ctags`
+(ta sama wersja co u producenta), TFT_eSPI 2.5.43, ArduinoJson 7.4.3 i arduino-cli. Potrzebny jest też `ctags`
 (np. `apt install universal-ctags`). Wynik trafia do `build/geekmagic_custom.bin` i `.bin.gz`,
 a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 
@@ -35,10 +45,11 @@ a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 1. Sprawdź obraz:
 
    ```bash
-   python3 tools/check_image.py build/geekmagic_custom.bin
+   python3 tools/check_image.py build/geekmagic_custom.bin.gz
    ```
 
-2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj `build/geekmagic_custom.bin`.
+2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`build/geekmagic_custom.bin.gz`**.
+   Surowy `.bin` (567 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈388 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
    Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
 4. **Od razu pobierz kopie** `/backup/flash.bin` i `/backup/fs.bin`.
@@ -46,12 +57,24 @@ a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 ## Powrót do oryginału
 
 Wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgraj go przez `http://<IP>/update`.
+Strona sama spakuje go gzipem, bo przy wersji 0.2.0 na aktualizację zostaje 479 KB, a surowy oryginał ma 505 KB.
+Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 Szczegóły i procedura awaryjna przez UART: [docs/ANALIZA.md](docs/ANALIZA.md#7-powrót-do-oryginalnego-firmware).
 
 ## Struktura
 
 ```
-firmware/geekmagic_custom/   kod firmware (main.cpp, ota.cpp, safe_boot.cpp, settings.cpp, display.cpp, web_pages.h)
+firmware/geekmagic_custom/   kod firmware:
+  main.cpp                     Wi-Fi, serwer WWW i API panelu
+  screen.cpp, screen_tools.cpp układ ekranów (pogoda / minutnik, stoper, alarm) - wspólny z symulatorem
+  ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny
+  weather.cpp                  Open-Meteo: prognoza i jakość powietrza
+  timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
+  settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
+  ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
+web/panel.html               panel WWW (pakowany gzipem do web_panel.h przez tools/make_web.py)
+fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> czcionki wygładzane z polskimi znakami (fonts.cpp)
+tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)

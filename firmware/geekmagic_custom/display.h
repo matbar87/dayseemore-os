@@ -1,11 +1,14 @@
-// Prosty ekran: zegar + status sieci. Miejsce na własne "aplikacje"/motywy.
+// Niskopoziomowa obsługa wyświetlacza ST7789 (TFT_eSPI) i podświetlenia.
 #pragma once
 #include <Arduino.h>
+#include "canvas_tft.h"
+#include "model.h"
 
 namespace Display {
   void begin();
-  void setBrightness(int percent);   // 0..100
-  void showMessage(const String& title, const String& line1, const String& line2, uint16_t color);
-  void showStatus(const String& host, const String& ip, bool apMode);
-  void loop();                       // odświeża zegar raz na sekundę
+  void setBrightness(int percent);   // 0..100 (podświetlenie PWM, aktywne stanem niskim)
+  int brightness();
+  TftCanvas& canvas();
+  // Prosty komunikat na środku ekranu (start, aktualizacja firmware).
+  void message(const char* title, const char* line1, const char* line2, const Theme& t);
 }

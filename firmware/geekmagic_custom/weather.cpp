@@ -1,0 +1,157 @@
+#include "weather.h"
+#include <ArduinoJson.h>
+#include <ESP8266HTTPClient.h>
+#include <ESP8266WiFi.h>
+#include "screen.h"
+#include "settings.h"
+
+namespace {
+
+WeatherData wx;
+String err;
+bool changed = true;
+bool force = true;
+uint32_t lastAttemptMs = 0, lastOkMs = 0;
+bool everOk = false;
+
+// "2026-12-17T07:38" -> minuty od północy
+int isoMinutes(const char* s) {
+  if (!s) return -1;
+  const char* t = strchr(s, 'T');
+  if (!t) return -1;
+  return atoi(t + 1) * 60 + atoi(t + 4);
+}
+
+// GET + parsowanie z filtrem (ograniczenie zużycia RAM). Zwraca pusty String przy sukcesie.
+String fetch(const String& url, JsonDocument& doc, const JsonDocument& filter) {
+  WiFiClient client;
+  HTTPClient http;
+  http.setTimeout(8000);
+  http.useHTTP10(true);  // bez "chunked" - można parsować prosto ze strumienia
+  if (!http.begin(client, url)) return F("nie można połączyć");
+  const int code = http.GET();
+  String e;
+  if (code != HTTP_CODE_OK) {
+    e = code < 0 ? HTTPClient::errorToString(code) : String(F("HTTP ")) + code;
+  } else {
+    DeserializationError de = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+    if (de) e = String(F("JSON: ")) + de.c_str();
+  }
+  http.end();
+  return e;
+}
+
+void update() {
+  char ll[48];
+  snprintf(ll, sizeof ll, "latitude=%.4f&longitude=%.4f", settings.lat, settings.lon);
+
+  String url = F("http://api.open-meteo.com/v1/forecast?");
+  url += ll;
+  url += F("&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,"
+           "pressure_msl,wind_speed_10m,wind_direction_10m"
+           "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max"
+           "&timezone=auto&forecast_days=1&wind_speed_unit=kmh");
+  JsonDocument filter;
+  filter["current"] = true;
+  filter["daily"] = true;
+  JsonDocument doc;
+  String e = fetch(url, doc, filter);
+  if (e.length()) {
+    err = String(F("pogoda: ")) + e;
+    changed = true;
+    return;
+  }
+  JsonObject cur = doc["current"];
+  JsonObject day = doc["daily"];
+  if (cur.isNull() || cur["temperature_2m"].isNull()) {
+    err = F("pogoda: niepełna odpowiedź");
+    changed = true;
+    return;
+  }
+  WeatherData n;
+  n.valid = true;
+  n.temp = cur["temperature_2m"] | 0.0f;
+  n.feels = cur["apparent_temperature"] | n.temp;
+  n.humidity = cur["relative_humidity_2m"] | 0;
+  n.isDay = (cur["is_day"] | 1) == 1;
+  n.code = cur["weather_code"] | 0;
+  n.pressure = cur["pressure_msl"] | 0.0f;
+  n.wind = cur["wind_speed_10m"] | 0.0f;
+  n.windDir = cur["wind_direction_10m"] | 0;
+  n.tmax = day["temperature_2m_max"][0] | n.temp;
+  n.tmin = day["temperature_2m_min"][0] | n.temp;
+  n.sunrise = isoMinutes(day["sunrise"][0] | "");
+  n.sunset = isoMinutes(day["sunset"][0] | "");
+  n.uvMax = day["uv_index_max"][0].isNull() ? -1.0f : day["uv_index_max"][0].as<float>();
+  doc.clear();
+
+  // Jakość powietrza (CAMS) - opcjonalna; brak danych nie jest błędem.
+  url = F("http://air-quality-api.open-meteo.com/v1/air-quality?");
+  url += ll;
+  url += F("&current=european_aqi,pm2_5,pm10&timezone=auto");
+  JsonDocument f2;
+  f2["current"] = true;
+  if (fetch(url, doc, f2).length() == 0 && !doc["current"]["european_aqi"].isNull()) {
+    n.aqi = doc["current"]["european_aqi"].as<int>();
+    n.pm25 = doc["current"]["pm2_5"] | -1.0f;
+    n.pm10 = doc["current"]["pm10"] | -1.0f;
+  }
+  wx = n;
+  err = "";
+  everOk = true;
+  lastOkMs = millis();
+  changed = true;
+}
+
+}  // namespace
+
+void Weather::loop() {
+  if (WiFi.status() != WL_CONNECTED || !settings.locationSet()) return;
+  const uint32_t interval = (uint32_t)settings.wxInterval * 60000UL;
+  // po błędzie ponawiaj co minutę, aż do zwykłego interwału
+  const uint32_t retry = err.length() ? min<uint32_t>(60000UL, interval) : interval;
+  if (!force && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
+  force = false;
+  lastAttemptMs = millis();
+  update();
+}
+
+void Weather::refreshNow(bool newLocation) {
+  force = true;
+  if (newLocation) {
+    wx.valid = false;
+    err = "";
+    changed = true;
+  }
+}
+
+const WeatherData& Weather::data() { return wx; }
+const String& Weather::lastError() { return err; }
+uint32_t Weather::updatedAgoSec() { return everOk ? (millis() - lastOkMs) / 1000 : UINT32_MAX; }
+
+bool Weather::consumeChanged() {
+  const bool c = changed;
+  changed = false;
+  return c;
+}
+
+void Weather::toJson(String& out) {
+  char b[480];
+  const WeatherData& w = wx;
+  snprintf(b, sizeof b,
+           "{\"valid\":%s,\"temp\":%.1f,\"feels\":%.1f,\"tmin\":%.1f,\"tmax\":%.1f,\"humidity\":%d,"
+           "\"wind\":%.1f,\"wind_dir\":%d,\"wind_dir_txt\":\"%s\",\"pressure\":%.0f,\"code\":%d,\"desc\":\"%s\","
+           "\"is_day\":%s,\"sunrise\":%d,\"sunset\":%d,\"aqi\":%d,\"aqi_txt\":\"%s\",\"pm25\":%.1f,\"pm10\":%.1f,"
+           "\"uv\":%.1f,\"ago\":%ld,",
+           w.valid ? "true" : "false", w.temp, w.feels, w.tmin, w.tmax, w.humidity, w.wind, w.windDir,
+           Screen::windDirection(w.windDir), w.pressure, w.code, Screen::weatherDescription(w.code),
+           w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), w.pm25, w.pm10,
+           w.uvMax, everOk ? (long)updatedAgoSec() : -1L);
+  out = b;
+  out += F("\"error\":\"");
+  for (char c : err) {
+    if (c == '"' || c == '\\') out += '\\';
+    out += c;
+  }
+  out += F("\"}");
+}
