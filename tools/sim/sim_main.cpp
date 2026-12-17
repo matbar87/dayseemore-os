@@ -159,6 +159,16 @@ int main(int argc, char** argv) {
     CalendarData nc;
     HostCanvas c4(240, 240); Screen::drawCalendar(c4, s, nc, now, preset("Jasny"), true);
     c4.writePpm(path("20_kalendarz_niepolaczony").c_str());
+
+    // Wydarzenie wielodniowe: od wczoraj 9:00 do jutra 17:00 (o 20:58 dziś).
+    CalendarData md; md.configured = md.valid = true;
+    ev(md, "Wyjazd służbowy", 0, 0, 0, 0, 0x60A5FA);
+    md.ev[0].start = day - 86400 + 9 * 3600;
+    md.ev[0].end = day + 86400 + 17 * 3600;
+    ev(md, "Kolacja", 21, 30, 22, 30, 0xFBBF24);
+    ScreenState s2 = s; s2.hour = 20; s2.minute = 58;
+    HostCanvas c5(240, 240); Screen::drawCalendar(c5, s2, md, day + 20 * 3600 + 58 * 60, preset("Granat"), true);
+    c5.writePpm(path("24_kalendarz_wielodniowy").c_str());
   }
 
   // Prognoza na jutro / pojutrze

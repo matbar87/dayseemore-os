@@ -614,13 +614,17 @@ $('calSel').onclick=async e=>{const ids=$$('#calCals [data-ci]').filter(x=>x.che
   try{const r=await api('/api/calendar/select',{ids:ids.join(',')});flash(e.target,r.error?'Błąd: '+r.error:'Zapisano – odświeżam wydarzenia',r.error?'bad':'ok');setTimeout(poll,6000)}
   catch(x){flash(e.target,'Błąd: '+x.message,'bad')}
   e.target.disabled=false};
+// Godzina z dniem, gdy to nie dziś (wydarzenia wielodniowe): "17:00", "pt 17:00", "24.12 17:00".
+function dayHm(d){const t=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  const days=Math.round((a-b)/864e5),hm=pad(d.getHours())+':'+pad(d.getMinutes());
+  return !days?hm:Math.abs(days)<7?['nd','pn','wt','śr','cz','pt','sb'][d.getDay()]+' '+hm:pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+hm}
 function evHtml(c,max){
   if(!c.configured)return '<span class="msg">Kalendarz nie jest połączony – <a href="#kalendarz">połącz</a>.</span>';
   if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||'Pobieranie…')}</span>`;
   const now=Date.now()/1000,ev=c.events.filter(e=>e.e>now);
   if(!ev.length)return '<span class="msg">Brak kolejnych wydarzeń dziś.</span>';
   return ev.slice(0,max).map(e=>{const cur=!e.a&&e.s<=now;const d=new Date(e.s*1000),d2=new Date(e.e*1000);
-    const tm=e.a?'cały dzień':(cur?'teraz':pad(d.getHours())+':'+pad(d.getMinutes()))+'–'+pad(d2.getHours())+':'+pad(d2.getMinutes());
+    const tm=e.a?'cały dzień':(cur?'teraz':dayHm(d))+'–'+dayHm(d2);
     return `<div class="ev ${cur?'now':''}"><i style="background:${esc(e.c)}"></i><b>${tm}</b><span>${esc(e.t||'(bez tytułu)')}</span></div>`}).join('');
 }
 

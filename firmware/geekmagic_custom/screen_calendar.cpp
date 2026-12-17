@@ -15,6 +15,7 @@
 //     └──────────────────────────────────────┘
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include <time.h>
 #include "fonts.h"
 #include "screen.h"
@@ -34,6 +35,25 @@ void hhmm(char* buf, size_t n, long long t) {
   struct tm a;
   localtime_r(&tt, &a);
   snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
+}
+
+// Godzina z dniem, gdy to nie dziś (wydarzenia wielodniowe): "17:00", "pt 17:00", "24.12 17:00".
+void dayHhmm(char* buf, size_t n, long long t, long long now) {
+  static const char WD[7][4] = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
+  time_t tt = (time_t)t, tn = (time_t)now;
+  struct tm a, b;
+  localtime_r(&tt, &a);
+  localtime_r(&tn, &b);
+  // różnica dni kalendarzowych (północ do północy, odporna na zmianę czasu)
+  struct tm da = a, db = b;
+  da.tm_hour = db.tm_hour = 12;
+  da.tm_min = db.tm_min = da.tm_sec = db.tm_sec = 0;
+  da.tm_isdst = db.tm_isdst = -1;
+  const long days = lround(difftime(mktime(&da), mktime(&db)) / 86400.0);
+  const unsigned h = (uint8_t)a.tm_hour, mi = (uint8_t)a.tm_min, d = (uint8_t)a.tm_mday, mo = (uint8_t)(a.tm_mon + 1);
+  if (days == 0) snprintf_P(buf, n, PSTR("%02u:%02u"), h, mi);
+  else if (days >= -6 && days <= 6) snprintf_P(buf, n, PSTR("%s %02u:%02u"), WD[a.tm_wday % 7], h, mi);
+  else snprintf_P(buf, n, PSTR("%02u.%02u %02u:%02u"), d, mo, h, mi);
 }
 
 // Zawijanie tytułu do 2 linii (po słowach); nadmiar kończy się kropką.
@@ -70,7 +90,7 @@ void message(Canvas& c, const char* a, const char* b, const char* d, const Color
 void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
                           bool full) {
   const Colors k(t);
-  char buf[sizeof(CalendarData::error)], l1[64], l2[64], t1[8], t2[8];
+  char buf[sizeof(CalendarData::error)], l1[64], l2[64], t1[16], t2[16];
   if (full) c.fillRect(0, 0, 240, 240, k.bg);
 
   // Nagłówek
@@ -118,8 +138,8 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
 
   // Kiedy
   uint16_t whenCol = k.accent;
-  hhmm(t1, sizeof t1, e.start);
-  hhmm(t2, sizeof t2, e.end);
+  dayHhmm(t1, sizeof t1, e.start, now);
+  dayHhmm(t2, sizeof t2, e.end, now);
   if (e.allDay) {
     snprintf_P(buf, sizeof buf, PSTR("Cały dzień"));
   } else if (e.start <= now) {
@@ -159,6 +179,7 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
     }
     c.fillCircle(16, y - 5, 4, rgb565(x.color), k.bg);
     if (x.allDay) snprintf_P(t1, sizeof t1, PSTR("dziś"));
+    else if (x.start <= now) snprintf_P(t1, sizeof t1, PSTR("teraz"));  // trwa (np. od wczoraj)
     else hhmm(t1, sizeof t1, x.start);
     c.text(t1, 26, y, FONT_SMALL, k.text, k.bg, L_BASE, 0, false);
     snprintf_P(buf, sizeof buf, PSTR("%s"), x.title[0] ? x.title : "(bez tytułu)");
