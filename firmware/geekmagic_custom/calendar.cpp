@@ -52,41 +52,26 @@ void setError(const String& e) {
   changed = true;
 }
 
-// GET do skryptu (z przekierowaniem na script.googleusercontent.com). Wywołujący decyduje,
-// czy zapisać surową odpowiedź (raw) czy ją sparsować (doc).
-bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
-  if (!Calendar::configured()) {
-    err = F("kalendarz nie jest skonfigurowany");
-    return false;
-  }
-  if (!settings.calUrl.startsWith(F("https://"))) {
-    err = F("adres skryptu musi zaczynać się od https://");
-    return false;
-  }
-  if (WiFi.status() != WL_CONNECTED) {
-    err = F("brak Wi-Fi");
-    return false;
-  }
-  const time_t now = time(nullptr);
-  if (now < TIME_VALID) {
-    err = F("brak synchronizacji czasu");
-    return false;
-  }
-  // TLS potrzebuje ok. 33 KB: stos BearSSL (5,7 KB), bufor odbioru 16,7 KB w jednym kawałku,
-  // konteksty SSL/X.509 (~7 KB), certyfikaty główne i bufory HTTP. Brak pamięci w trakcie
-  // połączenia kończy się restartem, więc sprawdzamy z zapasem i wolimy zgłosić błąd.
+enum Attempt { A_OK, A_FAIL, A_TOO_LARGE };
+
+// Jedno połączenie HTTPS z buforem odbioru rx bajtów.
+Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err, uint16_t rx, time_t now) {
+  // TLS z buforem 16 KB potrzebuje ok. 36 KB: bufor odbioru (rx + 325 B w jednym kawałku), stos
+  // BearSSL (6,2 KB), konteksty SSL/X.509 (6,5 KB), certyfikaty główne (~2,7 KB), bufory TCP
+  // i HTTP oraz JSON. Brak pamięci w trakcie połączenia kończy się restartem, więc sprawdzamy
+  // z zapasem i wolimy zgłosić błąd.
   Display::canvas().releaseFont();  // tablice czcionki wrócą przy następnym rysowaniu
   const uint32_t heap = ESP.getFreeHeap(), block = ESP.getMaxFreeBlockSize();
-  if (heap < 36000 || block < 20000) {
+  if (heap < rx + 19616u || block < rx + 3616u) {
     err = String(F("za mało pamięci na HTTPS (wolne ")) + heap + F(" B, blok ") + block + F(" B)");
-    return false;
+    return A_FAIL;
   }
   RiskGuard guard;
   BearSSL::X509List roots(GOOGLE_ROOTS);
   BearSSL::WiFiClientSecure client;
   client.setTrustAnchors(&roots);
   client.setX509Time(now);
-  client.setBufferSizes(16384, 512);
+  client.setBufferSizes(rx, 512);
   HTTPClient http;
   http.setTimeout(15000);
   http.useHTTP10(true);  // bez "chunked": JSON prosto ze strumienia
@@ -99,7 +84,7 @@ bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
   url += query;
   if (!http.begin(client, url)) {
     err = F("nieprawidłowy adres skryptu");
-    return false;
+    return A_FAIL;
   }
   const int code = http.GET();
   bool ok = false;
@@ -130,8 +115,45 @@ bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
     else if (!(*doc)["error"].isNull()) err = String(F("skrypt: ")) + (*doc)["error"].as<const char*>();
     else ok = true;
   }
+  // Rekord TLS większy niż bufor - w trakcie uzgadniania albo w środku odpowiedzi (wtedy dane
+  // są niepełne, nawet jeśli kod HTTP był 200).
+  const bool tooLarge = client.getLastSSLError() == BR_ERR_TOO_LARGE;
   http.end();
-  return ok;
+  if (tooLarge && rx < 16384) return A_TOO_LARGE;
+  return ok ? A_OK : A_FAIL;
+}
+
+// GET do skryptu (z przekierowaniem na script.googleusercontent.com). Wywołujący decyduje,
+// czy zapisać surową odpowiedź (raw) czy ją sparsować (doc).
+bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
+  if (!Calendar::configured()) {
+    err = F("kalendarz nie jest skonfigurowany");
+    return false;
+  }
+  if (!settings.calUrl.startsWith(F("https://"))) {
+    err = F("adres skryptu musi zaczynać się od https://");
+    return false;
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    err = F("brak Wi-Fi");
+    return false;
+  }
+  const time_t now = time(nullptr);
+  if (now < TIME_VALID) {
+    err = F("brak synchronizacji czasu");
+    return false;
+  }
+  // Najpierw mniejszy bufor odbioru (8 KB zamiast 16 KB): Google przy krótkich odpowiedziach
+  // wysyła małe rekordy TLS. Gdyby rekord się nie zmieścił, BearSSL zgłasza błąd
+  // (BR_ERR_TOO_LARGE - bez awarii), a wtedy próbujemy jeszcze raz z pełnym buforem 16 KB.
+  static const uint16_t RX_SIZES[] = {8192, 16384};
+  for (uint16_t rx : RX_SIZES) {
+    const Attempt a = attempt(query, raw, doc, err, rx, now);
+    if (a != A_TOO_LARGE) return a == A_OK;
+    if (doc) doc->clear();
+    if (raw) *raw = String();
+  }
+  return false;
 }
 
 uint32_t parseColor(const char* s) {
