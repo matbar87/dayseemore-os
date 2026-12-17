@@ -14,8 +14,11 @@ struct RtcState {
   uint32_t crashCount;
   uint32_t forceRescue;
   uint32_t risky;  // SafeBoot::Risk trwającej operacji
+  uint32_t adminLen;
+  char admin[64];  // hasło panelu z ostatniego normalnego startu (dla głębokiego trybu ratunkowego)
   uint32_t check;
 };
+static_assert(sizeof(RtcState) <= 128, "RTC: dostepne bloki 96..127");
 
 static RtcState rtc;
 static bool stableMarked = false;
@@ -26,7 +29,10 @@ static SafeBoot::Risk lastCrashRisk = SafeBoot::RISK_NONE;
 static const char* rescueReason = "";
 
 static uint32_t checksum(const RtcState& s) {
-  return s.magic ^ s.crashCount ^ s.forceRescue ^ (s.risky * 0x9E3779B1UL) ^ 0xA5A5A5A5;
+  uint32_t h = 0x811C9DC5UL;  // FNV-1a po całej strukturze bez pola check
+  const uint8_t* p = reinterpret_cast<const uint8_t*>(&s);
+  for (size_t i = 0; i < offsetof(RtcState, check); i++) h = (h ^ p[i]) * 16777619UL;
+  return h;
 }
 
 static void rtcSave() {
@@ -54,15 +60,21 @@ static void writePowerCycles(uint32_t v) {
 bool SafeBoot::begin() {
   ESP.rtcUserMemoryRead(RTC_BLOCK, reinterpret_cast<uint32_t*>(&rtc), sizeof(rtc));
   if (rtc.magic != RTC_MAGIC || rtc.check != checksum(rtc)) {
-    rtc = RtcState{RTC_MAGIC, 0, 0, 0, 0};
+    rtc = RtcState();
+    rtc.magic = RTC_MAGIC;
   }
 
   const rst_info* ri = ESP.getResetInfoPtr();
   const bool crashed = ri->reason == REASON_EXCEPTION_RST || ri->reason == REASON_SOFT_WDT_RST ||
                        ri->reason == REASON_WDT_RST;
-  if (crashed) rtc.crashCount++;
+  const bool powerOn = ri->reason == REASON_DEFAULT_RST || ri->reason == REASON_EXT_SYS_RST ||
+                       ri->reason == REASON_DEEP_SLEEP_AWAKE;
+  // Restart w trakcie ryzykownej operacji (synchronicznej - nasz kod nie restartuje wtedy urządzenia)
+  // to awaria także wtedy, gdy SDK zgłasza "software restart" (abort() przy braku pamięci).
+  const bool riskyCrash = rtc.risky && !powerOn;
+  if (riskyCrash) lastCrashRisk = static_cast<SafeBoot::Risk>(rtc.risky);
+  if (crashed || riskyCrash) rtc.crashCount++;
   else rtc.crashCount = 0;
-  if (crashed && rtc.risky) lastCrashRisk = static_cast<SafeBoot::Risk>(rtc.risky);
   rtc.risky = 0;
 
   bool rescue = false;
@@ -120,7 +132,23 @@ void SafeBoot::rebootIntoRescue() {
 
 const char* SafeBoot::reason() { return rescueReason; }
 bool SafeBoot::deepRescue() { return deep; }
-bool SafeBoot::noPassword() { return deep || physical; }
+// Tylko tryb z cykli zasilania (fizyczny dostęp) i tylko przez 10 minut od startu.
+bool SafeBoot::noPassword() { return physical && millis() < 10UL * 60 * 1000; }
+
+void SafeBoot::rememberAdmin(const String& pass) {
+  const size_t n = pass.length() < sizeof rtc.admin ? pass.length() : sizeof rtc.admin;
+  if (rtc.adminLen == n && memcmp(rtc.admin, pass.c_str(), n) == 0) return;
+  memset(rtc.admin, 0, sizeof rtc.admin);
+  memcpy(rtc.admin, pass.c_str(), n);
+  rtc.adminLen = n;
+  rtcSave();
+}
+
+String SafeBoot::rememberedAdmin() {
+  String s;
+  for (uint32_t i = 0; i < rtc.adminLen && i < sizeof rtc.admin; i++) s += rtc.admin[i];
+  return s;
+}
 
 void SafeBoot::markRisky(Risk r) {
   rtc.risky = r;

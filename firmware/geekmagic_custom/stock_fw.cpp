@@ -103,7 +103,7 @@ void uploadChunk() {
     upSize = srv->arg("size").toInt();
     upCrcExpected = strtoul(srv->arg("crc").c_str(), nullptr, 16);
     upName = srv->arg("name");
-    if (upSize < 100UL * 1024 || upSize > MAX_SIZE) {
+    if (upSize < 100UL * 1024 || upSize > MAX_SIZE || upSize > RETURN_PATH_BYTES) {
       upErr = F("nieprawidłowy rozmiar pliku");
       return;
     }

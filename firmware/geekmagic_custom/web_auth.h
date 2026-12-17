@@ -6,6 +6,7 @@
 //    na to urządzenie; nagłówek Host musi być adresem IP albo nazwą urządzenia (DNS rebinding).
 #pragma once
 #include <ESP8266WebServer.h>
+#include <ESP8266WiFi.h>
 #include "safe_boot.h"
 #include "settings.h"
 
@@ -23,11 +24,14 @@ namespace WebAuth {
     bool ip = true;
     for (char c : h)
       if (!isdigit((unsigned char)c) && c != '.') { ip = false; break; }
-    if (ip) return true;
-    String n = settings.hostname;
-    n.toLowerCase();
-    // geekmagic, geekmagic.local, geekmagic.lan, geekmagic.fritz.box ...
-    return n.length() && (h == n || h.startsWith(n + '.'));
+    if (ip || h == F("localhost")) return true;
+    // geekmagic, geekmagic.local, geekmagic.lan, geekmagic.fritz.box ... - nazwa z ustawień oraz nazwa
+    // faktycznie zgłoszona routerowi (SDK zamienia niedozwolone znaki, np. "_" na "-").
+    for (String n : {settings.hostname, WiFi.hostname()}) {
+      n.toLowerCase();
+      if (n.length() && (h == n || h.startsWith(n + '.'))) return true;
+    }
+    return false;
   }
 
   inline bool sameOrigin(ESP8266WebServer& s) {
@@ -46,6 +50,12 @@ namespace WebAuth {
   }
 
   inline void request(ESP8266WebServer& s) {
+    if (!hostAllowed(s.hostHeader()) && s.method() == HTTP_GET) {
+      // Inna nazwa (alias DNS, captive portal): kierujemy pod adres IP urządzenia.
+      s.sendHeader(F("Location"), String(F("http://")) + s.client().localIP().toString() + s.uri());
+      s.send(302, F("text/plain"), "");
+      return;
+    }
     if (!sameOrigin(s)) {
       s.send(403, F("text/plain"), F("Zablokowano: zadanie z innej strony niz panel urzadzenia."));
       return;

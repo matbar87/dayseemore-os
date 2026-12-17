@@ -66,8 +66,9 @@ const crc32=d=>{let c=~0;for(let i=0;i<d.length;i++){c^=d[i];for(let k=0;k<8;k++
 const same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
 // Kopia oryginału w pamięci urządzenia: do przywracania jednym kliknięciem z panelu.
 async function prepStock(raw,ver,orig){
- // Plik .gz od użytkownika (np. firmware/stock z repozytorium, gzip -9) jest mniejszy - bierzemy go bez zmian.
- let gz=orig||await pipe(raw,new CompressionStream('gzip'));
+ // Mniejsza z wersji: plik .gz od użytkownika (np. firmware/stock, gzip -9) albo kompresja przeglądarki.
+ let gz=await pipe(raw,new CompressionStream('gzip'));if(orig&&orig.length<=gz.length)gz=orig;
+ if(gz.length>RET)throw new Error(`spakowany oryginał ma ${kb(gz.length)}, więcej niż zapas na powrót (${kb(RET)})`);
  if(!same(await pipe(gz,new DecompressionStream('gzip')),raw))throw new Error('kompresja nie zgadza się z oryginałem');
  stock={gz,ver,crc:crc32(gz)};keep.hidden=false;
  L('Możesz też zapisać ten oryginał na urządzeniu ('+kb(gz.length)+'), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','ok');

@@ -69,7 +69,7 @@ void message(Canvas& c, const char* a, const char* b, const char* d, const Color
 void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
                           bool full) {
   const Colors k(t);
-  char buf[64], l1[64], l2[64], t1[8], t2[8];
+  char buf[sizeof(CalendarData::error)], l1[64], l2[64], t1[8], t2[8];
   if (full) c.fillRect(0, 0, 240, 240, k.bg);
 
   // Nagłówek

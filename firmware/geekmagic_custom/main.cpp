@@ -38,6 +38,7 @@ static uint32_t wifiStart = 0;
 static String staSsid, staPass;   // sieć, z którą łączy się STA
 static bool staPaused = false;     // STA wstrzymane, bo ktoś korzysta z awaryjnego AP
 static uint32_t apIdleSince = 0;   // od kiedy nikt nie jest podłączony do AP
+static uint32_t staPausedAt = 0, staResumedAt = 0;
 static uint32_t restartAt = 0;  // != 0: zaplanowany restart (po wysłaniu odpowiedzi)
 
 // ---------------------------------------------------------------- Wi-Fi
@@ -59,17 +60,32 @@ static void startWifi() {
   }
   // Kolejność: nasza konfiguracja -> dane zapisane przez SDK (stock) -> /wifi.json stocku.
   // Zapamiętujemy je, bo po WiFi.disconnect() (wstrzymanie STA) SDK zapomina bieżącą konfigurację.
+  WiFi.mode(WIFI_STA);  // przed odczytem konfiguracji SDK (przy wyłączonym STA bywa pusta)
+  struct station_config sdk;
+  memset(&sdk, 0, sizeof sdk);
+  String sdkSsid, sdkPass;
+  if (wifi_station_get_config_default(&sdk)) {
+    char n[33] = {0};  // pola SDK nie muszą kończyć się zerem
+    memcpy(n, sdk.ssid, 32);
+    sdkSsid = n;
+    char p[65] = {0};
+    memcpy(p, sdk.password, 64);
+    sdkPass = p;
+  }
+  if (!sdkSsid.length()) {
+    sdkSsid = WiFi.SSID();
+    sdkPass = WiFi.psk();
+  }
   if (settings.ownWifi) {
     staSsid = settings.ssid;
     staPass = settings.pass;
-  } else if (WiFi.SSID().length()) {
-    staSsid = WiFi.SSID();
-    staPass = WiFi.psk();
+  } else if (sdkSsid.length()) {
+    staSsid = sdkSsid;
+    staPass = sdkPass;
   } else {
     staSsid = settings.ssid;
     staPass = settings.pass;
   }
-  WiFi.mode(WIFI_STA);
   if (staSsid.length()) WiFi.begin(staSsid.c_str(), staPass.c_str());
   wifiStart = millis();
 }
@@ -188,6 +204,7 @@ static void handleSettingsPost() {
     server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
     return;
   }
+  if (save) SafeBoot::rememberAdmin(settings.adminPass);
   if (timersChanged) Timers::onSettingsChanged();
   if (calChanged) Calendar::refreshNow();
   const bool moved = !(settings.lat == lat0 || (isnan(settings.lat) && isnan(lat0))) ||
@@ -450,7 +467,12 @@ static void setupWeb() {
 
 void setup() {
   rescueMode = SafeBoot::begin();  // montuje też LittleFS (bez autoformatu!), chyba że tryb głęboki
-  if (!SafeBoot::deepRescue()) settings.load();  // głęboki tryb ratunkowy: same wartości domyślne
+  if (!SafeBoot::deepRescue()) {
+    settings.load();
+    SafeBoot::rememberAdmin(settings.adminPass);
+  } else {
+    settings.adminPass = SafeBoot::rememberedAdmin();  // głęboki tryb: same wartości domyślne + hasło
+  }
 
   if (!rescueMode) {
     Display::begin();
@@ -486,15 +508,20 @@ void loop() {
   }
   if (!connected && !apMode && millis() - wifiStart > WIFI_CONNECT_TIMEOUT_MS) startAp();
   // ESP8266 ma jedno radio: gdy STA bez skutku szuka sieci, AP skacze po kanałach i telefon traci
-  // połączenie. Dopóki ktoś jest podłączony do AP, wstrzymujemy STA; wznawiamy po 60 s bez klientów.
+  // połączenie. Gdy ktoś jest podłączony do AP, wstrzymujemy STA - najwyżej na 10 minut (telefon może
+  // zostać podłączony do zapamiętanej sieci bez końca), potem STA próbuje co najmniej 2 minuty.
+  // Wznawiamy też po 60 s bez klientów.
   if (apMode && !connected) {
     const bool clients = WiFi.softAPgetStationNum() > 0;
     if (clients) apIdleSince = millis();
-    if (clients && !staPaused && staSsid.length() && WiFi.getMode() == WIFI_AP_STA) {
+    const bool mayPause = staResumedAt == 0 || millis() - staResumedAt > 120000UL;
+    if (clients && !staPaused && mayPause && staSsid.length() && WiFi.getMode() == WIFI_AP_STA) {
       WiFi.setAutoReconnect(false);
       WiFi.disconnect(false);
       staPaused = true;
-    } else if (!clients && staPaused && millis() - apIdleSince > 60000UL) {
+      staPausedAt = millis();
+    } else if (staPaused && ((!clients && millis() - apIdleSince > 60000UL) || millis() - staPausedAt > 600000UL)) {
+      staResumedAt = millis();
       staPaused = false;
       WiFi.setAutoReconnect(true);
       WiFi.begin(staSsid.c_str(), staPass.c_str());

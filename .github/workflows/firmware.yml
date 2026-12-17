@@ -1,0 +1,68 @@
+# Buduje firmware do wgrania przez WiFi (build/geekmagic_custom.bin.gz) i sprawdza go.
+#  * każdy push / pull request: testy + build, pliki do pobrania w zakładce Actions (artefakt "firmware"),
+#  * tag v* (np. v0.3.0): dodatkowo wydanie (Releases) z plikami .bin.gz, .bin i sumami SHA-256.
+# Build kończy się błędem, jeśli tools/check_image.py uzna obraz za niebezpieczny (np. droga w jedną stronę).
+name: firmware
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # tylko do utworzenia wydania przy tagu v*
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Narzędzia systemowe
+        run: sudo apt-get update && sudo apt-get install -y universal-ctags python3-pil
+
+      - name: Pamięć podręczna SDK (rdzeń ESP8266, biblioteki, arduino-cli)
+        uses: actions/cache@v4
+        with:
+          path: .sdk
+          key: sdk-${{ hashFiles('tools/setup_toolchain.sh') }}
+
+      - name: Testy na PC (sprawdzanie obrazów, harmonogramy, symulator ekranu)
+        run: |
+          g++ -std=c++17 -I firmware/geekmagic_custom tools/sim/test_schedule.cpp firmware/geekmagic_custom/schedule.cpp -o /tmp/test_schedule
+          /tmp/test_schedule
+          bash tools/sim/render.sh /tmp/sim_img
+
+      - name: Build firmware (+ check_image.py)
+        run: ./build.sh
+
+      - name: Testy sprawdzania obrazów na zbudowanym pliku
+        run: tools/test_image_check/run.sh
+
+      - name: Sumy kontrolne
+        run: |
+          cd build
+          sha256sum geekmagic_custom.bin geekmagic_custom.bin.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          python3 ../tools/check_image.py geekmagic_custom.bin.gz | tee check_image.txt
+
+      - name: Artefakt do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/geekmagic_custom.bin.gz
+            build/geekmagic_custom.bin
+            build/SHA256SUMS.txt
+            build/check_image.txt
+
+      - name: Wydanie (tylko tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "GeekMagic-Custom $GITHUB_REF_NAME" \
+            --notes "Do wgrania przez http://<IP>/update: **geekmagic_custom.bin.gz**. Pierwsze wgranie ze strony oryginalnego firmware – wyłącznie .bin.gz. Wynik check_image.py w pliku check_image.txt." \
+            build/geekmagic_custom.bin.gz build/geekmagic_custom.bin build/SHA256SUMS.txt build/check_image.txt

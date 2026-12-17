@@ -64,6 +64,14 @@ String returnPathError(uint32_t imageSize) {
   return String();
 }
 
+String gzipSizeError() {
+  const uint32_t isize = ImageCheck::gzipIsize(tail);
+  if (isize < 4096 || isize > SKETCH_AREA)
+    return String(F("Nieprawidlowy rozmiar obrazu po rozpakowaniu (stopka gzip: ")) + isize +
+           F(" B) - eboot nadpisalby system plikow");
+  return String();
+}
+
 void pushTail(const uint8_t* d, size_t n) {
   for (size_t i = n > 4 ? n - 4 : 0; i < n; i++) {
     memmove(tail, tail + 1, 3);
@@ -168,10 +176,10 @@ void handleUpload() {
     if (gzipped && exactSize && received + up.currentSize == expected) {
       // Ostatni fragment: eboot rozpakuje tyle bajtów, ile podaje stopka gzip - sprawdzamy to
       // PRZED zapisaniem ostatniego fragmentu (bez kompletu danych Updater niczego nie zatwierdzi).
-      const uint32_t isize = ImageCheck::gzipIsize(tail);
-      String err;
-      if (isize < 4096 || isize > SKETCH_AREA) err = F("Nieprawidlowy rozmiar obrazu po rozpakowaniu (stopka gzip)");
-      else err = returnPathError(isize);
+      // Rozmiar spoza obszaru firmware to twarda blokada (także z force): eboot nadpisałby LittleFS.
+      const String hard = gzipSizeError();
+      if (hard.length()) return fail(hard);
+      const String err = returnPathError(ImageCheck::gzipIsize(tail));
       if (err.length() && !forced) return fail(err);
     }
     if (Update.write(up.buf, up.currentSize) != up.currentSize) return fail(Update.getErrorString());
@@ -179,6 +187,10 @@ void handleUpload() {
   } else if (up.status == UPLOAD_FILE_END) {
     if (lastError.length() || Update.hasError() || !Update.isRunning()) return fail(F("Nie odebrano pliku"));
     if (exactSize && received != expected) return fail(F("Niekompletny plik"));
+    if (gzipped && !exactSize) {  // force bez ?size: stopkę sprawdzamy tutaj, przed zatwierdzeniem
+      const String hard = gzipSizeError();
+      if (hard.length()) return fail(hard);
+    }
     // Przy znanym rozmiarze wymagamy kompletu (end(false)); MD5 sprawdza Updater przed zleceniem kopii.
     if (Update.end(!exactSize)) {
       committed = true;
