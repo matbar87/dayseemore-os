@@ -145,7 +145,8 @@ Wnioski:
    Opcjonalnie sprawdź plik: `python3 tools/check_image.py FW-Smalltv-Ultra-V9.0.50.bin --current-size 414688`
    (skrypt przyjmuje też bezpośrednio `.zip`).
 2. Otwórz `http://<IP urządzenia>/update` (albo `http://192.168.4.1/update` w trybie AP),
-   wybierz plik i kliknij „Sprawdź i wgraj”. Strona rozpozna „Oryginalny firmware GeekMagic SmallTV-Ultra-V9.0.50”.
+   wybierz plik (strona od razu go sprawdzi i rozpozna „Oryginalny firmware GeekMagic SmallTV-Ultra-V9.0.50”),
+   potem kliknij „Wgraj oryginał teraz”. Przycisk „Zapisz jako kopię oryginału” tylko przechowuje plik na później.
 3. Po restarcie oryginał startuje z dotychczasowymi ustawieniami, bo jego pliki w LittleFS nie były ruszane.
 
 ## 8. Ostatnia deska ratunku: UART

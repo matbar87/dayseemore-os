@@ -11,7 +11,8 @@ body{font-family:system-ui,sans-serif;max-width:720px;margin:1em auto;padding:0 
 a{color:#6cf}h1{font-size:1.4em}fieldset{border:1px solid #444;border-radius:8px;margin:1em 0}
 input,select,button{font-size:1em;margin:.2em 0;padding:.3em}button{cursor:pointer}
 .ok{color:#6f6}.bad{color:#f66}.warn{color:#fc6}pre{white-space:pre-wrap;background:#222;padding:.5em;border-radius:6px}
-label{display:block}
+label{display:block}button:disabled{opacity:.45;cursor:default}button.danger{background:#7a1f1f;color:#fff;border:1px solid #c44}
+button{display:block;width:100%;max-width:420px}fieldset p{margin:.8em 0 .3em}
 )CSS";
 
 // Panel główny: web/panel.html -> web_panel.h (gzip, tools/make_web.py).
@@ -24,10 +25,12 @@ static const char PAGE_UPDATE[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="pl">
 (plik <code>FW-Smalltv-Ultra-V9.x.bin</code> z repozytorium producenta, wypakowany z .zip) lub inny obraz
 Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</p>
 <fieldset>
-<input type="file" id="f" accept=".bin,.gz"><br>
-<label><input type="checkbox" id="force"> Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</label>
-<button id="btn" onclick="go()">Sprawdź i wgraj</button>
-<button id="keep" onclick="keepCopy()" hidden>Tylko zapisz na urządzeniu jako kopię oryginału</button>
+<p>1. Wybierz plik &ndash; zostanie od razu sprawdzony (nic jeszcze nie jest wgrywane).</p>
+<input type="file" id="f" accept=".bin,.gz" onchange="check()"><br>
+<label><input type="checkbox" id="force" onchange="check()"> Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</label>
+<p>2. Wybierz, co zrobić z plikiem:</p>
+<button id="keep" onclick="keepCopy()" disabled>Zapisz jako kopię oryginału (obecny firmware zostaje)</button>
+<button id="btn" onclick="flash()" disabled>Wgraj jako firmware</button>
 <progress id="p" max="100" value="0" style="width:100%"></progress>
 <pre id="log"></pre></fieldset>
 <p><a href="/">&larr; Powrót</a></p>
@@ -70,8 +73,8 @@ async function prepStock(raw,ver,orig){
  let gz=await pipe(raw,new CompressionStream('gzip'));if(orig&&orig.length<=gz.length)gz=orig;
  if(gz.length>RET)throw new Error(`spakowany oryginał ma ${kb(gz.length)}, więcej niż zapas na powrót (${kb(RET)})`);
  if(!same(await pipe(gz,new DecompressionStream('gzip')),raw))throw new Error('kompresja nie zgadza się z oryginałem');
- stock={gz,ver,crc:crc32(gz)};keep.hidden=false;
- L('Możesz też zapisać ten oryginał na urządzeniu ('+kb(gz.length)+'), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','ok');
+ stock={gz,ver,crc:crc32(gz)};keep.disabled=false;
+ L('Ten oryginał można zapisać na urządzeniu ('+kb(gz.length)+'), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','ok');
 }
 async function keepCopy(){
  if(!stock)return;keep.disabled=true;
@@ -80,8 +83,8 @@ async function keepCopy(){
  x.open('POST','/api/stockfw?size='+stock.gz.length+'&crc='+stock.crc.toString(16).padStart(8,'0')+'&name='+encodeURIComponent(stock.ver));
  x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
  x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){}
-  if(r.ok)L('Zapisano kopię oryginału ('+stock.ver+') na urządzeniu. Obecny firmware działa dalej bez zmian.','ok');
-  else L('Nie zapisano kopii: '+(r.error||x.status),'bad');keep.disabled=false};
+  if(r.ok)L('Zapisano kopię oryginału ('+stock.ver+') na urządzeniu. Obecny firmware działa dalej bez zmian. Możesz zamknąć tę stronę.','ok');
+  else{L('Nie zapisano kopii: '+(r.error||x.status),'bad');keep.disabled=false}};
  x.onerror=()=>{L('Błąd połączenia przy zapisie kopii.','bad');keep.disabled=false};
  x.send(fd);
 }
@@ -93,37 +96,48 @@ function describe(d){
  if(find(d,'GeekMagic')>=0||find(d,'SmallTV')>=0)return 'Firmware GeekMagic INNEGO modelu?';
  return 'Nieznany obraz Arduino ESP8266';
 }
-async function go(){
- log.innerHTML='';const file=f.files[0];if(!file)return L('Wybierz plik.','bad');
+let ready=null,seq=0;
+async function check(){
+ const my=++seq;log.innerHTML='';p.value=0;ready=null;stock=null;btn.disabled=keep.disabled=true;btn.textContent='Wgraj jako firmware';
+ const file=f.files[0];if(!file)return;
  const info=await (await fetch('/api/info')).json();
  let data=new Uint8Array(await file.arrayBuffer()),raw=data;
  const gz=data[0]===0x1F&&data[1]===0x8B;
  if(gz){try{raw=await pipe(data,new DecompressionStream('gzip'))}catch(e){return L('Uszkodzony plik .gz','bad')}}
+ if(my!==seq)return;
  L(`Plik: ${file.name}, ${kb(data.length)}${gz?' (gzip, po rozpakowaniu '+kb(raw.length)+')':''}`);
  let errs=[],tooBig=false;
  const what=raw[0]===0xE9?describe(raw):'';if(what)L('Rozpoznano: '+what,'ok');
- stock=null;keep.hidden=true;
  const ver=(what.match(/Ultra-V9\.\d+\.\d+/)||[])[0];
  if(what.includes('INNEGO'))errs.push('Wygląda na firmware innego modelu GeekMagic - producent ostrzega, że może nie działać.');
  errs=errs.concat(checkFw(raw,info));
  if(data.length>info.ota_free&&!gz){L(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,'warn');data=await pipe(raw,new CompressionStream('gzip'));L('Po kompresji: '+kb(data.length))}
  if(data.length>info.ota_free){tooBig=true;errs.push(`Nie zmieści się obok działającego firmware: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`)}
  if(ver&&!errs.length&&info.fw==='GeekMagic-Custom'){try{await prepStock(raw,ver,gz?data:null)}catch(e){L('Kopii nie da się przygotować: '+e.message,'warn')}}
+ if(my!==seq)return;
  errs.forEach(e=>L(e,'bad'));
  if(tooBig&&info.fw==='GeekMagic-Custom'){
   L('Wgraj go w dwóch krokach (bezpiecznie): 1) wróć do oryginału (panel: Urządzenie → Powrót do oryginalnego firmware), '+
     '2) na stronie aktualizacji oryginału (http://'+location.host+'/update) wgraj ten plik .bin.gz. Ustawienia tego firmware zostaną zachowane.','warn');
-  return L('Przerwano. Obecny firmware pozostaje bez zmian.','bad');
+  return L('Nie można wgrać tego pliku tutaj. Obecny firmware pozostaje bez zmian.','bad');
  }
- if(errs.length&&!force.checked)return L('Przerwano. Obecny firmware pozostaje bez zmian.','bad');
- if(!confirm('Wgrać? Nie odłączaj zasilania przez ok. 1 minutę.'))return;
+ if(errs.length&&!force.checked)return L('Nie można wgrać tego pliku. Obecny firmware pozostaje bez zmian.','bad');
+ ready={data,name:file.name,ver};btn.disabled=false;
+ if(ver){btn.textContent='Wgraj oryginał teraz (zastąpi ten firmware)';btn.className='danger'}else btn.className='';
+ L(ver?'Plik gotowy. „Zapisz jako kopię” tylko przechowa oryginał na później; „Wgraj oryginał teraz” od razu przełączy urządzenie na firmware producenta.'
+      :'Plik gotowy do wgrania. Kliknij „Wgraj jako firmware”.','ok');
+}
+function flash(){
+ if(!ready)return;const {data,name,ver}=ready;
+ if(!confirm(ver?'Wgrać ORYGINALNY firmware producenta zamiast tego? Urządzenie przełączy się na oryginał. Nie odłączaj zasilania przez ok. 1 minutę.'
+                :'Wgrać? Nie odłączaj zasilania przez ok. 1 minutę.'))return;
  L('Liczę sumę MD5...');const sum=md5(data);
- const fd=new FormData();fd.append('firmware',new Blob([data]),file.name);
+ const fd=new FormData();fd.append('firmware',new Blob([data]),name);
  const x=new XMLHttpRequest();
  x.open('POST','/update?size='+data.length+'&md5='+sum+(force.checked?'&force=1':''));
  x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
- x.onload=()=>{L(x.responseText,x.status==200?'ok':'bad');if(x.status==200)L('Urządzenie się restartuje. Odśwież stronę za ok. 30 s (adres IP może się zmienić).')};
- x.onerror=()=>L('Błąd połączenia - jeśli nie było komunikatu OK, firmware nie został zmieniony.','bad');
- btn.disabled=true;x.send(fd);
+ x.onload=()=>{L(x.responseText,x.status==200?'ok':'bad');if(x.status==200)L('Urządzenie się restartuje. Odśwież stronę za ok. 30 s (adres IP może się zmienić).');else btn.disabled=false};
+ x.onerror=()=>{L('Błąd połączenia - jeśli nie było komunikatu OK, firmware nie został zmieniony.','bad');btn.disabled=false};
+ btn.disabled=keep.disabled=true;f.disabled=true;x.send(fd);
 }
 </script></body></html>)HTML";
