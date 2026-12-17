@@ -7,9 +7,9 @@
 extern const uint8_t FONT_CLOCK[];
 // Barlow-Medium.ttf 48px, 13 glifów, ascent 39, descent 0, 10117 B
 extern const uint8_t FONT_TEMP[];
-// Barlow-Medium.ttf 22px, 17 glifów, ascent 19, descent 2, 3156 B
+// Barlow-Medium.ttf 22px, 13 glifów, ascent 16, descent 0, 2700 B
 extern const uint8_t FONT_VALUE[];
-// Barlow-Medium.ttf 17px, 115 glifów, ascent 16, descent 3, 14999 B
+// Barlow-Medium.ttf 17px, 108 glifów, ascent 16, descent 3, 14263 B
 extern const uint8_t FONT_TEXT[];
-// Barlow-Medium.ttf 14px, 115 glifów, ascent 14, descent 3, 12101 B
+// Barlow-Medium.ttf 14px, 108 glifów, ascent 14, descent 3, 11492 B
 extern const uint8_t FONT_SMALL[];

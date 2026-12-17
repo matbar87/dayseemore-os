@@ -56,6 +56,8 @@ button:disabled{opacity:.5;cursor:default}
 .msg{font-size:13px;color:var(--muted)}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .big{font:600 34px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:1px}
 .state{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#alarmBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;max-width:calc(100% - 24px);padding:12px 16px;border-radius:var(--r);background:#3b1d0b;border:1px solid #9a4a12;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#alarmBar[hidden]{display:none}
 .state.alarm{background:#3b1d0b;border-color:#9a4a12}
 .wx{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .wx>div{flex:1 1 120px;min-width:0}
@@ -249,6 +251,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <div class="row"><div><label>Alarm miga przez (sekundy)</label><input type="number" id="alarm_sec" min="5" max="3600"></div><div></div></div>
     <div class="btns"><button class="pri" data-save="tm_name,tm_mode,tm_dur,tm_at,tm_rep,alarm_sec">Zapisz</button><span class="msg"></span></div>
   </div>
+  <div class="card">
+    <h2>Dźwięk alarmu</h2>
+    <label class="check"><input type="checkbox" id="snd">Graj alarm w tej przeglądarce, gdy panel jest otwarty</label>
+    <p class="note">Urządzenie nie ma głośnika, więc dźwięk gra przeglądarka (telefon lub komputer). Panel musi być otwarty – może być w tle, ale przeglądarki w tle odpytują rzadziej, więc dźwięk może się spóźnić o kilka sekund. Przeglądarka pozwala grać dopiero po kliknięciu na stronie. Ustawienie jest zapamiętane w tej przeglądarce.</p>
+    <div class="btns"><button id="sndTest">Test dźwięku</button><span class="msg"></span></div>
+  </div>
 </section>
 
 <!-- ============ STOPER ============ -->
@@ -417,6 +425,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 </div>
 
+<div id="alarmBar" hidden><b>Czas minął!</b><span class="msg" id="alarmHint"></span><button class="danger" data-tm="dismiss">Wycisz alarm</button></div>
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'];
@@ -662,7 +671,7 @@ function render(){
   // minutnik / stoper
   const tmTxt=t.remaining<0?'--:--:--':hms(t.remaining),tmSt=[t.alarm?'ALARM – czas minął!':t.status,t.info].filter(Boolean).join(' · ');
   $('tmBig').textContent=$('ovTm').textContent=tmTxt;$('tmStatus').textContent=$('ovTmSt').textContent=tmSt;
-  $('tmState').classList.toggle('alarm',t.alarm);$$('[data-tm=dismiss]').forEach(b=>b.hidden=!t.alarm);
+  $('tmState').classList.toggle('alarm',t.alarm);$('alarmBar').hidden=!t.alarm;alarmSound(t.alarm);$$('[data-tm=dismiss]').forEach(b=>b.hidden=!t.alarm);
   const swSt=[s.status,s.info].filter(Boolean).join(' · ');
   $('swBig').textContent=$('ovSw').textContent=hms(s.elapsed);$('swStatus').textContent=$('ovSwSt').textContent=swSt;
   $('ovTmName').textContent=S.tm_name||'Minutnik';$('ovSwName').textContent=S.sw_name||'Stoper';
@@ -670,7 +679,24 @@ function render(){
   $('dotSw').hidden=!s.running;
 }
 let pollT;
-async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent='Brak połączenia z urządzeniem';$('pNet').className='pill bad'}pollT=setTimeout(poll,document.hidden?10000:1000)}
+// ---- dźwięk alarmu (Web Audio; przeglądarka wymaga wcześniejszego kliknięcia na stronie) ----
+let AC=null,beepT=null;
+const sndOn=()=>{try{return localStorage.getItem('gmSnd')!=='0'}catch(e){return true}};
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(sndOn())audio()},{passive:true}));
+function beep(){const a=audio();if(!a||a.state!=='running')return false;const t0=a.currentTime+0.02;
+  for(let i=0;i<3;i++){const o=a.createOscillator(),g=a.createGain(),t=t0+i*0.22;o.type='square';o.frequency.value=i==2?1175:880;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.2,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.18)}
+  return true}
+function alarmSound(on){
+  if(on&&sndOn()){if(!beepT){const f=()=>{$('alarmHint').textContent=beep()?'':'Kliknij gdziekolwiek, aby włączyć dźwięk.'};f();beepT=setInterval(f,1300)}}
+  else if(beepT){clearInterval(beepT);beepT=null;$('alarmHint').textContent=''}
+}
+$('snd').checked=sndOn();
+$('snd').onchange=e=>{try{localStorage.setItem('gmSnd',e.target.checked?'1':'0')}catch(x){}if(e.target.checked)audio();else alarmSound(false)};
+$('sndTest').onclick=e=>{const a=audio();Promise.resolve(a&&a.resume?a.resume():0).catch(()=>{}).then(()=>{const ok=beep();flash(e.target,ok?'Słychać?':'Przeglądarka zablokowała dźwięk',ok?'ok':'bad')})};
+async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent='Brak połączenia z urządzeniem';$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm)?2000:10000)}
 let shotT;
 function shot(){clearTimeout(shotT);if(st&&st.rescue)return;const img=new Image();
   img.onload=()=>$$('.shot').forEach(e=>e.src=img.src);

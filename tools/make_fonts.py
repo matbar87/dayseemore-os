@@ -24,7 +24,10 @@ FONTS = os.path.join(ROOT, "fonts")
 OUT_H = os.path.join(ROOT, "firmware", "geekmagic_custom", "fonts.h")
 OUT_C = os.path.join(ROOT, "firmware", "geekmagic_custom", "fonts.cpp")
 
-ASCII = "".join(chr(c) for c in range(0x21, 0x7F))
+# Tekst może pochodzić z zewnątrz (tytuły wydarzeń, miasto, nazwa sieci), więc zostaje prawie całe
+# ASCII. Pominięte są tylko rzadkie symbole: brakujący znak TFT_eSPI rysuje jako prostokąt.
+RARE = "^`~|\\{}"
+ASCII = "".join(chr(c) for c in range(0x21, 0x7F) if chr(c) not in RARE)
 POLISH = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 TEXT = ASCII + POLISH + "°·–"
 
@@ -32,7 +35,7 @@ TEXT = ASCII + POLISH + "°·–"
 SPECS = [
     ("FONT_CLOCK", "Barlow-SemiBold.ttf", 60, "0123456789:-"),
     ("FONT_TEMP", "Barlow-Medium.ttf", 48, "0123456789-:°"),
-    ("FONT_VALUE", "Barlow-Medium.ttf", 22, "0123456789-+:.,%°"),
+    ("FONT_VALUE", "Barlow-Medium.ttf", 22, "0123456789-:%"),
     ("FONT_TEXT", "Barlow-Medium.ttf", 17, TEXT),
     ("FONT_SMALL", "Barlow-Medium.ttf", 14, TEXT),
 ]
