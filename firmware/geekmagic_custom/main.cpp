@@ -35,6 +35,9 @@ static bool rescueMode = false;
 static bool apMode = false;
 static bool mdnsStarted = false;
 static uint32_t wifiStart = 0;
+static String staSsid, staPass;   // sieć, z którą łączy się STA
+static bool staPaused = false;     // STA wstrzymane, bo ktoś korzysta z awaryjnego AP
+static uint32_t apIdleSince = 0;   // od kiedy nikt nie jest podłączony do AP
 static uint32_t restartAt = 0;  // != 0: zaplanowany restart (po wysłaniu odpowiedzi)
 
 // ---------------------------------------------------------------- Wi-Fi
@@ -54,15 +57,20 @@ static void startWifi() {
     startAp();
     return;
   }
-  WiFi.mode(WIFI_STA);
   // Kolejność: nasza konfiguracja -> dane zapisane przez SDK (stock) -> /wifi.json stocku.
+  // Zapamiętujemy je, bo po WiFi.disconnect() (wstrzymanie STA) SDK zapomina bieżącą konfigurację.
   if (settings.ownWifi) {
-    WiFi.begin(settings.ssid.c_str(), settings.pass.c_str());
+    staSsid = settings.ssid;
+    staPass = settings.pass;
   } else if (WiFi.SSID().length()) {
-    WiFi.begin();
-  } else if (settings.ssid.length()) {
-    WiFi.begin(settings.ssid.c_str(), settings.pass.c_str());
+    staSsid = WiFi.SSID();
+    staPass = WiFi.psk();
+  } else {
+    staSsid = settings.ssid;
+    staPass = settings.pass;
   }
+  WiFi.mode(WIFI_STA);
+  if (staSsid.length()) WiFi.begin(staSsid.c_str(), staPass.c_str());
   wifiStart = millis();
 }
 
@@ -280,7 +288,12 @@ static void handleScreenshot() {
   server.setContentLength(sizeof hdr + W * H * 2);
   server.send(200, F("image/bmp"), "");
   server.sendContent(reinterpret_cast<const char*>(hdr), sizeof hdr);
-  static uint8_t row[W * 2];
+  std::unique_ptr<uint8_t[]> rowBuf(new (std::nothrow) uint8_t[W * 2]);
+  if (!rowBuf) {
+    Display::canvas().deleteLayer(strip);
+    return;  // nagłówek już wysłany; przeglądarka dostanie niepełny obraz
+  }
+  uint8_t* row = rowBuf.get();
   TFT_eSprite* spr = strip->sprite();
   for (int y0 = 0; y0 < H && server.client().connected(); y0 += STRIP) {
     spr->fillSprite(0);
@@ -292,7 +305,7 @@ static void handleScreenshot() {
         row[2 * x] = c & 0xFF;
         row[2 * x + 1] = c >> 8;
       }
-      server.sendContent(reinterpret_cast<const char*>(row), sizeof row);
+      server.sendContent(reinterpret_cast<const char*>(row), W * 2);
     }
     yield();
   }
@@ -413,10 +426,14 @@ static void setupWeb() {
   });
   server.on(F("/api/factory"), HTTP_POST, []() {
     if (!auth()) return;
-    settings.factoryReset(server.arg("keepwifi") == "1");
+    if (!settings.factoryReset(server.arg("keepwifi") == "1")) {
+      server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
+      return;
+    }
     sendOk();
     restartAt = millis() + 800;
   });
+  WebAuth::setup(server);
   Ota::setup(server);
   StockFw::setup(server, []() {
     if (!rescueMode) Ui::message("Przywracanie oryginału", "nie wyłączaj zasilania", nullptr);
@@ -432,8 +449,8 @@ static void setupWeb() {
 // ---------------------------------------------------------------- setup / loop
 
 void setup() {
-  rescueMode = SafeBoot::begin();  // montuje też LittleFS (bez autoformatu!)
-  settings.load();
+  rescueMode = SafeBoot::begin();  // montuje też LittleFS (bez autoformatu!), chyba że tryb głęboki
+  if (!SafeBoot::deepRescue()) settings.load();  // głęboki tryb ratunkowy: same wartości domyślne
 
   if (!rescueMode) {
     Display::begin();
@@ -468,6 +485,21 @@ void loop() {
     if (mdnsStarted) MDNS.addService("http", "tcp", 80);
   }
   if (!connected && !apMode && millis() - wifiStart > WIFI_CONNECT_TIMEOUT_MS) startAp();
+  // ESP8266 ma jedno radio: gdy STA bez skutku szuka sieci, AP skacze po kanałach i telefon traci
+  // połączenie. Dopóki ktoś jest podłączony do AP, wstrzymujemy STA; wznawiamy po 60 s bez klientów.
+  if (apMode && !connected) {
+    const bool clients = WiFi.softAPgetStationNum() > 0;
+    if (clients) apIdleSince = millis();
+    if (clients && !staPaused && staSsid.length() && WiFi.getMode() == WIFI_AP_STA) {
+      WiFi.setAutoReconnect(false);
+      WiFi.disconnect(false);
+      staPaused = true;
+    } else if (!clients && staPaused && millis() - apIdleSince > 60000UL) {
+      staPaused = false;
+      WiFi.setAutoReconnect(true);
+      WiFi.begin(staSsid.c_str(), staPass.c_str());
+    }
+  }
   if (mdnsStarted) MDNS.update();
 
   if (rescueMode || Ota::inProgress()) return;

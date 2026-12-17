@@ -98,30 +98,39 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.3.0 (pogoda, minutnik, stoper, kalendarz z HTTPS, panel) | ≈659 000 (`.gz`: ≈457 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.3.0 | 389 120 → oryginał wraca jako `.bin.gz` (363 816) |
-| **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** (oryginał jako `.gz`) | ≈ 679 936 |
+| Nasz firmware 0.3.0 (pogoda, minutnik, stoper, kalendarz z HTTPS, panel) | ≈656 000 (`.gz`: ≈453 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.3.0 | 389 120 → oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
+| **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
 Wnioski:
 * Wgranie naszego obrazu z oryginału wymaga, by plik `.bin` lub `.bin.gz` miał ≤ 524 KB.
   Skompresowany obraz może więc rozpakować się nawet do ~660 KB.
-* Firmware większy niż ~664 KB byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
-  Strona `/update` naszego firmware i `tools/check_image.py` **blokują** takie obrazy.
-* Wersja 0.3.0 ma ≈659 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
-  Do granicy drogi powrotu zostaje ~20 KB (oryginał `.gz` ma 364 KB, wolne na OTA 389 KB). Największe pozycje:
-  czcionki z polskimi znakami (55 KB), BearSSL dla HTTPS kalendarza (~45 KB), mDNS (19 KB), panel WWW (16 KB po gzip).
-  SPIFFS (26 KB), dołączany przez TFT_eSPI, został wycięty (`tools/tft_no_spiffs.h`). Dalszy rozwój wymaga
-  oszczędności (np. rezygnacji z mDNS) – `check_image.py` i strona /update pilnują tej granicy.
+* Firmware większy niż 671 744 B byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
+  Strona `/update`, samo urządzenie (także dla `.gz`: rozmiar ze stopki gzip) i `tools/check_image.py` **blokują** takie obrazy.
+* Aktualizacja „sam na siebie” wymaga `.gz nowej wersji ≤ 1 MB − rozmiar bieżącej`, czyli w praktyce firmware
+  ≤ ~620 KB. Wersja 0.3.0 (656 KB) tego nie spełnia, więc nowsze wersje wgrywa się **przez oryginał**:
+  przywrócenie oryginału z kopii w urządzeniu, potem `/update` oryginału. Strona `/update` prowadzi przez to.
+* Wersja 0.3.0 ma ≈656 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
+  Do granicy drogi powrotu zostaje ~15 KB. Największe pozycje: BearSSL dla HTTPS kalendarza (~90 KB), czcionki
+  z polskimi znakami (55 KB), mDNS (28 KB), panel WWW (16 KB po gzip). SPIFFS (26 KB), dołączany przez TFT_eSPI,
+  został wycięty (`tools/tft_no_spiffs.h`), lwIP w wariancie bez dodatków (`lm2n`, −10 KB).
 
 ## 6. Ryzyka i zabezpieczenia
 
 | Scenariusz | Skutek bez zabezpieczeń | Zabezpieczenie w projekcie |
 |---|---|---|
-| Wgranie obrazu dla ESP32, bez bootloadera eboot, śmieci | urządzenie nie startuje → UART | Walidacja nagłówka w przeglądarce **i** na urządzeniu (magic 0xE9, rozmiar flash ≤ 4 MB, pierwszy segment = eboot @0x4010F000). Obrazy `.gz` są rozpakowywane w przeglądarce i sprawdzane tak samo. |
+| Wgranie obrazu dla ESP32, bez bootloadera eboot, śmieci | urządzenie nie startuje → UART | Walidacja nagłówka w przeglądarce **i** na urządzeniu (magic 0xE9, rozmiar flash ≤ 4 MB, pierwszy segment = eboot @0x4010F000). Dla `.gz` urządzenie rozpakowuje początek pliku (uzlib, ten sam dekompresor co eboot) i sprawdza nagłówek, a rozmiar ze stopki gzip musi mieścić się w 1 MB (eboot rozpakowuje dokładnie tyle bajtów – większy nadpisałby LittleFS). |
 | Obraz za duży na powrót do oryginału | brak powrotu przez WiFi | Blokada „droga w jedną stronę” (strona `/update`, `check_image.py`) |
 | Obraz za duży na OTA | błąd „Not enough space” | Strona sama kompresuje obraz gzipem w przeglądarce. Sprawdzono, że gzip z Chromium rozpakowuje się kodem `uzlib` z bootloadera do identycznego obrazu. |
-| Przerwany/niepełny upload | (w stocku `end(true)` może przyjąć krótszy plik) | Przeglądarka podaje `?size=`, urządzenie wymaga dokładnie tylu bajtów. Opcjonalnie `?md5=`. |
-| Nowy firmware nie łączy się z WiFi | brak dostępu | Po 25 s otwiera AP `GeekMagic-Setup` (captive portal, http://192.168.4.1) z `/update`. WiFi bierze z własnej konfiguracji, z zapisu SDK albo z `/wifi.json` oryginału (tylko odczyt). |
+| Przerwany/niepełny/uszkodzony upload | (w stocku `end(true)` może przyjąć krótszy plik); eboot nie sprawdza sumy gzip | Wymagane `?size=` i `?md5=` (bez nich tylko z `force=1`): urządzenie przyjmuje dokładnie tyle bajtów, a Updater porównuje MD5 przed zleceniem kopii. Przeglądarka wcześniej rozpakowuje cały `.gz` (sprawdza CRC). |
+| Wgranie obrazu systemu plików | przerwany zapis niszczy LittleFS (ustawienia, kopia oryginału, pliki stocku) | Nasz `/update` nie przyjmuje obrazów FS (tylko UART). |
+| Złośliwa strona w przeglądarce wysyła formularz do urządzenia (CSRF, DNS rebinding) | wgranie dowolnego firmware | Żądania z nagłówkiem `Origin` innym niż adres urządzenia i nagłówek `Host` spoza IP/nazwy urządzenia są odrzucane (403). |
+| Zapomniane hasło panelu | brak aktualizacji i powrotu | W trybie ratunkowym z cykli zasilania (fizyczny dostęp) hasło jest pomijane. Hasła nie są przycinane ze spacji. |
+| Zanik zasilania w trakcie zapisu ustawień | pusta/ucięta konfiguracja | Zapis do pliku tymczasowego, sprawdzenie rozmiaru, atomowa zamiana nazwy. |
+| Awaria przy montowaniu LittleFS lub wczytywaniu ustawień | pętla restartów także w trybie ratunkowym | Po 5 awariach z rzędu **głęboki tryb ratunkowy**: bez LittleFS i ustawień, tylko Wi-Fi z SDK, AP i `/update`. |
+| Brak pamięci przy połączeniu HTTPS (kalendarz) | restart | Próg wolnej pamięci przed połączeniem; znacznik w RTC – po awarii w trakcie TLS pobieranie wstrzymane do ręcznego odświeżenia. |
+| Nowy firmware nie łączy się z WiFi | brak dostępu | Po 25 s otwiera AP `GeekMagic-Setup` (captive portal, http://192.168.4.1) z `/update`. Gdy ktoś jest podłączony do AP, próby łączenia STA są wstrzymane (inaczej radio skacze po kanałach i telefon traci połączenie). WiFi bierze z własnej konfiguracji, z zapisu SDK albo z `/wifi.json` oryginału (tylko odczyt). |
 | Błąd w kodzie aplikacji → pętla restartów | brak dostępu | **Tryb ratunkowy**: po 3 restartach z wyjątkiem/watchdogiem albo po 4 szybkich włączeniach zasilania startuje tylko WiFi, AP i `/update` (bez ekranu i aplikacji). |
 | Awaria przed `SafeBoot::begin()` (bardzo wczesna) | → UART | Minimalny kod przed tym punktem. Testy na urządzeniu z podpiętym UART-em przed udostępnieniem wersji. |
 | Zanik zasilania podczas kopiowania przez eboot | → UART | Nie da się wyeliminować na ESP8266. Okno trwa kilka sekund. |
@@ -154,7 +163,7 @@ i `/backup/fs.bin` i zachowaj je.
 ## 9. Stan prac i co trzeba sprawdzić na urządzeniu
 
 Gotowe i sprawdzone w tym środowisku:
-* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3): 567 792 B,
+* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3): ≈656 000 B,
 * układ ekranów: ten sam kod rysujący (`screen.cpp`, `screen_tools.cpp`) skompilowany na PC w symulatorze
   (`tools/sim/`) – podglądy w `docs/img/`,
 * terminy z cyklicznością (`schedule.cpp`): testy jednostkowe z przejściem czas letni/zimowy,

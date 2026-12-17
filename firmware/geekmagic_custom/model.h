@@ -80,7 +80,7 @@ struct CalendarData {
   static const int MAX = 8;
   bool configured = false;  // podano adres skryptu i token
   bool valid = false;       // udało się pobrać dane
-  char error[48] = "";
+  char error[96] = "";
   int count = 0;
   CalEvent ev[MAX];         // posortowane: całodniowe, potem wg początku
 };

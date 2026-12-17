@@ -30,6 +30,9 @@ EBOOT_31X = "9bd6982832d8876986134cad572d7cbf425ff426fc3743c1e05c5dddd245ab9f"
 # Najnowszy oryginalny firmware w repozytorium producenta (do obliczeń budżetu).
 STOCK_RAW = 505200              # FW-Smalltv-Ultra-V9.0.50.bin
 STOCK_GZ = 363845               # ten sam plik po "gzip -9"
+# Ile miejsca na OTA musi zostać, by wrócić do oryginału: kopia w urządzeniu pakowana przez przeglądarkę
+# ma ok. 370 KB -> 92 sektory z zapasem. Ta sama wartość: RETURN_PATH_BYTES w firmware (config.h).
+RETURN_PATH = 376832
 FLASH_SIZES = {0x0: 512 << 10, 0x1: 256 << 10, 0x2: 1 << 20, 0x3: 2 << 20, 0x4: 4 << 20, 0x8: 8 << 20, 0x9: 16 << 20}
 MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}
 
@@ -109,10 +112,17 @@ def check(path, current_size):
     print(f"   po wgraniu zostanie na kolejne OTA: {free_after} B")
     if free_after >= STOCK_RAW:
         print(f"     OK - powrót do oryginału możliwy nawet surowym .bin ({STOCK_RAW} B)")
-    elif free_after >= STOCK_GZ:
-        print(f"     OK - powrót do oryginału możliwy jako .bin.gz ({STOCK_GZ} B)")
+    elif free_after >= RETURN_PATH:
+        print(f"     OK - powrót do oryginału możliwy jako .bin.gz ({STOCK_GZ} B; wymagany zapas {RETURN_PATH} B)")
     else:
-        problems.append(f"DROGA W JEDNĄ STRONĘ: po wgraniu zostanie {free_after} B, a oryginał .gz ma {STOCK_GZ} B")
+        problems.append(f"DROGA W JEDNĄ STRONĘ: po wgraniu zostanie {free_after} B, a powrót wymaga {RETURN_PATH} B")
+    if b"GeekMagic-Custom" in raw:
+        # Kolejna wersja podobnej wielkości wgrywana z działającego tego firmware.
+        if gz_size <= free_after:
+            print(f"     aktualizacja bezpośrednio z tej wersji: OK ({gz_size} B <= {free_after} B)")
+        else:
+            notes.append(f"wersja tej wielkości NIE zaktualizuje się bezpośrednio sama na siebie ({gz_size} B .gz > "
+                         f"{free_after} B wolnego): aktualizacje w dwóch krokach - powrót do oryginału, potem /update oryginału")
 
     for n in notes:
         print("   - " + n)

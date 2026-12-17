@@ -5,6 +5,7 @@
 #include <WiFiClientSecureBearSSL.h>
 #include <time.h>
 #include "google_roots.h"
+#include "safe_boot.h"
 #include "settings.h"
 
 namespace {
@@ -15,6 +16,16 @@ bool force = true;
 uint32_t lastAttemptMs = 0, lastOkMs = 0;
 bool everOk = false;
 int lastYday = -1;
+// Poprzedni start zakończył się awarią w trakcie połączenia TLS: nie łączymy się automatycznie,
+// dopóki użytkownik nie odświeży kalendarza ręcznie (inaczej groziłaby pętla restartów).
+bool pausedAfterCrash = false;
+bool crashChecked = false;
+
+// Znacznik w pamięci RTC na czas połączenia TLS (patrz SafeBoot::markRisky).
+struct RiskGuard {
+  RiskGuard() { SafeBoot::markRisky(SafeBoot::RISK_TLS); }
+  ~RiskGuard() { SafeBoot::clearRisky(); }
+};
 
 const time_t TIME_VALID = 1600000000;
 
@@ -59,11 +70,15 @@ bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
     err = F("brak synchronizacji czasu");
     return false;
   }
-  // TLS potrzebuje ok. 25 KB ciągłej pamięci (bufor 16 KB + kontekst BearSSL).
-  if (ESP.getMaxFreeBlockSize() < 22000) {
-    err = String(F("za mało pamięci (")) + ESP.getMaxFreeBlockSize() + F(" B)");
+  // TLS potrzebuje ok. 33 KB: stos BearSSL (5,7 KB), bufor odbioru 16,7 KB w jednym kawałku,
+  // konteksty SSL/X.509 (~7 KB), certyfikaty główne i bufory HTTP. Brak pamięci w trakcie
+  // połączenia kończy się restartem, więc sprawdzamy z zapasem i wolimy zgłosić błąd.
+  const uint32_t heap = ESP.getFreeHeap(), block = ESP.getMaxFreeBlockSize();
+  if (heap < 36000 || block < 20000) {
+    err = String(F("za mało pamięci na HTTPS (wolne ")) + heap + F(" B, blok ") + block + F(" B)");
     return false;
   }
+  RiskGuard guard;
   BearSSL::X509List roots(GOOGLE_ROOTS);
   BearSSL::WiFiClientSecure client;
   client.setTrustAnchors(&roots);
@@ -177,6 +192,14 @@ void Calendar::loop() {
     cal.configured = true;
     changed = true;
   }
+  if (!crashChecked) {
+    crashChecked = true;
+    if (SafeBoot::crashedIn() == SafeBoot::RISK_TLS) {
+      pausedAfterCrash = true;
+      setError(F("restart w trakcie pobierania - odśwież ręcznie w panelu"));
+    }
+  }
+  if (pausedAfterCrash) return;
   if (WiFi.status() != WL_CONNECTED) return;
   const time_t now = time(nullptr);
   if (now < TIME_VALID) return;
@@ -196,6 +219,8 @@ void Calendar::loop() {
 }
 
 void Calendar::refreshNow() {
+  pausedAfterCrash = false;
+  crashChecked = true;
   force = true;
   cal.error[0] = 0;
   changed = true;

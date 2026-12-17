@@ -52,7 +52,7 @@ struct Settings {
   // Ustawia pole z formularza panelu. Zwraca false dla nieznanego klucza.
   // needRestart ustawiane, gdy zmiana dotyczy Wi-Fi / nazwy hosta.
   bool apply(const String& key, const String& value, bool& needRestart);
-  void factoryReset(bool keepWifi);
+  bool factoryReset(bool keepWifi);
   bool locationSet() const { return !isnan(lat) && !isnan(lon); }
 };
 

@@ -2,9 +2,9 @@
 #pragma once
 #include <Arduino.h>
 
-// Ile miejsca na OTA musi zostać po wgraniu obrazu, aby dało się wrócić do oryginału.
-// Oryginalny firmware SmallTV-Ultra 9.0.24..9.0.50 po "gzip -9" ma 357..364 KB -> 0x5A000 z zapasem.
-#define RETURN_PATH_BYTES "368640"
+#include "config.h"
+#define GM_STR2(x) #x
+#define GM_STR(x) GM_STR2(x)
 
 static const char PAGE_CSS[] PROGMEM = R"CSS(
 body{font-family:system-ui,sans-serif;max-width:720px;margin:1em auto;padding:0 1em;background:#111;color:#eee}
@@ -20,11 +20,10 @@ static const char PAGE_UPDATE[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="pl">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Aktualizacja</title>
 <link rel="stylesheet" href="/style.css"></head><body>
 <h1>Aktualizacja firmware</h1>
-<p>Można wgrać: ten firmware (nowszą wersję), <b>oryginalny firmware GeekMagic</b>
+<p>Można wgrać: ten firmware (nowszą wersję; jeśli nie zmieści się obok obecnego, strona podpowie drogę przez oryginał), <b>oryginalny firmware GeekMagic</b>
 (plik <code>FW-Smalltv-Ultra-V9.x.bin</code> z repozytorium producenta, wypakowany z .zip) lub inny obraz
 Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</p>
 <fieldset>
-<label><select id="t"><option value="fw">Firmware</option><option value="fs">System plików (obraz LittleFS)</option></select></label>
 <input type="file" id="f" accept=".bin,.gz"><br>
 <label><input type="checkbox" id="force"> Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</label>
 <button id="btn" onclick="go()">Sprawdź i wgraj</button>
@@ -33,10 +32,20 @@ Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</
 <pre id="log"></pre></fieldset>
 <p><a href="/">&larr; Powrót</a></p>
 <script>
-const RET=)HTML" RETURN_PATH_BYTES R"HTML(;
+const RET=)HTML" GM_STR(RETURN_PATH_BYTES) R"HTML(;
 const L=(m,c)=>{log.innerHTML+=`<span class="${c||''}">${m}</span>\n`};
 const kb=v=>(v/1024).toFixed(1)+' KB';
 const u32=(d,o)=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;
+// MD5 (RFC 1321): urządzenie porównuje sumę przed zleceniem kopii obrazu bootloaderowi.
+const md5=d=>{const K=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*2**32)>>>0;
+ const n=d.length,l=(((n+8)>>6)+1)*64,b=new Uint8Array(l);b.set(d);b[n]=128;const v=new DataView(b.buffer);
+ v.setUint32(l-8,(n*8)>>>0,true);v.setUint32(l-4,Math.floor(n/536870912),true);let h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476];
+ for(let o=0;o<l;o+=64){let a=h[0],B=h[1],c=h[2],e=h[3];
+  for(let i=0;i<64;i++){const r=i>>4;let f,g;
+   if(r==0){f=(B&c)|(~B&e);g=i}else if(r==1){f=(e&B)|(~e&c);g=(5*i+1)&15}else if(r==2){f=B^c^e;g=(3*i+5)&15}else{f=c^(B|~e);g=(7*i)&15}
+   const t=e;e=c;c=B;const x=(a+f+K[i]+v.getUint32(o+g*4,true))|0,s=S[r*4+(i&3)];B=(B+((x<<s)|(x>>>(32-s))))|0;a=t}
+  h=[(h[0]+a)|0,(h[1]+B)|0,(h[2]+c)|0,(h[3]+e)|0]}
+ return h.map(x=>[0,8,16,24].map(s=>((x>>>s)&255).toString(16).padStart(2,'0')).join('')).join('')};
 const pipe=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
 const find=(d,s)=>{const b=new TextEncoder().encode(s);outer:for(let i=0;i<=d.length-b.length;i++){for(let j=0;j<b.length;j++)if(d[i+j]!==b[j])continue outer;return i}return -1};
 function checkFw(d,info){
@@ -56,8 +65,9 @@ let stock=null;
 const crc32=d=>{let c=~0;for(let i=0;i<d.length;i++){c^=d[i];for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return (~c)>>>0};
 const same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
 // Kopia oryginału w pamięci urządzenia: do przywracania jednym kliknięciem z panelu.
-async function prepStock(raw,ver){
- let gz=await pipe(raw,new CompressionStream('gzip'));
+async function prepStock(raw,ver,orig){
+ // Plik .gz od użytkownika (np. firmware/stock z repozytorium, gzip -9) jest mniejszy - bierzemy go bez zmian.
+ let gz=orig||await pipe(raw,new CompressionStream('gzip'));
  if(!same(await pipe(gz,new DecompressionStream('gzip')),raw))throw new Error('kompresja nie zgadza się z oryginałem');
  stock={gz,ver,crc:crc32(gz)};keep.hidden=false;
  L('Możesz też zapisać ten oryginał na urządzeniu ('+kb(gz.length)+'), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','ok');
@@ -85,31 +95,31 @@ function describe(d){
 async function go(){
  log.innerHTML='';const file=f.files[0];if(!file)return L('Wybierz plik.','bad');
  const info=await (await fetch('/api/info')).json();
- const fs=t.value==='fs';let data=new Uint8Array(await file.arrayBuffer()),raw=data;
+ let data=new Uint8Array(await file.arrayBuffer()),raw=data;
  const gz=data[0]===0x1F&&data[1]===0x8B;
  if(gz){try{raw=await pipe(data,new DecompressionStream('gzip'))}catch(e){return L('Uszkodzony plik .gz','bad')}}
  L(`Plik: ${file.name}, ${kb(data.length)}${gz?' (gzip, po rozpakowaniu '+kb(raw.length)+')':''}`);
- let errs=[];
- if(fs){
-  if(find(raw.subarray(0,64),'littlefs')<0)errs.push('To nie wygląda na obraz LittleFS.');
-  if(raw.length>info.fs_size)errs.push('Obraz większy niż partycja FS.');
-  if(gz){data=raw;L('Obraz FS wysyłam rozpakowany.')}
- }else{
-  const what=raw[0]===0xE9?describe(raw):'';if(what)L('Rozpoznano: '+what,'ok');
-  stock=null;keep.hidden=true;
-  const ver=(what.match(/Ultra-V9\.\d+\.\d+/)||[])[0];
-  if(what.includes('INNEGO'))errs.push('Wygląda na firmware innego modelu GeekMagic - producent ostrzega, że może nie działać.');
-  errs=errs.concat(checkFw(raw,info));
-  if(data.length>info.ota_free&&!gz){L(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,'warn');data=await pipe(raw,new CompressionStream('gzip'));L('Po kompresji: '+kb(data.length))}
-  if(data.length>info.ota_free)errs.push(`Za duży nawet po kompresji: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`);
-  if(ver&&!errs.length&&info.fw==='GeekMagic-Custom'){try{await prepStock(raw,ver)}catch(e){L('Kopii nie da się przygotować: '+e.message,'warn')}}
- }
+ let errs=[],tooBig=false;
+ const what=raw[0]===0xE9?describe(raw):'';if(what)L('Rozpoznano: '+what,'ok');
+ stock=null;keep.hidden=true;
+ const ver=(what.match(/Ultra-V9\.\d+\.\d+/)||[])[0];
+ if(what.includes('INNEGO'))errs.push('Wygląda na firmware innego modelu GeekMagic - producent ostrzega, że może nie działać.');
+ errs=errs.concat(checkFw(raw,info));
+ if(data.length>info.ota_free&&!gz){L(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,'warn');data=await pipe(raw,new CompressionStream('gzip'));L('Po kompresji: '+kb(data.length))}
+ if(data.length>info.ota_free){tooBig=true;errs.push(`Nie zmieści się obok działającego firmware: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`)}
+ if(ver&&!errs.length&&info.fw==='GeekMagic-Custom'){try{await prepStock(raw,ver,gz?data:null)}catch(e){L('Kopii nie da się przygotować: '+e.message,'warn')}}
  errs.forEach(e=>L(e,'bad'));
+ if(tooBig&&info.fw==='GeekMagic-Custom'){
+  L('Wgraj go w dwóch krokach (bezpiecznie): 1) wróć do oryginału (panel: Urządzenie → Powrót do oryginalnego firmware), '+
+    '2) na stronie aktualizacji oryginału (http://'+location.host+'/update) wgraj ten plik .bin.gz. Ustawienia tego firmware zostaną zachowane.','warn');
+  return L('Przerwano. Obecny firmware pozostaje bez zmian.','bad');
+ }
  if(errs.length&&!force.checked)return L('Przerwano. Obecny firmware pozostaje bez zmian.','bad');
  if(!confirm('Wgrać? Nie odłączaj zasilania przez ok. 1 minutę.'))return;
- const fd=new FormData();fd.append(fs?'filesystem':'firmware',new Blob([data]),file.name);
+ L('Liczę sumę MD5...');const sum=md5(data);
+ const fd=new FormData();fd.append('firmware',new Blob([data]),file.name);
  const x=new XMLHttpRequest();
- x.open('POST','/update?size='+data.length+(force.checked?'&force=1':''));
+ x.open('POST','/update?size='+data.length+'&md5='+sum+(force.checked?'&force=1':''));
  x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
  x.onload=()=>{L(x.responseText,x.status==200?'ok':'bad');if(x.status==200)L('Urządzenie się restartuje. Odśwież stronę za ok. 30 s (adres IP może się zmienić).')};
  x.onerror=()=>L('Błąd połączenia - jeśli nie było komunikatu OK, firmware nie został zmieniony.','bad');

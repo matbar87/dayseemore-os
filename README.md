@@ -26,10 +26,13 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **panel WWW po polsku**: podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware,
-* `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu.
+* `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
+  nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
+* ochrona przed żądaniami z obcych stron (sprawdzanie nagłówków Origin/Host) i opcjonalne hasło panelu,
 * AP `GeekMagic-Setup` (http://192.168.4.1), gdy nie ma połączenia z WiFi,
-* tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania,
+* tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
+  gdyby zostało zapomniane); gdy awarie trwają także w nim – tryb głęboki bez systemu plików i ustawień,
 * kopie zapasowe: `/backup/flash.bin` (całe 4 MB) i `/backup/fs.bin` (LittleFS),
 * nie modyfikuje danych oryginalnego firmware. WiFi i jasność czyta z jego plików tylko do odczytu.
 
@@ -65,6 +68,18 @@ Gotowa kopia: **[firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](firmware/stock/
 Możesz też wypakować `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgrać go przez `http://<IP>/update`.
 Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈389 KB, a surowy oryginał ma 505 KB.
 Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
+
+## Aktualizacja tego firmware do nowszej wersji
+
+Wersja z kalendarzem (HTTPS) ma ≈656 KB, więc jej `.bin.gz` (≈453 KB) **nie mieści się obok działającej
+kopii** (wolne ≈389 KB). Strona `/update` to wykryje i poprowadzi przez bezpieczną drogę w dwóch krokach:
+
+1. panel → Urządzenie → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
+   `firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` przez `/update`,
+2. na stronie `/update` oryginału wgraj nowy `build/geekmagic_custom.bin.gz` (limit oryginału 536 KB).
+
+Ustawienia (`/custom/config.txt`) i kopia oryginału zostają w pamięci urządzenia. `build.sh` wypisuje, czy
+dana wersja zaktualizuje się bezpośrednio, czy wymaga tej drogi.
 Szczegóły i procedura awaryjna przez UART: [docs/ANALIZA.md](docs/ANALIZA.md#7-powrót-do-oryginalnego-firmware).
 
 ## Struktura

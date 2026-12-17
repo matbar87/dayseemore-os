@@ -1,6 +1,7 @@
 #include "stock_fw.h"
 #include <LittleFS.h>
 #include <MD5Builder.h>
+#include <memory>
 #include "config.h"
 #include "ota.h"
 #include "web_auth.h"
@@ -179,7 +180,10 @@ void handleRestore() {
   const Info i = readInfo();
   if (!i.present) return jsonErr(F("brak zapisanej kopii oryginału"));
   if (i.size > Ota::freeOtaSpace()) return jsonErr(F("kopia nie mieści się w miejscu na aktualizację"));
-  static uint8_t buf[1024];
+  std::unique_ptr<uint8_t[]> mem(new (std::nothrow) uint8_t[1024]);
+  if (!mem) return jsonErr(F("za mało pamięci"));
+  uint8_t* buf = mem.get();
+  const size_t BUF = 1024;
 
   // 1. przebieg: CRC32 (czy plik nie uległ uszkodzeniu) + MD5 dla Updatera
   File f = LittleFS.open(F_IMG, "r");
@@ -188,7 +192,7 @@ void handleRestore() {
   MD5Builder md5;
   md5.begin();
   while (f.available()) {
-    const size_t n = f.read(buf, sizeof buf);
+    const size_t n = f.read(buf, BUF);
     if (n == 0) break;
     crc = crc32Update(crc, buf, n);
     md5.add(buf, n);
@@ -206,7 +210,7 @@ void handleRestore() {
   f = LittleFS.open(F_IMG, "r");
   bool ok = (bool)f;
   while (ok && f.available()) {
-    const size_t n = f.read(buf, sizeof buf);
+    const size_t n = f.read(buf, BUF);
     if (n == 0) break;
     ok = Update.write(buf, n) == n;
     yield();

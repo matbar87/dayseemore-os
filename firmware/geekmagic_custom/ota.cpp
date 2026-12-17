@@ -5,15 +5,23 @@
 #include <ESP8266WiFi.h>
 #include <WiFiUdp.h>
 #include <flash_hal.h>
-#include <LittleFS.h>
+#include <memory>
+#include "image_check.h"
 
 // Zasady bezpieczeństwa (patrz docs/ANALIZA.md):
 //  * Obraz trafia najpierw do WOLNEGO obszaru flash. Bieżący firmware nie jest ruszany, dopóki
 //    cały plik nie zostanie odebrany i zweryfikowany. Dopiero Update.end() zleca bootloaderowi
 //    (eboot) skopiowanie obrazu. Przerwany upload = nic się nie dzieje.
 //  * Odrzucamy obrazy, które na pewno nie uruchomią się na tym urządzeniu (zły magic, za duży
-//    rozmiar flash w nagłówku, brak bootloadera eboot z Arduino ESP8266, obraz ESP32).
-//  * Gdy przeglądarka poda dokładny rozmiar (?size=N), wymagamy odebrania dokładnie N bajtów.
+//    rozmiar flash w nagłówku, brak bootloadera eboot z Arduino ESP8266, obraz ESP32). Dla plików
+//    .gz nagłówek odczytujemy po rozpakowaniu początku pliku (uzlib - ten sam dekompresor co eboot),
+//    a rozmiar po rozpakowaniu (ostatnie 4 bajty gzip) musi zmieścić się w obszarze firmware.
+//  * Wymagamy dokładnego rozmiaru (?size=N) i sumy MD5 (?md5=...): eboot nie sprawdza sumy gzip,
+//    więc uszkodzony w drodze plik zniszczyłby firmware. Updater porównuje MD5 przed zleceniem kopii.
+//  * Po wgraniu musi zostać miejsce na powrót do oryginału (RETURN_PATH_BYTES).
+//  * force=1 pomija te blokady (dla ekspertów; strona /update wymaga zaznaczenia "Wymuś").
+//  * Obrazów systemu plików NIE przyjmujemy: zapis szedłby wprost na żywą partycję LittleFS
+//    (przerwany = utrata ustawień, kopii oryginału i plików stocku).
 
 namespace {
 ESP8266WebServer* srv = nullptr;
@@ -22,51 +30,56 @@ bool restartPending = false;
 uint32_t restartAt = 0;
 String lastError;
 bool headerChecked = false;
-bool isFs = false;
 bool exactSize = false;
+bool forced = false;
+bool gzipped = false;
 bool committed = false;  // true dopiero gdy Update.end() zlecil kopiowanie obrazu
+uint32_t expected = 0, received = 0;
+String md5;
+uint8_t tail[4];         // ostatnie 4 bajty strumienia (dla gzip: rozmiar po rozpakowaniu)
+
+const uint32_t SKETCH_AREA = FS_start - 0x40200000;  // 1 MB: firmware + miejsce na OTA
 
 bool forceRequested() { return srv->hasArg("force") && srv->arg("force") == "1"; }
 
-// Rozmiar flash zakodowany w nagłówku obrazu ESP8266 (górne 4 bity bajtu 3).
-uint32_t headerFlashSize(uint8_t b3) {
-  switch (b3 >> 4) {
-    case 0x0: return 512UL * 1024;
-    case 0x1: return 256UL * 1024;
-    case 0x2: return 1UL << 20;
-    case 0x3: return 2UL << 20;
-    case 0x4: return 4UL << 20;
-    case 0x8: return 8UL << 20;
-    case 0x9: return 16UL << 20;
-    default:  return 0;
-  }
+uint32_t roundSector(uint32_t v) { return (v + 4095) & ~4095UL; }
+
+String checkRawImage(const uint8_t* d, size_t len) {
+  const char* e = ImageCheck::raw(d, len, ESP.getFlashChipRealSize());
+  return e ? String(FPSTR(e)) : String();
 }
 
-// Sprawdzenie nagłówka surowego obrazu (.bin). Zwraca pusty String, jeśli OK.
-String checkRawImage(const uint8_t* d, size_t len) {
-  if (len < 16) return F("Za krotki pierwszy blok danych");
-  if (d[0] != 0xE9) return F("To nie jest obraz ESP8266 (magic != 0xE9)");
-  const uint8_t segs = d[1];
-  if (segs == 0 || segs > 16) return F("Nieprawidlowa liczba segmentow w naglowku");
-  const uint32_t fsz = headerFlashSize(d[3]);
-  if (fsz == 0) return F("Nieznany rozmiar flash w naglowku");
-  if (fsz > ESP.getFlashChipRealSize()) return F("Obraz zbudowany dla wiekszej pamieci flash niz ma urzadzenie");
-  const uint32_t entry = d[4] | (d[5] << 8) | (d[6] << 16) | ((uint32_t)d[7] << 24);
-  const uint32_t load0 = d[8] | (d[9] << 8) | (d[10] << 16) | ((uint32_t)d[11] << 24);
-  // Obrazy Arduino ESP8266 (stock GeekMagic, ten projekt, ESPHome, Tasmota) zaczynają się od
-  // bootloadera eboot ladowanego pod 0x4010F000. Bez niego urzadzenie NIE wystartuje.
-  if (load0 != 0x4010F000UL || entry < 0x4010F000UL || entry >= 0x40110000UL) {
-    return F("Brak bootloadera eboot (obraz nie z Arduino ESP8266 albo dla ESP32) - urzadzenie by nie wystartowalo");
+String checkGzipImage(const uint8_t* d, size_t len) {
+  const char* e = ImageCheck::gzipHead(d, len, ESP.getFlashChipRealSize());
+  return e ? String(FPSTR(e)) : String();
+}
+
+String returnPathError(uint32_t imageSize) {
+  if (imageSize > SKETCH_AREA) return F("Obraz wiekszy niz obszar firmware (1 MB) - nadpisalby system plikow");
+  const uint32_t after = SKETCH_AREA - roundSector(imageSize);
+  if (after < RETURN_PATH_BYTES) {
+    return String(F("Po wgraniu zostaloby ")) + after / 1024 + F(" KB na aktualizacje, a powrot do oryginalu wymaga ") +
+           RETURN_PATH_BYTES / 1024 + F(" KB - droga w jedna strone");
   }
   return String();
 }
 
-String checkFsImage(const uint8_t* d, size_t len) {
-  // Superblok LittleFS zawiera napis "littlefs" na poczatku bloku 0.
-  for (size_t i = 0; i + 8 <= len && i < 64; i++) {
-    if (memcmp_P(d + i, PSTR("littlefs"), 8) == 0) return String();
+void pushTail(const uint8_t* d, size_t n) {
+  for (size_t i = n > 4 ? n - 4 : 0; i < n; i++) {
+    memmove(tail, tail + 1, 3);
+    tail[3] = d[i];
   }
-  return F("To nie wyglada na obraz LittleFS");
+}
+
+// Porzuca aktualizację tak, żeby na pewno NIC nie zostało zlecone bootloaderowi.
+void abortUpdate() {
+  if (!Update.isRunning()) return;
+  if (Update.isFinished()) {
+    // Komplet danych: end() by je zatwierdził - celowo błędne MD5 blokuje zlecenie kopii.
+    Update.setMD5("00000000000000000000000000000000");
+    Update.end();
+  }
+  if (Update.isRunning()) Update.end(false);  // stan błędu/niekompletny -> reset Updatera
 }
 
 void sendResult() {
@@ -83,70 +96,98 @@ void sendResult() {
   }
 }
 
+void fail(const String& e) {
+  if (lastError.length() == 0) lastError = e;
+  abortUpdate();
+}
+
 void handleUpload() {
   HTTPUpload& up = srv->upload();
   if (up.status == UPLOAD_FILE_START) {
+    lastError = "";
+    committed = false;
+    headerChecked = false;
+    gzipped = false;
+    received = 0;
+    memset(tail, 0, sizeof tail);
+    if (Update.isRunning()) abortUpdate();  // pozostałość po wcześniejszym nieudanym podejściu
     if (!WebAuth::check(*srv)) {
       lastError = F("Brak autoryzacji");
       return;
     }
-    lastError = "";
-    committed = false;
-    headerChecked = false;
     updating = true;
-    isFs = (up.name == "filesystem");
     WiFiUDP::stopAll();
-
-    const uint32_t maxSpace = isFs ? (uint32_t)(FS_end - FS_start) : Ota::freeOtaSpace();
-    uint32_t size = 0;
-    exactSize = srv->hasArg("size");
-    if (exactSize) {
-      size = srv->arg("size").toInt();
-    } else {
-      // curl / formularz bez JS: rozmiar pliku nieznany, szacujemy z Content-Length.
-      size = up.contentLength > 0 && up.contentLength < maxSpace ? up.contentLength : maxSpace;
-    }
-    if (size == 0 || size > maxSpace) {
-      lastError = String(F("Plik za duzy: ")) + size + F(" B, dostepne ") + maxSpace +
-                  F(" B. Uzyj wersji skompresowanej .bin.gz (strona /update robi to automatycznie).");
+    if (up.name == "filesystem") {
+      lastError = F("Wgrywanie obrazu systemu plikow jest wylaczone (zapis na zywa partycje grozi utrata danych). "
+                    "Kopie LittleFS mozna przywrocic przez UART (esptool).");
       return;
     }
-    if (srv->hasArg("md5") && srv->arg("md5").length() == 32) Update.setMD5(srv->arg("md5").c_str());
-    if (isFs) LittleFS.end();  // obraz FS nadpisze partycję - odmontuj ją
-    if (!Update.begin(size, isFs ? U_FS : U_FLASH)) {
-      lastError = Update.getErrorString();
+    forced = forceRequested();
+    exactSize = srv->hasArg("size");
+    md5 = srv->hasArg("md5") ? srv->arg("md5") : String();
+    md5.toLowerCase();
+    bool md5ok = md5.length() == 32;
+    for (char c : md5) md5ok = md5ok && isxdigit((unsigned char)c);
+    if (!forced && (!exactSize || !md5ok)) {
+      lastError = F("Brak rozmiaru lub sumy MD5 pliku - uzyj strony /update albo podaj ?size=N&md5=... (lub force=1)");
+      return;
     }
+    const uint32_t maxSpace = Ota::freeOtaSpace();
+    if (exactSize) {
+      expected = srv->arg("size").toInt();
+    } else {
+      // force bez rozmiaru (curl): szacujemy z Content-Length, przyjmujemy krótszy plik.
+      expected = up.contentLength > 0 && up.contentLength < maxSpace ? up.contentLength : maxSpace;
+    }
+    if (expected < 16 || expected > maxSpace) {
+      lastError = String(F("Plik za duzy: ")) + expected + F(" B, dostepne ") + maxSpace +
+                  F(" B. Uzyj wersji .bin.gz; jesli i ona sie nie miesci - aktualizuj przez oryginalny firmware "
+                    "(Przywroc oryginal, potem strona /update oryginalu).");
+      return;
+    }
+    if (!md5ok) md5 = "";
   } else if (up.status == UPLOAD_FILE_WRITE) {
-    if (lastError.length() || Update.hasError()) return;
+    if (lastError.length()) return;
     if (!headerChecked) {
       headerChecked = true;
       String err;
-      if (isFs) {
-        err = checkFsImage(up.buf, up.currentSize);
-      } else if (up.currentSize >= 2 && up.buf[0] == 0x1F && up.buf[1] == 0x8B) {
-        // gzip: nagłówka obrazu nie da się tu sprawdzić; strona /update sprawdza go w przeglądarce
-        // (DecompressionStream), a tools/check_image.py offline.
+      gzipped = up.currentSize >= 2 && up.buf[0] == 0x1F && up.buf[1] == 0x8B;
+      if (gzipped) {
+        err = checkGzipImage(up.buf, up.currentSize);
       } else {
         err = checkRawImage(up.buf, up.currentSize);
+        if (!err.length() && exactSize) err = returnPathError(expected);
       }
-      if (err.length() && !forceRequested()) {
-        lastError = err;
-        Update.end(false);  // porzuć: nic nie zostało zlecone bootloaderowi
-        return;
-      }
+      if (err.length() && !forced) return fail(err);
+      // Updater startuje dopiero po sprawdzeniu nagłówka: odrzucony plik niczego nie zapisuje.
+      if (!Update.begin(expected, U_FLASH)) return fail(Update.getErrorString());
+      if (md5.length()) Update.setMD5(md5.c_str());
     }
-    if (Update.write(up.buf, up.currentSize) != up.currentSize) lastError = Update.getErrorString();
+    if (received + up.currentSize > expected) return fail(F("Plik wiekszy niz zapowiedziany"));
+    pushTail(up.buf, up.currentSize);
+    if (gzipped && exactSize && received + up.currentSize == expected) {
+      // Ostatni fragment: eboot rozpakuje tyle bajtów, ile podaje stopka gzip - sprawdzamy to
+      // PRZED zapisaniem ostatniego fragmentu (bez kompletu danych Updater niczego nie zatwierdzi).
+      const uint32_t isize = ImageCheck::gzipIsize(tail);
+      String err;
+      if (isize < 4096 || isize > SKETCH_AREA) err = F("Nieprawidlowy rozmiar obrazu po rozpakowaniu (stopka gzip)");
+      else err = returnPathError(isize);
+      if (err.length() && !forced) return fail(err);
+    }
+    if (Update.write(up.buf, up.currentSize) != up.currentSize) return fail(Update.getErrorString());
+    received += up.currentSize;
   } else if (up.status == UPLOAD_FILE_END) {
-    if (lastError.length() || Update.hasError()) {
-      Update.end(false);
-      return;
+    if (lastError.length() || Update.hasError() || !Update.isRunning()) return fail(F("Nie odebrano pliku"));
+    if (exactSize && received != expected) return fail(F("Niekompletny plik"));
+    // Przy znanym rozmiarze wymagamy kompletu (end(false)); MD5 sprawdza Updater przed zleceniem kopii.
+    if (Update.end(!exactSize)) {
+      committed = true;
+    } else {
+      lastError = Update.getErrorString();
+      abortUpdate();  // np. błędne MD5: Updater zostałby w stanie "w toku" do restartu
     }
-    // Przy znanym rozmiarze wymagamy kompletnego pliku (end(false)); bez niego akceptujemy krótszy.
-    if (Update.end(!exactSize)) committed = true;
-    else lastError = Update.getErrorString();
   } else if (up.status == UPLOAD_FILE_ABORTED) {
-    Update.end(false);
-    lastError = F("Przesylanie przerwane");
+    fail(F("Przesylanie przerwane"));
     updating = false;
   }
   yield();
@@ -178,13 +219,16 @@ void handleInfo() {
 // Strumieniowe pobranie surowego obszaru flash (kopia zapasowa).
 void streamFlash(uint32_t start, uint32_t len, const char* name) {
   if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
+  const uint32_t BUF = 4096;
+  std::unique_ptr<uint32_t[]> mem(new (std::nothrow) uint32_t[BUF / 4]);  // wyrównane do 4 bajtów
+  if (!mem) return srv->send(503, F("text/plain"), F("za malo pamieci"));
+  uint32_t* buf = mem.get();
   srv->setContentLength(len);
   srv->sendHeader(F("Content-Disposition"), String(F("attachment; filename=")) + name);
   srv->send(200, F("application/octet-stream"), "");
-  static uint32_t buf[1024];  // 4 KB, wyrównane do 4 bajtów
   WiFiClient client = srv->client();
-  for (uint32_t off = 0; off < len && client.connected(); off += sizeof(buf)) {
-    const uint32_t n = std::min<uint32_t>(sizeof(buf), len - off);
+  for (uint32_t off = 0; off < len && client.connected(); off += BUF) {
+    const uint32_t n = std::min<uint32_t>(BUF, len - off);
     if (!ESP.flashRead(start + off, buf, n)) break;
     if (client.write(reinterpret_cast<const uint8_t*>(buf), n) != n) break;
     yield();

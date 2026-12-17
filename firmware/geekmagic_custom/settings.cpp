@@ -93,7 +93,12 @@ String valueOf(const Field& f) {
 // Zwraca true, gdy wartość się zmieniła.
 bool setValue(const Field& f, String v) {
   const String before = valueOf(f);
-  v.trim();
+  // Hasła zapisujemy dokładnie tak, jak wpisano (spacje na końcu też są częścią hasła).
+  if (f.flags & F_SECRET) {
+    while (v.endsWith("\r") || v.endsWith("\n")) v.remove(v.length() - 1);
+  } else {
+    v.trim();
+  }
   switch (f.type) {
     case T_STR:
       v.replace("\n", " ");
@@ -196,18 +201,39 @@ void Settings::load() {
   ownWifi = ownSsid.length() > 0;
 }
 
-bool Settings::save() const {
-  File f = LittleFS.open(OWN_CONFIG, "w");
+// Zapis atomowy: najpierw plik tymczasowy (sprawdzamy, czy zapisał się w całości), potem
+// zamiana nazwy (LittleFS podmienia plik atomowo). Brak miejsca albo zanik zasilania w trakcie
+// zapisu zostawia poprzednią, kompletną konfigurację.
+static bool writeConfig(const String& content) {
+  static const char TMP[] = OWN_DIR "/config.tmp";
+  LittleFS.mkdir(OWN_DIR);
+  File f = LittleFS.open(TMP, "w");
   if (!f) return false;
+  const size_t n = f.write(reinterpret_cast<const uint8_t*>(content.c_str()), content.length());
+  f.close();
+  bool ok = n == content.length();
+  if (ok) {
+    File chk = LittleFS.open(TMP, "r");
+    ok = chk && chk.size() == content.length();
+    if (chk) chk.close();
+  }
+  if (ok) ok = LittleFS.rename(TMP, OWN_CONFIG);
+  if (!ok) LittleFS.remove(TMP);
+  return ok;
+}
+
+bool Settings::save() const {
+  String out;
+  out.reserve(1600);
   for (const Field& fld : FIELDS) {
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
       continue;  // nie kopiuj danych Wi-Fi stocku do naszego pliku, dopóki użytkownik ich nie zmieni
-    f.print(fld.key);
-    f.print('=');
-    f.println(valueOf(fld));
+    out += fld.key;
+    out += '=';
+    out += valueOf(fld);
+    out += '\n';
   }
-  f.close();
-  return true;
+  return writeConfig(out);
 }
 
 void Settings::toJson(String& out) const {
@@ -243,16 +269,18 @@ bool Settings::apply(const String& key, const String& value, bool& needRestart) 
   return true;
 }
 
-void Settings::factoryReset(bool keepWifi) {
-  const String s = ssid, p = pass;
-  const bool own = ownWifi;
-  *this = Settings();
-  if (keepWifi) {
-    ssid = s;
-    pass = p;
-    ownWifi = own;
-  } else {
-    noWifi = true;  // start w trybie punktu dostępowego do ponownej konfiguracji
+bool Settings::factoryReset(bool keepWifi) {
+  // Nie zapisujemy wszystkich wartości domyślnych: po restarcie load() weźmie domyślne wartości
+  // z plików oryginalnego firmware (miasto, położenie, jasność), tak jak przy pierwszej instalacji.
+  String out;
+  if (keepWifi && ownWifi) {
+    out = F("ssid=");
+    out += ssid;
+    out += F("\npass=");
+    out += pass;
+    out += '\n';
+  } else if (!keepWifi) {
+    out = F("nowifi=1\n");  // start w trybie punktu dostępowego do ponownej konfiguracji
   }
-  save();
+  return writeConfig(out);
 }

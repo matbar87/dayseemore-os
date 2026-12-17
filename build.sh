@@ -7,7 +7,7 @@ SDK="${SDK_DIR:-$ROOT/.sdk}"
 
 # Ustawienia płytki zgodne z nagłówkiem firmware producenta:
 #   flash 4 MB, układ 4M3M (FS 3 MB, OTA ~512 KB), tryb DIO, 40 MHz, CPU 80 MHz.
-FQBN="esp8266com:esp8266:generic:eesz=4M3M,FlashMode=dio,FlashFreq=40,xtal=80,ip=lm2f,mmu=3232,ssl=basic,exception=disabled"
+FQBN="esp8266com:esp8266:generic:eesz=4M3M,FlashMode=dio,FlashFreq=40,xtal=80,ip=lm2n,mmu=3232,ssl=basic,exception=disabled"
 
 # Konfiguracja TFT_eSPI dla ekranu SmallTV Ultra (ST7789V 240x240, bez CS, SPI mode 3).
 TFT_FLAGS="-DUSER_SETUP_LOADED=1 -DST7789_DRIVER=1 -DTFT_WIDTH=240 -DTFT_HEIGHT=240 \

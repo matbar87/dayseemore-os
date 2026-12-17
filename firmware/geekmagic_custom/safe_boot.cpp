@@ -13,15 +13,21 @@ struct RtcState {
   uint32_t magic;
   uint32_t crashCount;
   uint32_t forceRescue;
+  uint32_t risky;  // SafeBoot::Risk trwającej operacji
   uint32_t check;
 };
 
 static RtcState rtc;
 static bool stableMarked = false;
 static bool fsOk = false;
+static bool deep = false;
+static bool physical = false;
+static SafeBoot::Risk lastCrashRisk = SafeBoot::RISK_NONE;
 static const char* rescueReason = "";
 
-static uint32_t checksum(const RtcState& s) { return s.magic ^ s.crashCount ^ s.forceRescue ^ 0xA5A5A5A5; }
+static uint32_t checksum(const RtcState& s) {
+  return s.magic ^ s.crashCount ^ s.forceRescue ^ (s.risky * 0x9E3779B1UL) ^ 0xA5A5A5A5;
+}
 
 static void rtcSave() {
   rtc.magic = RTC_MAGIC;
@@ -48,7 +54,7 @@ static void writePowerCycles(uint32_t v) {
 bool SafeBoot::begin() {
   ESP.rtcUserMemoryRead(RTC_BLOCK, reinterpret_cast<uint32_t*>(&rtc), sizeof(rtc));
   if (rtc.magic != RTC_MAGIC || rtc.check != checksum(rtc)) {
-    rtc = RtcState{RTC_MAGIC, 0, 0, 0};
+    rtc = RtcState{RTC_MAGIC, 0, 0, 0, 0};
   }
 
   const rst_info* ri = ESP.getResetInfoPtr();
@@ -56,17 +62,25 @@ bool SafeBoot::begin() {
                        ri->reason == REASON_WDT_RST;
   if (crashed) rtc.crashCount++;
   else rtc.crashCount = 0;
+  if (crashed && rtc.risky) lastCrashRisk = static_cast<SafeBoot::Risk>(rtc.risky);
+  rtc.risky = 0;
 
   bool rescue = false;
   if (rtc.forceRescue) {
     rescue = true;
     rescueReason = "na zadanie uzytkownika";
     rtc.forceRescue = 0;
+  } else if (rtc.crashCount >= RESCUE_DEEP_THRESHOLD) {
+    // Awarie trwają mimo trybu ratunkowego: przyczyną może być system plików albo ustawienia.
+    rescue = true;
+    deep = true;
+    rescueReason = "awarie takze w trybie ratunkowym - bez systemu plikow";
   } else if (rtc.crashCount >= RESCUE_CRASH_THRESHOLD) {
     rescue = true;
     rescueReason = "powtarzajace sie awarie";
   }
   rtcSave();
+  if (deep) return true;  // LittleFS celowo NIE jest montowany
 
   // Licznik szybkich cykli zasilania trzymamy w LittleFS (RTC znika po odłączeniu zasilania).
   // LittleFS montujemy BEZ autoformatowania: jeśli montowanie się nie uda, nie niszczymy danych stocku.
@@ -81,6 +95,7 @@ bool SafeBoot::begin() {
       writePowerCycles(pc);
       if (pc >= RESCUE_POWERCYCLE_THRESHOLD && !rescue) {
         rescue = true;
+        physical = true;
         rescueReason = "szybkie wlaczenia zasilania";
       }
     }
@@ -104,3 +119,18 @@ void SafeBoot::rebootIntoRescue() {
 }
 
 const char* SafeBoot::reason() { return rescueReason; }
+bool SafeBoot::deepRescue() { return deep; }
+bool SafeBoot::noPassword() { return deep || physical; }
+
+void SafeBoot::markRisky(Risk r) {
+  rtc.risky = r;
+  rtcSave();
+}
+
+void SafeBoot::clearRisky() {
+  if (!rtc.risky) return;
+  rtc.risky = 0;
+  rtcSave();
+}
+
+SafeBoot::Risk SafeBoot::crashedIn() { return lastCrashRisk; }
