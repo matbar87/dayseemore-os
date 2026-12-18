@@ -45,7 +45,7 @@ function doGet(e) {
   const res = {};
   // Wydarzenia z zakresu [from, to) podanego przez urządzenie (lokalna doba), które jeszcze trwają
   // (ev=0: urządzenie odświeża tylko pocztę lub zadania).
-  if (p.ev !== '0') res.events = events(p);
+  if (p.ev !== '0') res.events = events(p, props);
   //MAIL{
   if (p.mail) res.mail = mail(p);
   //}MAIL
@@ -55,7 +55,7 @@ function doGet(e) {
   return out(res);
 }
 
-function events(p) {
+function events(p, props) {
   const now = Date.now();
   const from = p.from ? new Date(Number(p.from) * 1000) : startOfDay();
   const to = p.to ? new Date(Number(p.to) * 1000) : new Date(from.getTime() + 86400000);
