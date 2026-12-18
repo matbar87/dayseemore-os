@@ -29,6 +29,8 @@
 #include "web_auth.h"
 #include "web_pages.h"
 #include "web_panel.h"
+#include "pomodoro.h"
+#include "fx.h"
 #include "pstr.h"
 
 static ESP8266WebServer server(80);
@@ -137,7 +139,7 @@ static void handleState() {
   const bool connected = WiFi.status() == WL_CONNECTED;
 
   String j;
-  j.reserve(1500);
+  j.reserve(3200);
   j = F("{\"fw\":\"" FW_NAME "\",\"version\":\"" FW_VERSION "\",\"rescue\":");
   jsonStr(j, rescueMode ? SafeBoot::reason() : "");
   j += F(",\"connected\":");
@@ -172,6 +174,12 @@ static void handleState() {
   j += F(",\"calendar\":");
   Calendar::toJson(part);
   j += part;
+  j += F(",\"pomodoro\":");
+  Pomodoro::stateJson(part);
+  j += part;
+  j += F(",\"fx\":");
+  Fx::toJson(part);
+  j += part;
   j += '}';
   sendJson(j);
 }
@@ -199,7 +207,8 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
-    if (k.startsWith("cal_") && k != "cal_cycle") calChanged = true;
+    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en") calChanged = true;
+    if (k == "fx_codes") Fx::refreshNow();
   }
   const bool save = !server.hasArg("nosave");
   if (save && !settings.save()) {
@@ -366,6 +375,25 @@ static void handleStopwatch() {
   sendOk();
 }
 
+static void handlePomodoro() {
+  if (!auth()) return;
+  const String a = server.arg("a");
+  if (a == "start") {
+    Pomodoro::start();
+    Ui::show(SCR_POMO);
+  } else if (a == "pause") {
+    Pomodoro::pause();
+  } else if (a == "reset") {
+    Pomodoro::reset();
+  } else if (a == "skip") {
+    Pomodoro::skip();
+  } else {
+    server.send(400, F("text/plain"), F("a=start|pause|reset|skip"));
+    return;
+  }
+  sendOk();
+}
+
 // Panel -> urządzenie -> skrypt Apps Script (token zna tylko urządzenie i panel).
 static void calendarProxy(const String& query) {
   String body, err;
@@ -444,6 +472,12 @@ constexpr Route ROUTES[] PROGMEM = {
       }},
     {"/api/timer", HTTP_POST, handleTimer},
     {"/api/stopwatch", HTTP_POST, handleStopwatch},
+    {"/api/pomodoro", HTTP_POST, handlePomodoro},
+    {"/api/fx/refresh", HTTP_POST, []() {
+       if (!auth()) return;
+       Fx::refreshNow();
+       sendOk();
+     }},
     {"/api/reboot", HTTP_POST, []() {
         if (!auth()) return;
         sendOk();
@@ -526,7 +560,10 @@ void setup() {
   if (rescueMode) startAp();  // w trybie ratunkowym AP od razu, niezależnie od STA
   setupWeb();
   applyTz();
-  if (!rescueMode) Ui::begin();
+  if (!rescueMode) {
+    Pomodoro::begin();
+    Ui::begin();
+  }
 }
 
 void loop() {
@@ -573,7 +610,9 @@ void loop() {
 
   if (rescueMode || Ota::inProgress()) return;
   Timers::loop();
+  Pomodoro::loop();
   Weather::loop();
   Calendar::loop();
+  Fx::loop();
   Ui::loop();
 }

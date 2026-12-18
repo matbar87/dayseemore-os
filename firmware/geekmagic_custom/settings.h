@@ -5,7 +5,8 @@
 #include "model.h"
 #include "schedule.h"
 
-enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_COUNT = 5 };
+enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_NEXT = 5, SCR_POMO = 6,
+                    SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_COUNT = 10 };
 
 struct Settings {
   // Wi-Fi / system
@@ -30,12 +31,16 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10};
+  // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
+  // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
+  int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};
+  bool scrInWindow(int id, int minuteOfDay) const;
   // true: przy starcie nie było naszego pliku ustawień (pierwsze uruchomienie albo plik zniknął,
   // np. po powrocie do oryginału) - panel proponuje wtedy przywrócenie kopii z przeglądarki.
   mutable bool fresh = false;
-  String scrOrder;            // kolejność w rotacji, np. "0,4,3,1,2"; pusty = domyślna
+  String scrOrder;            // kolejność w rotacji, np. "0,4,3,5,1,2,6"; pusty = domyślna
   // Kolejność jako pełna permutacja 0..SCR_COUNT-1 (brakujące/błędne pozycje uzupełnione domyślnie).
   void screenOrder(int8_t out[SCR_COUNT]) const;
   int alarmSeconds = 60;
@@ -53,6 +58,16 @@ struct Settings {
   String calUrl, calToken;
   int calInterval = 10;       // minuty
   int calCycle = 6;           // co ile sekund karta kalendarza pokazuje następne wydarzenie (0 = stale pierwsze)
+
+  // Pomodoro: minuty skupienia / przerwy / długiej przerwy, długa przerwa co N sesji (0 = nigdy),
+  // dzienny cel (liczba sesji), automatyczny start kolejnej fazy.
+  int pomoWork = 25, pomoBreak = 5, pomoLong = 15, pomoEvery = 4, pomoGoal = 4;
+  bool pomoAuto = true;
+
+  // Gmail: liczba nieprzeczytanych i ostatnie wiadomości - z tego samego skryptu co kalendarz.
+  bool mailEn = false;
+  // Kursy NBP: do 4 kodów walut z tabeli A (np. EUR,USD,CHF) i/lub GOLD (cena złota).
+  String fxCodes;
 
   bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 

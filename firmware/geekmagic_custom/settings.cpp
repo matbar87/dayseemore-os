@@ -23,6 +23,13 @@ struct Field {
 
 // constexpr: kompilator musi wyliczyć tabelę w czasie kompilacji (zapis do flash w czasie
 // działania kończyłby się wyjątkiem).
+// Pola ekranu N: włączony, czas (s), okno czasowe od/do (minuty od północy).
+#define SCR_FIELDS(n)                                                   \
+  {"s" #n "_en", T_BOOL, 0, &settings.scrEnabled[n], 0, 1},             \
+  {"s" #n "_sec", T_INT, 0, &settings.scrSeconds[n], 3, 3600},          \
+  {"s" #n "_from", T_INT, 0, &settings.scrFrom[n], 0, 1439},            \
+  {"s" #n "_to", T_INT, 0, &settings.scrTo[n], 0, 1439}
+
 constexpr Field FIELDS[] PROGMEM = {
     {"ssid", T_STR, F_RESTART, &settings.ssid, 0, 0},
     {"pass", T_STR, F_SECRET | F_RESTART, &settings.pass, 0, 0},
@@ -52,17 +59,25 @@ constexpr Field FIELDS[] PROGMEM = {
     {"c_cold", T_COLOR, 0, &settings.theme.cold, 0, 0},
     {"c_warm", T_COLOR, 0, &settings.theme.warm, 0, 0},
     {"rot", T_BOOL, 0, &settings.rotation, 0, 1},
-    {"s0_en", T_BOOL, 0, &settings.scrEnabled[SCR_WEATHER], 0, 1},
-    {"s0_sec", T_INT, 0, &settings.scrSeconds[SCR_WEATHER], 3, 3600},
-    {"s1_en", T_BOOL, 0, &settings.scrEnabled[SCR_TIMER], 0, 1},
-    {"s1_sec", T_INT, 0, &settings.scrSeconds[SCR_TIMER], 3, 3600},
-    {"s2_en", T_BOOL, 0, &settings.scrEnabled[SCR_STOPWATCH], 0, 1},
-    {"s2_sec", T_INT, 0, &settings.scrSeconds[SCR_STOPWATCH], 3, 3600},
-    {"s3_en", T_BOOL, 0, &settings.scrEnabled[SCR_CALENDAR], 0, 1},
-    {"s3_sec", T_INT, 0, &settings.scrSeconds[SCR_CALENDAR], 3, 3600},
-    {"s4_en", T_BOOL, 0, &settings.scrEnabled[SCR_FORECAST], 0, 1},
-    {"s4_sec", T_INT, 0, &settings.scrSeconds[SCR_FORECAST], 3, 3600},
-    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 16},
+    SCR_FIELDS(0),
+    SCR_FIELDS(1),
+    SCR_FIELDS(2),
+    SCR_FIELDS(3),
+    SCR_FIELDS(4),
+    SCR_FIELDS(5),
+    SCR_FIELDS(6),
+    SCR_FIELDS(7),
+    SCR_FIELDS(8),
+    SCR_FIELDS(9),
+    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 24},
+    {"pomo_work", T_INT, 0, &settings.pomoWork, 1, 180},
+    {"pomo_break", T_INT, 0, &settings.pomoBreak, 1, 60},
+    {"pomo_long", T_INT, 0, &settings.pomoLong, 1, 90},
+    {"pomo_every", T_INT, 0, &settings.pomoEvery, 0, 12},
+    {"pomo_goal", T_INT, 0, &settings.pomoGoal, 0, 24},
+    {"pomo_auto", T_BOOL, 0, &settings.pomoAuto, 0, 1},
+    {"mail_en", T_BOOL, 0, &settings.mailEn, 0, 1},
+    {"fx_codes", T_STR, 0, &settings.fxCodes, 0, 23},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
     {"tm_name", T_STR, 0, &settings.tmName, 0, 0},
     {"tm_mode", T_INT, 0, &settings.tmMode, 0, 2},
@@ -251,7 +266,7 @@ static bool writeConfig(const String& content) {
 
 bool Settings::save() const {
   String out;
-  out.reserve(1600);
+  out.reserve(2100);
   for (size_t i = 0; i < FIELD_COUNT; i++) {
     const Field fld = fieldAt(i);
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
@@ -267,7 +282,7 @@ bool Settings::save() const {
 }
 
 void Settings::toJson(String& out) const {
-  out.reserve(1400);
+  out.reserve(2000);
   out = "{";
   bool first = true;
   for (size_t i = 0; i < FIELD_COUNT; i++) {
@@ -315,6 +330,12 @@ void Settings::screenOrder(int8_t out[SCR_COUNT]) const {
   }
   for (int id = 0; id < SCR_COUNT; id++)
     if (!used[id]) out[n++] = id;
+}
+
+bool Settings::scrInWindow(int id, int m) const {
+  const int a = scrFrom[id], b = scrTo[id];
+  if (a == b) return true;
+  return a < b ? (m >= a && m < b) : (m >= a || m < b);
 }
 
 bool Settings::factoryReset(bool keepWifi) {

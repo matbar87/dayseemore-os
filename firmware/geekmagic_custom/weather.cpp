@@ -125,13 +125,31 @@ void update() {
   // Jakość powietrza (CAMS) - opcjonalna; brak danych nie jest błędem.
   url = F("http://air-quality-api.open-meteo.com/v1/air-quality?");
   url += ll;
-  url += F("&current=european_aqi,pm2_5,pm10&timezone=auto");
+  url += F("&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&hourly=european_aqi&forecast_days=2&timezone=auto");
   JsonDocument f2;
   f2["current"] = true;
+  f2["hourly"]["european_aqi"] = true;
   if (fetch(url, doc, f2).length() == 0 && !doc["current"]["european_aqi"].isNull()) {
-    n.aqi = doc["current"]["european_aqi"].as<int>();
-    n.pm25 = doc["current"]["pm2_5"] | -1.0f;
-    n.pm10 = doc["current"]["pm10"] | -1.0f;
+    JsonObject ac = doc["current"];
+    n.aqi = ac["european_aqi"].as<int>();
+    n.pm25 = ac["pm2_5"] | -1.0f;
+    n.pm10 = ac["pm10"] | -1.0f;
+    n.no2 = ac["nitrogen_dioxide"] | -1.0f;
+    n.o3 = ac["ozone"] | -1.0f;
+    // Prognoza godzinowa od bieżącej godziny (tablica zaczyna się o 00:00 dziś czasu miejsca).
+    JsonArray ah = doc["hourly"]["european_aqi"];
+    const int am = isoMinutes(ac["time"] | "");
+    if (am >= 0) {
+      for (int i = 0; i < WeatherData::AQ_HOURS; i++) {
+        const int h = am / 60 + i;
+        if (h >= (int)ah.size() || ah[h].isNull()) continue;
+        n.aqiNext[i] = ah[h].as<int>();
+        if (n.bestAqi < 0 || n.aqiNext[i] < n.bestAqi) {
+          n.bestAqi = n.aqiNext[i];
+          n.bestHour = h % 24;
+        }
+      }
+    }
   }
   wx = n;
   err = "";
@@ -202,6 +220,13 @@ void Weather::toJson(String& out) {
              d ? "," : "", f.valid ? "true" : "false", f.code, Screen::weatherDescription(f.code), f.tmin, f.tmax,
              f.hasDay ? String(f.tday, 1).c_str() : "null", f.pop, f.precip, f.windMax);
     out += b;
+  }
+  snprintf_P(b, sizeof b, PSTR("],\"no2\":%.1f,\"o3\":%.1f,\"best_h\":%d,\"best_aqi\":%d,\"aqi_next\":["), w.no2, w.o3,
+             w.bestHour, w.bestAqi);
+  out += b;
+  for (int i = 0; i < WeatherData::AQ_HOURS; i++) {
+    if (i) out += ',';
+    out += w.aqiNext[i];
   }
   out += F("],\"error\":\"");
   for (char c : err) {

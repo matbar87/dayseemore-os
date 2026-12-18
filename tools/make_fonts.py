@@ -29,13 +29,13 @@ OUT_C = os.path.join(ROOT, "firmware", "geekmagic_custom", "fonts.cpp")
 RARE = "^`~|\\{}"
 ASCII = "".join(chr(c) for c in range(0x21, 0x7F) if chr(c) not in RARE)
 POLISH = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
-TEXT = ASCII + POLISH + "°·–"
+TEXT = ASCII + POLISH + "°·–µ³"
 
 # nazwa, plik, rozmiar w px, znaki
 SPECS = [
     ("FONT_CLOCK", "Barlow-SemiBold.ttf", 60, "0123456789:-"),
     ("FONT_TEMP", "Barlow-Medium.ttf", 48, "0123456789-:°"),
-    ("FONT_VALUE", "Barlow-Medium.ttf", 22, "0123456789-:%"),
+    ("FONT_VALUE", "Barlow-Medium.ttf", 22, "0123456789-:%.,+"),
     ("FONT_TEXT", "Barlow-Medium.ttf", 17, TEXT),
     ("FONT_SMALL", "Barlow-Medium.ttf", 14, TEXT),
 ]

@@ -38,6 +38,12 @@ struct WeatherData {
   int sunset = -1;
   int aqi = -1;            // European AQI, -1 = brak danych
   float pm25 = -1, pm10 = -1;
+  float no2 = -1, o3 = -1;  // µg/m³, -1 = brak
+  // European AQI w kolejnych godzinach od bieżącej (-1 = brak) i godzina (0-23) najlepszego
+  // powietrza w tym okresie (-1 = brak) - do porady o wietrzeniu.
+  static const int AQ_HOURS = 12;
+  int16_t aqiNext[AQ_HOURS] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+  int bestHour = -1, bestAqi = -1;
   float uvMax = -1;        // maks. indeks UV dziś, -1 = brak
   int popToday = -1;       // maks. szansa opadów (%) od bieżącej godziny do końca dnia, -1 = brak
   DayForecast days[2];     // [0] jutro, [1] pojutrze
@@ -98,4 +104,50 @@ struct CalendarData {
   char error[96] = "";
   int count = 0;
   CalEvent ev[MAX];         // posortowane: całodniowe, potem wg początku
+};
+
+// Pomodoro (przygotowuje pomodoro.cpp).
+enum PomoPhase : uint8_t { POMO_IDLE = 0, POMO_WORK = 1, POMO_BREAK = 2, POMO_LONG = 3 };
+
+struct PomoView {
+  PomoPhase phase = POMO_IDLE;
+  bool running = false;
+  long remaining = 0;       // sekundy do końca fazy
+  long total = 0;           // długość fazy (pasek postępu)
+  int done = 0;             // ukończone sesje skupienia dziś
+  int goal = 4;             // dzienny cel (0 = bez celu)
+  long focusSec = 0;        // czas skupienia dziś (także niedokończone sesje)
+  bool flash = false;       // właśnie zmieniła się faza: wyróżnienie (miganie) karty
+};
+
+// Gmail (z tego samego skryptu Apps Script co kalendarz).
+struct MailData {
+  static const int MAX = 3;
+  bool valid = false;       // skrypt zwrócił dane poczty
+  char error[64] = "";      // np. stara wersja skryptu bez Gmaila
+  int unread = 0;           // nieprzeczytane w odebranych
+  int count = 0;
+  struct Item {
+    char from[32] = "";     // nazwa nadawcy (UTF-8, przycięta)
+    char subj[64] = "";
+  } m[MAX];
+};
+
+// Kursy NBP (tabela A) i cena złota; historia jako wartości 0-255 między lo a hi.
+struct FxItem {
+  static const int HIST = 30;
+  char code[5] = "";        // "EUR", "GOLD"
+  float rate = 0, prev = 0; // ostatni i poprzedni kurs (PLN)
+  float lo = 0, hi = 0;
+  uint8_t n = 0;            // liczba punktów historii
+  uint8_t hist[HIST] = {};
+  char date[11] = "";       // data ostatniego notowania RRRR-MM-DD
+};
+
+struct FxData {
+  static const int MAX = 4;
+  bool valid = false;
+  char error[64] = "";
+  int count = 0;
+  FxItem it[MAX];
 };

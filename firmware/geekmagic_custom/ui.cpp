@@ -4,6 +4,8 @@
 #include "calendar.h"
 #include "config.h"
 #include "display.h"
+#include "fx.h"
+#include "pomodoro.h"
 #include "screen.h"
 #include "timers.h"
 #include "weather.h"
@@ -70,10 +72,21 @@ void buildState(ScreenState& s) {
 
 bool eligible(int id) {
   if (!settings.scrEnabled[id]) return false;
+  const time_t now = time(nullptr);
+  if (now > 1600000000) {  // okno czasowe ekranu (bez czasu: zawsze)
+    struct tm t;
+    localtime_r(&now, &t);
+    if (!settings.scrInWindow(id, t.tm_hour * 60 + t.tm_min)) return false;
+  }
   if (id == SCR_TIMER) return Timers::timerActive();
   if (id == SCR_STOPWATCH) return Timers::swActive();
   if (id == SCR_CALENDAR) return Calendar::configured();
   if (id == SCR_FORECAST) return Weather::data().valid && Weather::data().days[0].valid;
+  if (id == SCR_NEXT) return Screen::nextEvent(Calendar::data(), (long long)time(nullptr)) >= 0;
+  if (id == SCR_POMO) return Pomodoro::active();
+  if (id == SCR_MAIL) return settings.mailEn && Calendar::mail().valid && Calendar::mail().unread > 0;
+  if (id == SCR_AIR) return Weather::data().valid && Weather::data().aqi >= 0;
+  if (id == SCR_FX) return Fx::configured() && Fx::data().valid;
   return true;
 }
 
@@ -178,6 +191,18 @@ void Ui::render(Canvas& c) {
     Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, true, calPage);
   } else if (cur == SCR_FORECAST) {
     Screen::drawForecast(c, s, th, true);
+  } else if (cur == SCR_NEXT) {
+    Screen::drawNextEvent(c, s, Calendar::data(), (long long)time(nullptr), th, true);
+  } else if (cur == SCR_POMO) {
+    PomoView v;
+    Pomodoro::view(v);
+    Screen::drawPomodoro(c, s, v, th, true);
+  } else if (cur == SCR_MAIL) {
+    Screen::drawMail(c, s, Calendar::mail(), Calendar::configured(), th, true);
+  } else if (cur == SCR_AIR) {
+    Screen::drawAir(c, s, th, true);
+  } else if (cur == SCR_FX) {
+    Screen::drawFx(c, s, Fx::data(), th, true);
   } else {
     Screen::drawAll(c, s, th);
   }
@@ -236,6 +261,13 @@ void Ui::loop() {
   else {
     previewPct = -1;
     Display::setBrightness(nightAdjusted());
+  }
+
+  // Pomodoro: koniec fazy -> pokaż ekran Pomodoro (karta miga kilka sekund).
+  static uint32_t pomoSeen = 0;
+  if (Pomodoro::changes() != pomoSeen) {
+    pomoSeen = Pomodoro::changes();
+    show(SCR_POMO);
   }
 
   rotate();
@@ -314,6 +346,59 @@ void Ui::loop() {
     if (needFull || minuteKey != lastMinute || dataChanged || nextPage) {
       lastMinute = minuteKey;
       Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull, calPage);
+    }
+    needFull = false;
+    return;
+  }
+
+  // Ekrany informacyjne: całość po nowych danych, co minutę tylko zegar w nagłówku.
+  if (cur == SCR_MAIL || cur == SCR_AIR || cur == SCR_FX) {
+    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+    const bool dataChanged = cur == SCR_MAIL ? Calendar::consumeChanged()
+                             : cur == SCR_AIR ? Weather::consumeChanged()
+                                              : Fx::consumeChanged();
+    if (needFull || dataChanged || minuteKey != lastMinute) {
+      const bool full = needFull || dataChanged;
+      lastMinute = minuteKey;
+      if (cur == SCR_MAIL) Screen::drawMail(c, s, Calendar::mail(), Calendar::configured(), th, full);
+      else if (cur == SCR_AIR) Screen::drawAir(c, s, th, full);
+      else Screen::drawFx(c, s, Fx::data(), th, full);
+    }
+    needFull = false;
+    return;
+  }
+
+  // Następne wydarzenie: licznik co sekundę; całość po zmianie wydarzenia (albo jego stanu).
+  if (cur == SCR_NEXT) {
+    static long long lastKey = -1;
+    static uint32_t lastSec = UINT32_MAX;
+    const long long now = (long long)time(nullptr);
+    const CalendarData& cd = Calendar::data();
+    const int idx = Screen::nextEvent(cd, now);
+    const long long key = idx < 0 ? -2 - (long long)cd.valid : cd.ev[idx].start * 2 + (cd.ev[idx].start <= now);
+    const bool dataChanged = Calendar::consumeChanged();
+    const bool full = needFull || key != lastKey || dataChanged;
+    if (full || (uint32_t)now != lastSec) {
+      lastSec = (uint32_t)now;
+      lastKey = key;
+      Screen::drawNextEvent(c, s, cd, now, th, full);
+    }
+    needFull = false;
+    return;
+  }
+
+  // Pomodoro: co sekundę; całość po zmianie fazy, liczby sesji albo fazy migania.
+  if (cur == SCR_POMO) {
+    static long lastKey = -1;
+    static uint32_t lastSec = UINT32_MAX;
+    PomoView v;
+    Pomodoro::view(v);
+    const long key = v.done * 64 + v.phase * 4 + v.running * 2 + v.flash;
+    const uint32_t sec = millis() / 1000;
+    if (needFull || key != lastKey || sec != lastSec) {
+      Screen::drawPomodoro(c, s, v, th, needFull || key != lastKey);
+      lastKey = key;
+      lastSec = sec;
     }
     needFull = false;
     return;

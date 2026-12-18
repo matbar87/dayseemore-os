@@ -1,3 +1,4 @@
+#include <math.h>
 #include <time.h>
 #include <stdlib.h>
 // Symulator ekranu: renderuje ekran pogody dla kilku scenariuszy do plików PPM.
@@ -186,6 +187,82 @@ int main(int argc, char** argv) {
     snprintf(er.error, sizeof er.error, "awaria pobierania (brak pamięci?), ponowię za 10 min");
     HostCanvas c7(240, 240); Screen::drawCalendar(c7, s, er, now, preset("Granat"), true);
     c7.writePpm(path("26_kalendarz_blad").c_str());
+
+    // Ekran "Następne wydarzenie": daleko (akcent), < 30 min (ciepły), < 10 min (czerwony), trwające.
+    HostCanvas n1(240, 240); Screen::drawNextEvent(n1, s, a, now, preset("Granat"), true);
+    n1.writePpm(path("27_nastepne_za_2h").c_str());
+    HostCanvas n2(240, 240); Screen::drawNextEvent(n2, s, b, now, preset("Las"), true);
+    n2.writePpm(path("28_nastepne_za_33min").c_str());
+    const long long now2 = day + 15 * 3600 + 3 * 60 + 12;
+    ScreenState s3 = s; s3.hour = 15; s3.minute = 3;
+    HostCanvas n3(240, 240); Screen::drawNextEvent(n3, s3, b, now2, preset("Grafit"), true);
+    n3.writePpm(path("29_nastepne_za_6min").c_str());
+    CalendarData og; og.configured = og.valid = true;
+    ev(og, "Spotkanie zespołu", 14, 0, 15, 30, 0x60A5FA);
+    HostCanvas n4(240, 240); Screen::drawNextEvent(n4, s, og, now, preset("Jasny"), true);
+    n4.writePpm(path("30_nastepne_trwa").c_str());
+  }
+
+  // Pomodoro: skupienie, przerwa (pauza), gotowy, miganie po końcu fazy
+  {
+    PomoView p; p.phase = POMO_WORK; p.running = true; p.total = 25 * 60; p.remaining = 14 * 60 + 59;
+    p.done = 2; p.goal = 4; p.focusSec = 62 * 60;
+    HostCanvas c1(240, 240); Screen::drawPomodoro(c1, s, p, preset("Granat"), true);
+    c1.writePpm(path("31_pomodoro_skupienie").c_str());
+    PomoView q = p; q.phase = POMO_BREAK; q.running = false; q.total = 5 * 60; q.remaining = 3 * 60 + 12; q.done = 4;
+    q.focusSec = 100 * 60;
+    HostCanvas c2(240, 240); Screen::drawPomodoro(c2, s, q, preset("Las"), true);
+    c2.writePpm(path("32_pomodoro_przerwa_pauza").c_str());
+    PomoView r; r.total = r.remaining = 50 * 60; r.goal = 8; r.done = 0;
+    HostCanvas c3(240, 240); Screen::drawPomodoro(c3, s, r, preset("Jasny"), true);
+    c3.writePpm(path("33_pomodoro_gotowy").c_str());
+    PomoView f = p; f.phase = POMO_LONG; f.total = f.remaining = 15 * 60; f.flash = true; f.done = 4;
+    HostCanvas c4(240, 240); Screen::drawPomodoro(c4, s, f, preset("Granat"), true);
+    c4.writePpm(path("34_pomodoro_koniec_fazy").c_str());
+  }
+
+  // Gmail, powietrze, kursy NBP
+  {
+    MailData m; m.valid = true; m.unread = 12; m.count = 3;
+    snprintf(m.m[0].from, sizeof m.m[0].from, "Jan Kowalski");
+    snprintf(m.m[0].subj, sizeof m.m[0].subj, "Faktura za grudzień – prośba o akceptację do piątku");
+    snprintf(m.m[1].from, sizeof m.m[1].from, "Allegro");
+    snprintf(m.m[1].subj, sizeof m.m[1].subj, "Twoja paczka jest w drodze");
+    snprintf(m.m[2].from, sizeof m.m[2].from, "Zespół projektu SmallTV");
+    snprintf(m.m[2].subj, sizeof m.m[2].subj, "Re: spotkanie w czwartek");
+    HostCanvas c1(240, 240); Screen::drawMail(c1, s, m, true, preset("Granat"), true);
+    c1.writePpm(path("35_gmail").c_str());
+    MailData e; snprintf(e.error, sizeof e.error, Lang::pl ? "wklej nową wersję skryptu" : "paste the new script version");
+    HostCanvas c2(240, 240); Screen::drawMail(c2, s, e, true, preset("Jasny"), true);
+    c2.writePpm(path("36_gmail_blad").c_str());
+
+    WeatherData a = w; a.aqi = 34; a.pm25 = 14; a.pm10 = 22; a.no2 = 31; a.o3 = 48;
+    const int16_t nx[12] = {34, 38, 45, 52, 61, 66, 58, 47, 39, 30, 24, 22};
+    for (int i = 0; i < 12; i++) a.aqiNext[i] = nx[i];
+    a.bestHour = 1; a.bestAqi = 22;
+    ScreenState as = s; as.wx = &a;
+    HostCanvas c3(240, 240); Screen::drawAir(c3, as, preset("Granat"), true);
+    c3.writePpm(path("37_powietrze").c_str());
+    a.aqi = 86; a.pm25 = 58; a.pm10 = 91; a.no2 = 44; a.o3 = 12; a.bestHour = 3; a.bestAqi = 35;
+    const int16_t nx2[12] = {86, 92, 104, 98, 80, 70, 61, 52, 44, 38, 35, -1};
+    for (int i = 0; i < 12; i++) a.aqiNext[i] = nx2[i];
+    HostCanvas c4(240, 240); Screen::drawAir(c4, as, preset("Grafit"), true);
+    c4.writePpm(path("38_powietrze_smog").c_str());
+
+    FxData fx; fx.valid = true; fx.count = 4;
+    const char* codes[4] = {"EUR", "USD", "CHF", "GOLD"};
+    const float rate[4] = {4.2615f, 3.9480f, 4.4672f, 512.34f}, prev[4] = {4.2564f, 3.9612f, 4.4672f, 508.10f};
+    for (int i = 0; i < 4; i++) {
+      FxItem& it = fx.it[i];
+      snprintf(it.code, sizeof it.code, "%s", codes[i]);
+      it.rate = rate[i]; it.prev = prev[i]; it.n = 30;
+      for (int j = 0; j < 30; j++) it.hist[j] = (uint8_t)(128 + 100 * sin(j * 0.35 + i) * (i == 3 ? 0.5 + j / 60.0 : 1) );
+    }
+    HostCanvas c5(240, 240); Screen::drawFx(c5, s, fx, preset("Granat"), true);
+    c5.writePpm(path("39_kursy").c_str());
+    fx.count = 2;
+    HostCanvas c6(240, 240); Screen::drawFx(c6, s, fx, preset("Jasny"), true);
+    c6.writePpm(path("40_kursy_2").c_str());
   }
 
   // Prognoza na jutro / pojutrze

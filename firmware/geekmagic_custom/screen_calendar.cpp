@@ -25,21 +25,8 @@
 
 using namespace ScreenUtil;
 
-namespace {
-
-const int CARD_X = 6, CARD_Y = 64, CARD_W = 228, CARD_H = 104;
-const int TX = 26, TW = CARD_X + CARD_W - 12 - TX;  // kolumna tekstu w karcie
-const int ROW0 = 190, ROW_H = 22;
-
-void hhmm(char* buf, size_t n, long long t) {
-  time_t tt = (time_t)t;
-  struct tm a;
-  localtime_r(&tt, &a);
-  snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
-}
-
 // Godzina z dniem, gdy to nie dziś (wydarzenia wielodniowe): "17:00", "pt 17:00", "24.12 17:00".
-void dayHhmm(char* buf, size_t n, long long t, long long now) {
+void ScreenUtil::dayHhmm(char* buf, size_t n, long long t, long long now) {
   static const char WD[7][4] PROGMEM = {"nd", "pn", "wt", "śr", "cz", "pt", "sb"};
   static const char WE[7][4] PROGMEM = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   time_t tt = (time_t)t, tn = (time_t)now;
@@ -64,7 +51,7 @@ void dayHhmm(char* buf, size_t n, long long t, long long now) {
 }
 
 // Zawijanie tytułu do 2 linii (po słowach); nadmiar kończy się kropką.
-void wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1, char* l2, size_t n) {
+void ScreenUtil::wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1, char* l2, size_t n) {
   l1[0] = l2[0] = 0;
   snprintf_P(l1, n, PSTR("%s"), title);
   if (c.textWidth(l1, font) <= maxW) return;
@@ -84,6 +71,19 @@ void wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1
   snprintf_P(l1, n, PSTR("%.*s"), (int)best, title);
   snprintf_P(l2, n, PSTR("%s"), title + best + 1);
   fitText(c, l2, font, maxW);
+}
+
+namespace {
+
+const int CARD_X = 6, CARD_Y = 64, CARD_W = 228, CARD_H = 104;
+const int TX = 26, TW = CARD_X + CARD_W - 12 - TX;  // kolumna tekstu w karcie
+const int ROW0 = 190, ROW_H = 22;
+
+void hhmm(char* buf, size_t n, long long t) {
+  time_t tt = (time_t)t;
+  struct tm a;
+  localtime_r(&tt, &a);
+  snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
 }
 
 // Zawijanie po słowach do maks. maxLines linii (każda do n bajtów); nadmiar w ostatniej linii

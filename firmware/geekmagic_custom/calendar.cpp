@@ -13,6 +13,7 @@
 namespace {
 
 CalendarData cal;
+MailData mailData;
 bool changed = true;
 bool force = true;
 uint32_t lastAttemptMs = 0, lastOkMs = 0;
@@ -47,6 +48,26 @@ String urlEncode(const String& s) {
     }
   }
   return o;
+}
+
+void jsonEsc(String& out, const char* p) {
+  out += '"';
+  for (; *p; p++) {
+    if (*p == '"' || *p == '\\') out += '\\';
+    if ((uint8_t)*p >= 0x20) out += *p;
+  }
+  out += '"';
+}
+
+// Kopia napisu UTF-8 przycięta do n-1 bajtów bez rozcinania znaku wielobajtowego.
+void utf8Copy(char* dst, size_t n, const char* src) {
+  size_t len = strlen(src);
+  if (len >= n) {
+    len = n - 1;
+    while (len > 0 && ((uint8_t)src[len] & 0xC0) == 0x80) len--;
+  }
+  memcpy(dst, src, len);
+  dst[len] = 0;
 }
 
 void setError(const String& e) {
@@ -113,6 +134,10 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
     filter["events"][0]["e"] = true;
     filter["events"][0]["a"] = true;
     filter["events"][0]["c"] = true;
+    filter["mail"]["n"] = true;
+    filter["mail"]["error"] = true;
+    filter["mail"]["m"][0]["f"] = true;
+    filter["mail"]["m"][0]["s"] = true;
     DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
     if (de) err = String(Lang::pl ? F("odpowiedź nie jest JSON-em (") : F("response is not JSON (")) + de.c_str() +
                   (Lang::pl ? F(") - sprawdź adres /exec") : F(") - check the /exec URL"));
@@ -181,6 +206,7 @@ void update() {
   q += String((long)from);
   q += F("&to=");
   q += String((long)to);
+  if (settings.mailEn) q += F("&mail=1");
   JsonDocument doc;
   String err;
   if (!request(q, nullptr, &doc, err)) {
@@ -196,11 +222,30 @@ void update() {
   for (JsonObject e : doc["events"].as<JsonArray>()) {
     if (cal.count >= CalendarData::MAX) break;
     CalEvent& x = cal.ev[cal.count++];
-    snprintf_P(x.title, sizeof x.title, PSTR("%s"), e["t"] | "");
+    utf8Copy(x.title, sizeof x.title, e["t"] | "");
     x.start = e["s"] | 0LL;
     x.end = e["e"] | 0LL;
     x.allDay = (e["a"] | 0) != 0;
     x.color = parseColor(e["c"] | "");
+  }
+  // Gmail: brak "mail" w odpowiedzi = skrypt bez obsługi poczty (stara wersja).
+  JsonVariant m = doc["mail"];
+  mailData.count = 0;
+  mailData.valid = false;
+  mailData.error[0] = 0;
+  if (settings.mailEn) {
+    if (m.isNull()) snprintf_P(mailData.error, sizeof mailData.error, TRP("wklej nową wersję skryptu", "paste the new script version"));
+    else if (!m["error"].isNull()) utf8Copy(mailData.error, sizeof mailData.error, m["error"] | "?");
+    else {
+      mailData.valid = true;
+      mailData.unread = m["n"] | 0;
+      for (JsonObject x : m["m"].as<JsonArray>()) {
+        if (mailData.count >= MailData::MAX) break;
+        MailData::Item& it = mailData.m[mailData.count++];
+        utf8Copy(it.from, sizeof it.from, x["f"] | "");
+        utf8Copy(it.subj, sizeof it.subj, x["s"] | "");
+      }
+    }
   }
   everOk = true;
   lastOkMs = millis();
@@ -279,6 +324,8 @@ void Calendar::refreshNow() {
 
 const CalendarData& Calendar::data() { return cal; }
 
+const MailData& Calendar::mail() { return mailData; }
+
 bool Calendar::consumeChanged() {
   const bool c = changed;
   changed = false;
@@ -315,5 +362,22 @@ void Calendar::toJson(String& out) {
              (unsigned long)e.color);
     out += b;
   }
-  out += F("]}");
+  out += F("],\"mail\":{\"on\":");
+  out += settings.mailEn ? "true" : "false";
+  out += F(",\"valid\":");
+  out += mailData.valid ? "true" : "false";
+  out += F(",\"n\":");
+  out += mailData.unread;
+  out += F(",\"error\":");
+  jsonEsc(out, mailData.error);
+  out += F(",\"m\":[");
+  for (int i = 0; i < mailData.count; i++) {
+    if (i) out += ',';
+    out += F("{\"f\":");
+    jsonEsc(out, mailData.m[i].from);
+    out += F(",\"s\":");
+    jsonEsc(out, mailData.m[i].subj);
+    out += '}';
+  }
+  out += F("]}}");
 }

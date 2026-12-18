@@ -1,0 +1,197 @@
+#include "fx.h"
+#include <ArduinoJson.h>
+#include <ESP8266HTTPClient.h>
+#include <ESP8266WiFi.h>
+#include "lang.h"
+#include "settings.h"
+#include "pstr.h"
+
+namespace {
+
+FxData fx;
+bool changed = true;
+bool force = true;
+int pending = -1;            // indeks pobieranej pozycji (-1 = nic w toku)
+bool cycleErr = false;
+uint32_t lastCycleMs = 0;
+String parsedFrom;           // fx_codes, z którego powstała lista kodów
+char codes[FxData::MAX][5];
+int codeCount = 0;
+
+// "eur, usd;gold" -> EUR, USD, GOLD (tylko litery: kod trafia do adresu URL).
+void parseCodes() {
+  parsedFrom = settings.fxCodes;
+  codeCount = 0;
+  char cur[6];
+  int n = 0;
+  const String& s = settings.fxCodes;
+  for (size_t i = 0; i <= s.length(); i++) {
+    const char ch = i < s.length() ? s[i] : ',';
+    if (isalpha((unsigned char)ch)) {
+      if (n < 5) cur[n] = toupper((unsigned char)ch);
+      n++;
+    } else {
+      if ((n == 3 || n == 4) && codeCount < FxData::MAX) {
+        cur[n] = 0;
+        if (n == 3 || !strcmp_P(cur, PSTR("GOLD"))) strcpy(codes[codeCount++], cur);
+      }
+      n = 0;
+    }
+  }
+}
+
+bool fetchOne(const char* code, FxItem& it, String& err) {
+  const bool gold = !strcmp_P(code, PSTR("GOLD"));
+  char url[96];
+  if (gold) snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/cenyzlota/last/%d/?format=json"), FxItem::HIST);
+  else snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/exchangerates/rates/A/%s/last/%d/?format=json"), code, FxItem::HIST);
+  WiFiClient client;
+  HTTPClient http;
+  http.setTimeout(8000);
+  http.useHTTP10(true);
+  err = code;
+  err += F(": ");
+  if (!http.begin(client, url)) {
+    err += F("URL");
+    return false;
+  }
+  const int c = http.GET();
+  if (c != HTTP_CODE_OK) {
+    err += c < 0 ? HTTPClient::errorToString(c) : String(F("HTTP ")) + c;
+    if (c == 404) err += Lang::pl ? F(" (nieznany kod?)") : F(" (unknown code?)");
+    http.end();
+    return false;
+  }
+  JsonDocument filter;
+  if (gold) {
+    filter[0]["data"] = true;
+    filter[0]["cena"] = true;
+  } else {
+    filter["rates"][0]["effectiveDate"] = true;
+    filter["rates"][0]["mid"] = true;
+  }
+  JsonDocument doc;
+  const DeserializationError de = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  http.end();
+  if (de) {
+    err += F("JSON ");
+    err += de.c_str();
+    return false;
+  }
+  JsonArray a = gold ? doc.as<JsonArray>() : doc["rates"].as<JsonArray>();
+  float v[FxItem::HIST];
+  int n = 0;
+  const char* date = "";
+  for (JsonObject o : a) {
+    if (n >= FxItem::HIST) break;
+    const float x = o[gold ? "cena" : "mid"] | 0.0f;
+    if (x <= 0) continue;
+    v[n++] = x;
+    date = o[gold ? "data" : "effectiveDate"] | "";
+  }
+  if (!n) {
+    err += Lang::pl ? F("brak notowań") : F("no quotes");
+    return false;
+  }
+  strcpy(it.code, code);
+  snprintf_P(it.date, sizeof it.date, PSTR("%s"), date);
+  it.rate = v[n - 1];
+  it.prev = n > 1 ? v[n - 2] : v[n - 1];
+  it.lo = it.hi = v[0];
+  for (int i = 1; i < n; i++) {
+    it.lo = min(it.lo, v[i]);
+    it.hi = max(it.hi, v[i]);
+  }
+  const float span = it.hi - it.lo;
+  for (int i = 0; i < n; i++) it.hist[i] = span > 0 ? (uint8_t)lroundf((v[i] - it.lo) / span * 255) : 128;
+  it.n = n;
+  return true;
+}
+
+}  // namespace
+
+bool Fx::configured() {
+  if (parsedFrom != settings.fxCodes) parseCodes();
+  return codeCount > 0;
+}
+
+void Fx::loop() {
+  if (parsedFrom != settings.fxCodes) {
+    parseCodes();
+    fx.count = 0;
+    fx.valid = false;
+    fx.error[0] = 0;
+    pending = -1;
+    force = true;
+    changed = true;
+  }
+  if (!codeCount || WiFi.status() != WL_CONNECTED) return;
+  if (pending < 0) {
+    // NBP publikuje raz dziennie (ok. 12:15); co godzinę wystarczy, po błędzie ponów po 5 min.
+    const uint32_t every = cycleErr ? 300000UL : 3600000UL;
+    if (!force && lastCycleMs && millis() - lastCycleMs < every) return;
+    force = false;
+    pending = 0;
+    cycleErr = false;
+    fx.error[0] = 0;
+  }
+  // Jedna pozycja na wywołanie: serwer WWW i ekran nie czekają na całą listę.
+  FxItem& it = fx.it[pending];
+  String err;
+  FxItem n;
+  if (fetchOne(codes[pending], n, err)) it = n;
+  else {
+    cycleErr = true;
+    snprintf_P(fx.error, sizeof fx.error, PSTR("%s"), err.c_str());
+    if (strcmp(it.code, codes[pending])) it = FxItem();  // nie pokazuj starego kursu pod nowym kodem
+    strcpy(it.code, codes[pending]);
+  }
+  if (++pending >= codeCount) {
+    pending = -1;
+    lastCycleMs = millis();
+    fx.count = codeCount;
+    fx.valid = false;
+    for (int i = 0; i < fx.count; i++)
+      if (fx.it[i].n) fx.valid = true;
+    changed = true;
+  }
+}
+
+void Fx::refreshNow() {
+  force = true;
+  pending = -1;
+}
+
+const FxData& Fx::data() { return fx; }
+
+bool Fx::consumeChanged() {
+  const bool c = changed;
+  changed = false;
+  return c;
+}
+
+void Fx::toJson(String& out) {
+  out = F("{\"valid\":");
+  out += fx.valid ? "true" : "false";
+  out += F(",\"ago\":");
+  out += lastCycleMs ? (long)((millis() - lastCycleMs) / 1000) : -1L;
+  out += F(",\"error\":\"");
+  for (const char* p = fx.error; *p; p++) {
+    if (*p == '"' || *p == '\\') out += '\\';
+    if ((uint8_t)*p >= 0x20) out += *p;
+  }
+  out += F("\",\"items\":[");
+  char b[96];
+  for (int i = 0; i < fx.count; i++) {
+    const FxItem& it = fx.it[i];
+    snprintf_P(b, sizeof b, PSTR("%s{\"c\":\"%s\",\"r\":%.4f,\"p\":%.4f,\"lo\":%.4f,\"hi\":%.4f,\"d\":\"%s\",\"h\":["), i ? "," : "",
+               it.code, it.rate, it.prev, it.lo, it.hi, it.date);
+    out += b;
+    for (int k = 0; k < it.n; k++) {
+      if (k) out += ',';
+      out += it.hist[k];
+    }
+    out += F("]}");
+  }
+  out += F("]}");
+}

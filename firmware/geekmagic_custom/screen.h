@@ -20,6 +20,20 @@ namespace Screen {
                     bool full, int page = 0);
   // Prognoza na jutro i pojutrze (z danych pogody). full=false: tylko zegar w nagłówku.
   void drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool full);
+  // Następne wydarzenie z kalendarza: odliczanie do początku (albo do końca trwającego), pasek, kolor.
+  // full=false: tylko licznik, opis i pasek (co sekundę).
+  void drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t, bool full);
+  // Indeks wydarzenia dla drawNextEvent (najbliższe z godziną, inaczej trwające), -1 = brak.
+  int nextEvent(const CalendarData& cal, long long now);
+  // Pomodoro: faza, czas, pasek, cel dzienny i czas skupienia dziś.
+  void drawPomodoro(Canvas& c, const ScreenState& s, const PomoView& v, const Theme& t, bool full);
+  // Gmail: liczba nieprzeczytanych i do 3 ostatnich wiadomości. configured: skrypt Google połączony.
+  // Ekrany informacyjne: full=false rysuje tylko nagłówek z zegarem (co minutę).
+  void drawMail(Canvas& c, const ScreenState& s, const MailData& m, bool configured, const Theme& t, bool full);
+  // Szczegółowa jakość powietrza: indeks, PM2.5/PM10/NO2/O3, AQI na 12 godzin, porada o wietrzeniu.
+  void drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full);
+  // Kursy NBP: do 4 wierszy (kod, wykres 30 notowań, kurs, zmiana dzienna).
+  void drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const Theme& t, bool full);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
   // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).

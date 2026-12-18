@@ -97,6 +97,16 @@ input[type=time]{min-width:0}
 .evs .ev b{font-weight:600;min-width:84px;font-variant-numeric:tabular-nums}
 .evs .ev.now b{color:var(--warn)}
 .steps{margin:4px 0 0;padding-left:20px}.steps li{margin:6px 0}
+.win{grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);margin:-6px 0 4px 30px}
+.win input{width:auto;padding:3px 6px;font-size:12.5px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:96px;margin-top:12px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.bars i{display:block;background:var(--acc2);border-radius:4px 4px 0 0;margin:0 auto 4px;width:70%;min-height:2px}
+.bars .on i{background:var(--warn)}
+.fx>div{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.fx>div:first-child{border-top:0}.fx b{font-size:16px}.fx svg{width:100%;height:34px}
+.fx .r{text-align:right;font-variant-numeric:tabular-nums}.up{color:var(--ok)}.dn{color:var(--bad)}
+.aq{display:flex;gap:3px;align-items:flex-end;height:40px}.aq i{flex:1;border-radius:3px 3px 0 0}
 pre.code{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;font-size:12px;white-space:pre}
 details summary{cursor:pointer;color:var(--acc);margin-top:10px}
 .cals label{display:flex;align-items:center;color:var(--text);font-size:14px;margin:8px 0}
@@ -137,7 +147,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#zegar" data-v="zegar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zegar</a>
     <a href="#minutnik" data-v="minutnik"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>Minutnik<span class="dot" id="dotTm" hidden></span></a>
     <a href="#stoper" data-v="stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 10v4M10 2h4M18 7l1.5-1.5"/></svg>Stoper<span class="dot" id="dotSw" hidden></span></a>
+    <a href="#pomodoro" data-v="pomodoro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>Pomodoro<span class="dot" id="dotPm" hidden></span></a>
     <a href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
+    <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
     <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie</a>
@@ -156,7 +168,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Na ekranie teraz</h2>
     <div class="chips" id="ovScreens">
-      <button data-show="0">Pogoda</button><button data-show="1">Minutnik</button><button data-show="2">Stoper</button><button data-show="3">Kalendarz</button><button data-show="4">Prognoza</button>
     </div>
     <label>Jasność <span id="brtV"></span></label>
     <input type="range" min="0" max="100" id="brtQuick">
@@ -168,6 +179,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-tm="start">Start</button><button data-tm="pause">Pauza</button><button data-tm="reset">Zeruj</button><button class="danger" data-tm="dismiss" hidden>Wycisz alarm</button></div></div>
     <div class="card tile" data-go="stoper"><h2 id="ovSwName">Stoper</h2><div class="big" id="ovSw">--:--:--</div><div class="msg" id="ovSwSt"></div>
       <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-sw="start">Start</button><button data-sw="pause">Pauza</button><button data-sw="reset">Zeruj</button></div></div>
+    <div class="card tile" data-go="pomodoro"><h2>Pomodoro <small id="ovPmGoal"></small></h2><div class="big" id="ovPm">--:--</div><div class="msg" id="ovPmSt"></div>
+      <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-pm="start">Start</button><button data-pm="pause">Pauza</button><button data-pm="skip">Pomiń</button></div></div>
+    <div class="card tile" data-go="kursy" id="ovFxBox" hidden><h2>Kursy NBP</h2><div class="fx" id="ovFx"></div></div>
     <div class="card tile" data-go="urzadzenie"><h2>Urządzenie</h2><div class="kv" id="ovDev"></div></div>
   </div>
 </section>
@@ -286,6 +300,36 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
+<!-- ============ POMODORO ============ -->
+<section class="view" id="v-pomodoro" hidden>
+  <p class="lead">Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.</p>
+  <div class="card">
+    <div class="state"><div class="msg" id="pmPhase"></div><div class="big" id="pmBig">--:--</div><div class="msg" id="pmSt"></div></div>
+    <div class="btns"><button class="pri" data-pm="start">Start</button><button data-pm="pause">Pauza</button><button data-pm="skip">Pomiń fazę</button><button data-pm="reset">Zakończ</button><button data-show="6">Pokaż na ekranie</button></div>
+  </div>
+  <div class="card">
+    <h2>Statystyki</h2>
+    <div class="kv" id="pmStats"></div>
+    <div class="bars" id="pmHist"></div>
+  </div>
+  <div class="card">
+    <h2>Ustawienia</h2>
+    <div class="btns" style="margin-top:0"><button data-preset="25,5,15">25 / 5</button><button data-preset="50,10,20">50 / 10</button><span class="msg">gotowe zestawy – potem Zapisz</span></div>
+    <div class="row">
+      <div><label>Skupienie (min)</label><input type="number" id="pomo_work" min="1" max="180"></div>
+      <div><label>Przerwa (min)</label><input type="number" id="pomo_break" min="1" max="60"></div>
+      <div><label>Długa przerwa (min)</label><input type="number" id="pomo_long" min="1" max="90"></div>
+    </div>
+    <div class="row">
+      <div><label>Długa przerwa co … sesji (0 = nigdy)</label><input type="number" id="pomo_every" min="0" max="12"></div>
+      <div><label>Dzienny cel – sesji (0 = bez celu)</label><input type="number" id="pomo_goal" min="0" max="24"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="pomo_auto">Kolejna faza startuje sama</label>
+    <div class="btns"><button class="pri" data-save="pomo_work,pomo_break,pomo_long,pomo_every,pomo_goal,pomo_auto">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.</p>
+  </div>
+</section>
+
 <!-- ============ KALENDARZ ============ -->
 <section class="view" id="v-kalendarz" hidden>
   <p class="lead">Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.</p>
@@ -327,6 +371,30 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <div class="cals" id="calCals"></div>
     <div class="btns" id="calSelBox" hidden><button class="pri" id="calSel">Zapisz wybór</button><span class="msg"></span></div>
   </div>
+  <div class="card">
+    <h2>4. Gmail <small id="mailSt"></small></h2>
+    <label class="check"><input type="checkbox" id="mail_en">Pokazuj nieprzeczytane wiadomości z Gmaila</label>
+    <p class="note">Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.</p>
+    <div id="mailList" class="evs"></div>
+    <div class="btns"><button class="pri" data-save="mail_en">Zapisz</button><button data-show="7">Pokaż na ekranie</button><span class="msg"></span></div>
+  </div>
+</section>
+
+<!-- ============ KURSY ============ -->
+<section class="view" id="v-kursy" hidden>
+  <p class="lead">Średnie kursy walut NBP (tabela A) i cena złota z ostatnich 30 notowań. NBP publikuje nowe kursy w dni robocze ok. 12:15.</p>
+  <div class="card">
+    <h2>Kursy <small id="fxAgo"></small></h2>
+    <div class="fx" id="fxList"></div>
+    <div class="btns"><button id="fxRefresh">Odśwież teraz</button><button data-show="9">Pokaż na ekranie</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>Ustawienia</h2>
+    <label>Waluty – do 4 kodów, np. EUR,USD,CHF,GBP (GOLD = złoto, cena 1 g)</label>
+    <input id="fx_codes" maxlength="23" placeholder="EUR,USD,GOLD" autocapitalize="characters">
+    <div class="btns"><button class="pri" data-save="fx_codes">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.</p>
+  </div>
 </section>
 
 <!-- ============ EKRANY ============ -->
@@ -337,15 +405,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label class="check"><input type="checkbox" id="rot">Przełączaj ekrany automatycznie</label>
     <div class="scr" id="scrList">
       <span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>
-      <div class="srow" data-id="0"><label class="check"><input type="checkbox" id="s0_en">Pogoda i zegar</label><input type="number" id="s0_sec" min="3" max="3600"><button data-show="0">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
-      <div class="srow" data-id="1"><label class="check"><input type="checkbox" id="s1_en">Minutnik</label><input type="number" id="s1_sec" min="3" max="3600"><button data-show="1">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
-      <div class="srow" data-id="2"><label class="check"><input type="checkbox" id="s2_en">Stoper</label><input type="number" id="s2_sec" min="3" max="3600"><button data-show="2">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
-      <div class="srow" data-id="3"><label class="check"><input type="checkbox" id="s3_en">Kalendarz</label><input type="number" id="s3_sec" min="3" max="3600"><button data-show="3">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
-      <div class="srow" data-id="4"><label class="check"><input type="checkbox" id="s4_en">Prognoza (jutro, pojutrze)</label><input type="number" id="s4_sec" min="3" max="3600"><button data-show="4">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span></div>
     </div>
     <input type="hidden" id="scr_order">
-    <p class="note">Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.</p>
-    <div class="btns"><button class="pri" data-save="rot,s0_en,s0_sec,s1_en,s1_sec,s2_en,s2_sec,s3_en,s3_sec,s4_en,s4_sec,scr_order">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.</p>
+    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nieprzeczytane wiadomości, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
+    <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -459,8 +523,17 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',kalendarz:'Kalendarz',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza'];
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',kalendarz:'Kalendarz',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy'];
+const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP'];
+// Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
+(()=>{let h='<span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>',keys=['rot','scr_order'];
+  SCRL.forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
+    `<div class="win"><span>godziny</span><input type="time" id="s${i}_from"><span>–</span><input type="time" id="s${i}_to"></div></div>`;
+    keys.push(`s${i}_en`,`s${i}_sec`,`s${i}_from`,`s${i}_to`)});
+  document.getElementById('scrList').innerHTML=h;document.getElementById('scrSave').dataset.save=keys.join(',');
+  document.getElementById('ovScreens').innerHTML=SCR.map((n,i)=>`<button data-show="${i}">${n}</button>`).join('')})();
+const isMin=k=>k==='night_from'||k==='night_to'||/^s\d_(from|to)$/.test(k);
 const TMNOTE=['Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).','Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.','W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.'];
 const pad=n=>String(n).padStart(2,'0');
 const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d+' d  ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
@@ -531,6 +604,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).':'Start the countdown with the Start button (here or in Overview).',
 'Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.':'The timer shows the time left until the date; the alarm goes off exactly then.',
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
+Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Średnie kursy walut NBP (tabela A) i cena złota z ostatnich 30 notowań. NBP publikuje nowe kursy w dni robocze ok. 12:15.": "National Bank of Poland average exchange rates (table A) and the gold price from the last 30 quotes. NBP publishes new rates on working days at about 12:15.", "Waluty – do 4 kodów, np. EUR,USD,CHF,GBP (GOLD = złoto, cena 1 g)": "Currencies – up to 4 codes, e.g. EUR,USD,CHF,GBP (GOLD = gold, price of 1 g)", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Pokazuj nieprzeczytane wiadomości z Gmaila": "Show unread Gmail messages", "Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.": "The same script can return the number of unread messages in the Inbox and the sender and subject of the three newest. After turning this on, copy the script again, paste it over the old one and deploy a new version (Deploy → Manage deployments → Edit → Version: New version); Google will ask for access to your mail. Mail refreshes together with the calendar.", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nieprzeczytane wiadomości, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are unread messages, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
 function i18n(){
   document.documentElement.lang=LANG;
@@ -568,7 +642,7 @@ $$('[data-go]').forEach(e=>e.onclick=()=>location.hash=e.dataset.go);
 function val(k){
   const e=$(k);
   if(k==='tm_dur')return (+$('tmH').value||0)*3600+(+$('tmM').value||0)*60+(+$('tmS').value||0);
-  if(k==='night_from'||k==='night_to')return toMin(e.value);
+  if(isMin(k))return toMin(e.value);
   if(k==='tz'){const s=$('tzSel').value;return s==='custom'?$('tz').value:s}
   if(k==='theme')return S.theme;
   if(e.type==='checkbox')return e.checked?1:0;
@@ -577,7 +651,7 @@ function val(k){
 function fill(){
   for(const k in S){const e=$(k);if(!e)continue;
     if(e.type==='checkbox')e.checked=S[k]==='1';
-    else if(k==='night_from'||k==='night_to')e.value=fromMin(+S[k]);
+    else if(isMin(k))e.value=fromMin(+S[k]);
     else e.value=S[k];}
   const d=+S.tm_dur;$('tmH').value=Math.floor(d/3600);$('tmM').value=Math.floor(d/60)%60;$('tmS').value=d%60;
   const known=[...$('tzSel').options].some(o=>o.value===S.tz);
@@ -591,8 +665,8 @@ function fill(){
   scrOrderFill();modes();marks();presetMarks();
 }
 // Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
-function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^[0-4]$/.test(x));
-  [0,1,2,3,4].forEach(i=>{if(!ids.includes(''+i))ids.push(''+i)});
+function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^\d$/.test(x)&&+x<SCR.length);
+  SCR.forEach((_,i)=>{if(!ids.includes(''+i))ids.push(''+i)});
   const L=$('scrList');[...new Set(ids)].forEach(i=>{const r=L.querySelector('.srow[data-id="'+i+'"]');if(r)L.appendChild(r)});scrOrderSync()}
 function scrOrderSync(){const rows=[...$$('#scrList .srow')];$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
   rows.forEach((r,i)=>{r.querySelector('[data-mv="-1"]').disabled=i===0;r.querySelector('[data-mv="1"]').disabled=i===rows.length-1})}
@@ -657,6 +731,10 @@ $('tzSel').onchange=()=>$('tzBox').hidden=$('tzSel').value!=='custom';
 $$('[data-show]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await api('/api/screen',{id:b.dataset.show});poll();setTimeout(shot,300)});
 $$('[data-tm]').forEach(b=>b.onclick=async()=>{await api('/api/timer',{a:b.dataset.tm});poll();setTimeout(shot,400)});
 $$('[data-sw]').forEach(b=>b.onclick=async()=>{await api('/api/stopwatch',{a:b.dataset.sw});poll();setTimeout(shot,400)});
+$$('[data-pm]').forEach(b=>b.onclick=async()=>{await api('/api/pomodoro',{a:b.dataset.pm});poll();setTimeout(shot,400)});
+$$('[data-preset]').forEach(b=>b.onclick=()=>{const[w,p,l]=b.dataset.preset.split(',');$('pomo_work').value=w;$('pomo_break').value=p;$('pomo_long').value=l});
+$('fxRefresh').onclick=async e=>{await api('/api/fx/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,4000)};
+$('fx_codes').addEventListener('input',e=>{const v=e.target.value.toUpperCase();if(v!==e.target.value)e.target.value=v});
 
 // ---- wyszukiwanie miejscowości (geokodowanie Open-Meteo, z przeglądarki) ----
 async function search(){
@@ -707,10 +785,12 @@ $('factory').onclick=()=>{const k=$('keepWifi').checked;
 
 // ---- kalendarz ----
 const APPS_SCRIPT=/*APPS_SCRIPT*/"";
-function scriptText(){return APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''))}
+function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''));
+  // Bez Gmaila skrypt nie odwołuje się do poczty, więc Google nie prosi o dostęp do niej.
+  return $('mail_en').checked?t.replace(/^.*\/\/(MAIL\{|\}MAIL).*\n/gm,''):t.replace(/\n?[ \t]*\/\/MAIL\{[\s\S]*?\/\/\}MAIL/g,'')}
 function showScript(){$('calScript').textContent=scriptText()}
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
-$('cal_token').addEventListener('input',showScript);
+$('cal_token').addEventListener('input',showScript);$('mail_en').addEventListener('change',showScript);
 $('calTokGen').onclick=()=>{if(S.cal_token&&!confirm(P('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?','A new token requires pasting the script again and a new deployment version. Continue?')))return;$('cal_token').value=genToken();showScript()};
 $('calCopy').onclick=e=>{const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
   try{ok=document.execCommand('copy')}catch(x){}
@@ -749,6 +829,7 @@ function evHtml(c,max){
 // ---- stan ----
 const WMO_ICON=c=>c<=1?'☀️':c<=2?'⛅':c<=3?'☁️':c<=48?'🌫️':c<=67||c>=80&&c<=82?'🌧️':c<=77||c>=85&&c<=86?'🌨️':'⛈️';
 const hm=m=>m<0?'--:--':pad(Math.floor(m/60))+':'+pad(m%60);
+const AQC=a=>a<0?'#8a9bb8':a<=20?'#34d399':a<=40?'#a3e635':a<=60?'#facc15':a<=80?'#fb923c':a<=100?'#f43f5e':'#c026d3';
 function wxHtml(w){
   if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?P('Pobieranie danych…','Loading data…'):P('Ustaw lokalizację w zakładce Pogoda.','Set the location in the Weather tab.')))}</span>`;
   return `<span class="ic">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div>${esc(w.desc)}<div class="msg">${P('odczuwalna','feels like')} ${Math.round(w.feels)}° · min ${Math.round(w.tmin)}° · max ${Math.round(w.tmax)}°</div></div>`;
@@ -781,6 +862,9 @@ function render(){
   // pogoda
   $('wxNow').innerHTML=wxHtml(w);
   $('wxMore').innerHTML=w.valid?`<span>${P('Wilgotność','Humidity')}</span><span>${w.humidity}%</span><span>${P('Wiatr','Wind')}</span><span>${Math.round(w.wind)} km/h, ${w.wind_dir_txt}</span><span>${P('Ciśnienie','Pressure')}</span><span>${Math.round(w.pressure)} hPa</span><span>${P('Słońce','Sun')}</span><span>${P('wschód','sunrise')} ${hm(w.sunrise)}, ${P('zachód','sunset')} ${hm(w.sunset)}</span><span>${P('Powietrze','Air')}</span><span>${w.aqi>=0?w.aqi_txt+' (AQI '+w.aqi+', PM2.5 '+w.pm25.toFixed(0)+' µg/m³)':P('brak danych','no data')}</span>`+(w.pop>=0?`<span>${P('Opady dziś','Rain today')}</span><span>${P('szansa do','chance up to')} ${w.pop}% (${P('od teraz do północy','from now until midnight')})</span>`:'')+(w.uv>=0?`<span>${P('Indeks UV','UV index')}</span><span>${w.uv.toFixed(1)}</span>`:''):'';
+  if(w.valid&&w.aqi>=0){const r=x=>x>=0?Math.round(x):'–',nx=(w.aqi_next||[]).filter(v=>v>=0);
+    $('wxMore').innerHTML+=`<span>${P('Zanieczyszczenia','Pollutants')}</span><span>PM10 ${r(w.pm10)} · NO₂ ${r(w.no2)} · O₃ ${r(w.o3)} µg/m³</span>`+
+      (nx.length?`<span>${P('AQI – najbliższe godziny','AQI – next hours')}</span><span><span class="aq">${w.aqi_next.map((v,i)=>`<i title="+${i} h: ${v}" style="height:${v<0?0:Math.max(3,Math.min(100,v))*0.4}px;background:${AQC(v)}"></i>`).join('')}</span>${w.best_h>=0?P('najlepsze powietrze ok. ','best air at about ')+w.best_h+':00 (AQI '+w.best_aqi+')':''}</span>`:'')}
   $('wxDays').innerHTML=w.valid?daysHtml(w.days):'';
   $('wxAgo').textContent=ago(w.ago);
   // kalendarz
@@ -800,7 +884,35 @@ function render(){
   $('ovTmName').textContent=S.tm_name||tr('Minutnik');$('ovSwName').textContent=S.sw_name||tr('Stoper');
   $('dotTm').hidden=!(t.active&&!t.paused||t.alarm);$('dotTm').classList.toggle('alarm',t.alarm);
   $('dotSw').hidden=!s.running;
+  // pomodoro
+  const pm=n.pomodoro;if(pm){const PH=[P('Gotowy','Ready'),P('Skupienie','Focus'),P('Przerwa','Break'),P('Długa przerwa','Long break')];
+    const mm=x=>pad(Math.floor(x/60))+':'+pad(x%60),fm=x=>{const m=Math.round(x/60);return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min'};
+    const ph=PH[pm.phase]+(pm.phase&&!pm.running?P(' · pauza',' · paused'):'');
+    $('pmBig').textContent=$('ovPm').textContent=mm(pm.remaining);$('pmPhase').textContent=$('ovPmSt').textContent=ph;
+    const goal=pm.goal?pm.done+' / '+pm.goal:''+pm.done;$('ovPmGoal').textContent=goal;
+    $('pmSt').textContent=P('sesje dziś: ','sessions today: ')+goal+' · '+P('skupienie dziś ','focus today ')+fm(pm.focus);
+    $('dotPm').hidden=!pm.running;
+    const days=[{d:pm.today,n:pm.done,f:pm.focus,on:1},...pm.hist].slice(0,8).reverse(),mx=Math.max(1,pm.goal,...days.map(d=>d.n));
+    $('pmHist').innerHTML=days.map(d=>{const k=''+d.d,dt=k.length===8?new Date(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6)):null;
+      return `<div class="${d.on?'on':''}" title="${fm(d.f)}"><span>${d.n}</span><i style="height:${Math.round(d.n/mx*60)}px"></i>${dt?P(['nd','pn','wt','śr','cz','pt','sb'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[dt.getDay()]:'–'}</div>`}).join('');
+    const sum=pm.hist.slice(0,6).reduce((a,d)=>a+d.n,pm.done),fsum=pm.hist.slice(0,6).reduce((a,d)=>a+d.f,pm.focus);
+    $('pmStats').innerHTML=`<span>${P('Dziś','Today')}</span><span>${goal} ${P('sesji','sessions')} · ${fm(pm.focus)}</span><span>${P('7 dni','7 days')}</span><span>${sum} ${P('sesji','sessions')} · ${fm(fsum)}</span>`;
+    if(pmSeq!==null&&pm.seq!==pmSeq&&sndOn())beep();pmSeq=pm.seq}
+  // gmail
+  const ml=n.calendar.mail;
+  $('mailList').innerHTML=!ml||!ml.on?'':!c.configured?'<span class="msg">'+P('Najpierw połącz skrypt (punkt 2).','Connect the script first (step 2).')+'</span>':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+    `<div class="ev"><b>${ml.n}</b><span>${P('nieprzeczytanych','unread')}</span></div>`+ml.m.map(m=>`<div class="ev"><b>${esc(m.f)}</b><span>${esc(m.s)}</span></div>`).join('');
+  $('mailSt').textContent=ml&&ml.on&&ml.valid?ml.n+P(' nieprzeczytanych',' unread'):'';
+  // kursy
+  const fx=n.fx;if(fx){const fxH=it=>{if(!it.h||!it.h.length)return '<span class="msg">'+P('brak danych','no data')+'</span>';const g=it.c==='GOLD',ch=it.p?(it.r-it.p)/it.p*100:0,cl=ch>0.005?'up':ch<-0.005?'dn':'msg';
+      const pts=it.h.map((v,i)=>(it.h.length>1?i*100/(it.h.length-1):50).toFixed(1)+','+(30-v*28/255).toFixed(1)).join(' ');
+      return `<svg viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span class="r"><b>${it.r.toFixed(g?2:4).replace('.',P(',','.'))}</b><br><span class="${cl}">${ch>0.005?'▲':ch<-0.005?'▼':''}${Math.abs(ch).toFixed(2).replace('.',P(',','.'))}%</span></span>`};
+    const rows=fx.items.map(it=>`<div><b>${it.c==='GOLD'?P('Złoto','Gold'):esc(it.c)}</b>${fxH(it)}</div>`).join('');
+    $('fxList').innerHTML=(fx.error?`<p class="msg bad">${esc(fx.error)}</p>`:'')+(rows||'<span class="msg">'+(S.fx_codes?P('Pobieranie…','Loading…'):P('Wpisz kody walut poniżej.','Enter currency codes below.'))+'</span>');
+    $('ovFx').innerHTML=rows;$('ovFxBox').hidden=!fx.valid;
+    const d=fx.items.find(i=>i.d);$('fxAgo').textContent=(d?P('notowanie ','quote of ')+d.d+' · ':'')+ago(fx.ago)}
 }
+let pmSeq=null;
 let pollT;
 // ---- dźwięk alarmu (Web Audio; przeglądarka wymaga wcześniejszego kliknięcia na stronie) ----
 let AC=null,beepT=null;
@@ -819,7 +931,7 @@ function alarmSound(on){
 $('snd').checked=sndOn();
 $('snd').onchange=e=>{try{localStorage.setItem('gmSnd',e.target.checked?'1':'0')}catch(x){}if(e.target.checked)audio();else alarmSound(false)};
 $('sndTest').onclick=e=>{const a=audio();Promise.resolve(a&&a.resume?a.resume():0).catch(()=>{}).then(()=>{const ok=beep();flash(e.target,ok?P('Słychać?','Can you hear it?'):P('Przeglądarka zablokowała dźwięk','The browser blocked the sound'),ok?'ok':'bad')})};
-async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent=P('Brak połączenia z urządzeniem','No connection to the device');$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm)?2000:10000)}
+async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent=P('Brak połączenia z urządzeniem','No connection to the device');$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm||st.pomodoro&&st.pomodoro.running)?2000:10000)}
 let shotT;
 function shot(){clearTimeout(shotT);if(st&&st.rescue)return;const img=new Image();
   img.onload=()=>$$('.shot').forEach(e=>e.src=img.src);
