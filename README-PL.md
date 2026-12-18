@@ -50,7 +50,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   okna czasowe – np. Pomodoro tylko 8:00–17:00),
 * przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
-  (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [release/stock/](release/stock/),
+  (sprawdzana CRC32 + MD5 przed wgraniem); plik oryginału z [repozytorium producenta](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
 * **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
@@ -80,7 +80,8 @@ a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 ### Gotowy plik w repozytorium
 
 Aktualna wersja leży w katalogu **[release/](release/)** – `dayseemore-os-v<wersja>.bin.gz` (do wgrania),
-sumy SHA-256 i wynik `check_image.py` – obok kopii oryginału w `release/stock/`.
+sumy SHA-256 i wynik `check_image.py`. Oryginału tu nie ma (należy do GeekMagic) – instrukcja mówi, skąd go
+pobrać, a `tools/get_stock.sh` pobiera go i sprawdza.
 Instrukcja instalacji (który plik, jak wgrać, jak dodać kopię oryginału): **[release/README-PL.md](release/README-PL.md)**.
 Po buildzie katalog odświeża `tools/update_release.sh` (kopiuje tylko obraz „BEZPIECZNY”).
 
@@ -107,9 +108,8 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 ## Powrót do oryginału
 
-Gotowa kopia: **[release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](release/stock/)** – wgraj ją przez `http://<IP>/update`
+Pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` i wgraj go przez `http://<IP>/update`
 (albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
-Możesz też wypakować `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgrać go przez `http://<IP>/update`.
 Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈377 KB, a surowy oryginał ma 505 KB.
 Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
@@ -119,7 +119,7 @@ Wersja z kalendarzem (HTTPS) ma ≈670 KB, więc jej `.bin.gz` (≈490 KB) **nie
 kopii** (wolne ≈377 KB). Strona `/update` to wykryje i poprowadzi przez bezpieczną drogę w dwóch krokach:
 
 1. panel → Urządzenie → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
-   `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` przez `/update`,
+   oryginalny `FW-Smalltv-Ultra-V9.0.50.bin` przez `/update`,
 2. na stronie `/update` oryginału wgraj nowy `release/dayseemore-os-v<wersja>.bin.gz` (limit oryginału 536 KB).
 
 Ustawienia (`/custom/config.txt`) i kopia oryginału zwykle zostają w pamięci urządzenia, ale zdarza się,
@@ -149,7 +149,8 @@ tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
-release/                     aktualny firmware (.bin.gz, sumy, check_image) i kopia oryginału (release/stock/)
+release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
+tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
 docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google); wersje polskie: *-PL.md
 ```
 

@@ -9,5 +9,7 @@
 * Aktualizacja firmware na urządzeniu jest dwuetapowa: przywróć oryginał, potem wgraj `.bin.gz`
   przez `/update` oryginału.
 * Przed merge na `main`: `./build.sh`, potem `tools/update_release.sh` i commit katalogu `release/`
-  (aktualny `.bin.gz` obok kopii oryginału w `release/stock/`). CI ostrzega, gdy plik nie zgadza się z buildem.
+  (aktualny `.bin.gz`). CI ostrzega, gdy plik nie zgadza się z buildem.
+* Repozytorium jest publiczne (MIT): **nigdy** nie commituj firmware GeekMagic (`release/stock/` jest w .gitignore;
+  pobiera go `tools/get_stock.sh`) ani danych osobistych (tokeny, adresy, SSID, e-mail).
 * Dokumentacja i README po angielsku; polskie wersje w plikach z dopiskiem `-PL` – zmieniaj obie.

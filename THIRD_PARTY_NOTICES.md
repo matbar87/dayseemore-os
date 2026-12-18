@@ -18,7 +18,8 @@ exact core version (pinned in `tools/setup_toolchain.sh`) let anyone rebuild and
 
 ## Not covered by the MIT licence
 
-* `release/stock/` – the original GeekMagic firmware. It belongs to GeekMagic and has no stated
-  redistribution licence. It is kept only as a private backup and must not be published.
+* The original GeekMagic firmware is **not** part of this repository: it belongs to GeekMagic and has no stated
+  redistribution licence. `tools/get_stock.sh` downloads it from the vendor's own GitHub repository for local use
+  (`release/stock/` is ignored by git).
 * "GeekMagic" and "SmallTV" are names of their owner. This project is not affiliated with or endorsed by
   GeekMagic; the names are used only to say which device the firmware runs on.

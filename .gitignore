@@ -1,3 +1,5 @@
 .sdk/
 build/
 __pycache__/
+release/stock/*.bin
+release/stock/*.bin.gz

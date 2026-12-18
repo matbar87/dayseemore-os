@@ -50,7 +50,7 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
   time windows – e.g. Pomodoro only 8:00–17:00),
 * image shifted up (8 px by default, panel → Appearance), because the case hides the bottom lines of the panel,
 * **one-click return to stock**: a copy of the original firmware stored on the device
-  (checked with CRC32 + MD5 before flashing); the stock file is in [release/stock/](release/stock/),
+  (checked with CRC32 + MD5 before flashing); the stock file comes from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
   weather interval, ready-made themes and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
@@ -70,7 +70,8 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 ## Ready-made firmware
 
 The current version lives in **[release/](release/)**: `dayseemore-os-v<version>.bin.gz` (the file to upload),
-SHA-256 checksums and the `check_image.py` report – next to the stock firmware copy in `release/stock/`.
+SHA-256 checksums and the `check_image.py` report. The stock firmware is not included (it is GeekMagic's) –
+the guide says where to get it, and `tools/get_stock.sh` downloads and verifies it.
 Installation guide (which file, how to flash it, how to add the stock copy): **[release/README.md](release/README.md)**.
 
 The workflow `.github/workflows/firmware.yml` runs the tests and the build **only** on a push to `main`, a `v*`
@@ -114,9 +115,8 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
 ## Going back to stock
 
-Ready copy: **[release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](release/stock/)** – upload it at `http://<IP>/update`
-(or store it on the device and restore with one click: panel → Device → Return to the original firmware).
-You can also extract `FW-Smalltv-Ultra-V9.0.50.bin` from the vendor's package and upload it at `http://<IP>/update`.
+Download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), unpack `FW-Smalltv-Ultra-V9.0.50.bin` and upload it at `http://<IP>/update`
+(or store it on the device and restore with one click: panel → Device → Return to the stock firmware).
 The page gzips it by itself, because while this firmware runs only ≈377 KB is free for an update, and the raw stock image is 505 KB.
 You can also upload a ready `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
@@ -126,7 +126,7 @@ The firmware with the calendar (HTTPS) is ≈670 KB, so its `.bin.gz` (≈490 KB
 copy** (≈377 KB free). The `/update` page detects this and guides you through the safe two-step path:
 
 1. panel → Device → **Restore original** (the copy stored on the device earlier), or upload
-   `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` at `/update`,
+   the original `FW-Smalltv-Ultra-V9.0.50.bin` at `/update`,
 2. on the stock firmware's `/update` page upload the new `release/dayseemore-os-v<version>.bin.gz` (stock limit 536 KB).
 
 Settings (`/custom/config.txt`) and the stock copy usually stay in the device memory, but the settings file
@@ -158,7 +158,8 @@ tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/setup_toolchain.sh     build environment setup
 build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
-release/                     current firmware (.bin.gz, checksums, check_image) and the stock copy (release/stock/)
+release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
+tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
 docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup); Polish versions: *-PL.md
 ```
 

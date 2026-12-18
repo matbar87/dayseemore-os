@@ -142,7 +142,7 @@ Conclusions:
 
 ## 7. Going back to the stock firmware
 
-1. Use the copy in the repository: `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`, or download the package from
+1. Download the package from
    [GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra)
    (e.g. `Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip`) and extract `FW-Smalltv-Ultra-V9.0.50.bin`.
    Optionally check the file: `python3 tools/check_image.py FW-Smalltv-Ultra-V9.0.50.bin --current-size 670096`

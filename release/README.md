@@ -9,10 +9,16 @@
 | **`dayseemore-os-v0.6.1.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` of the **stock** firmware |
 | `SHA256SUMS.txt` | SHA-256 checksum of the file above | to check the download (`sha256sum -c SHA256SUMS.txt`) |
 | `check_image.txt` | report of `tools/check_image.py` (must end with `WYNIK: BEZPIECZNY` = safe) | for information |
-| **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`** | original GeekMagic firmware 9.0.50 | **going back to stock** and the **stock copy on the device** (one-click restore) |
+| *(not in this repository)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | original GeekMagic firmware 9.0.50 – download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) and unpack it | **going back to stock** and the **stock copy on the device** (one-click restore) |
 
-Always use the **`.bin.gz`** files – the stock `/update` page only accepts files up to 536 KB, and the raw
+Install Dayseemore OS from the **`.bin.gz`** file – the stock `/update` page only accepts files up to 536 KB, and the raw
 Dayseemore OS `.bin` (670 KB) is too big.
+
+The original firmware belongs to GeekMagic and is not redistributed here. Get it from the vendor's repository
+([folder `Ultra-V9.0.50`](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)), unpack `FW-Smalltv-Ultra-V9.0.50.bin` from the `.zip` and use that file –
+the Dayseemore OS `/update` page compresses it by itself when needed. Expected SHA-256 of the `.bin`:
+`a40e79eb3ff557acb8e55c7114faa8e64c82974030a54328ffc21adb75c9d32e`.
+(`tools/get_stock.sh` downloads it, checks it and prepares `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` locally.)
 
 ## A. First install (the device runs the stock GeekMagic firmware)
 
@@ -32,7 +38,7 @@ A new version is too big to install over the running one, so the update goes thr
 
 1. Panel → **Device** → **Return to the stock firmware** → **Restore stock**
    (requires the stock copy on the device – section C). Without the copy: open `http://<device IP>/update`
-   and upload **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`**.
+   and upload the original **`FW-Smalltv-Ultra-V9.0.50.bin`** (see above).
 2. After the restart the stock firmware runs. Open `http://<device IP>/update` and upload the new
    **`dayseemore-os-v<version>.bin.gz`** (as in A.2–A.3).
 
@@ -44,7 +50,7 @@ browser (or load a settings file: Device → Settings backup).
 The copy lets you restore the original firmware with one click, without the computer.
 Do it once, after the first install (and again if the panel says there is no copy).
 
-1. Download **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`** from this folder.
+1. Download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) and unpack **`FW-Smalltv-Ultra-V9.0.50.bin`**.
 2. In Dayseemore OS open `http://<device IP>/update`.
 3. Choose that file. The page checks it and recognises it as "Stock GeekMagic firmware SmallTV-Ultra-V9.0.50".
 4. Click **"Save as stock copy (the current firmware stays)"** – the file is saved, nothing is flashed.
@@ -52,7 +58,7 @@ Do it once, after the first install (and again if the panel says there is no cop
 
 ## D. Going back to stock for good
 
-Either panel → Device → **Restore stock**, or upload `stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` at
+Either panel → Device → **Restore stock**, or upload the original `FW-Smalltv-Ultra-V9.0.50.bin` at
 `http://<device IP>/update` and click **"Flash stock now"**. The stock firmware starts with its old
 settings (its files were not touched).
 

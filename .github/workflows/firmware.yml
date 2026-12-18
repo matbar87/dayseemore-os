@@ -39,7 +39,9 @@ jobs:
         run: ./build.sh
 
       - name: Testy sprawdzania obrazów na zbudowanym pliku
-        run: tools/test_image_check/run.sh
+        run: |
+          tools/get_stock.sh   # oryginał GeekMagic z repozytorium producenta (nie jest w tym repo)
+          tools/test_image_check/run.sh
 
       - name: Sumy kontrolne
         run: |
