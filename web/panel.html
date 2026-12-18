@@ -719,6 +719,17 @@ function fill(){
     if(e.type==='checkbox')e.checked=S[k]==='1';
     else if(isMin(k))e.value=fromMin(+S[k]);
     else e.value=S[k];}
+  // Terminy bez znaczenia (puste przypomnienie, jednorazowy termin minutnika już minął, nieustawiony start
+  // stopera) pokazują aktualny czas zamiast domyślnego 01.01.2026 08:00 - kalendarz otwiera się na dziś.
+  const dt=(h)=>{const d=new Date();d.setSeconds(0,0);if(h){d.setMinutes(0);d.setHours(d.getHours()+1)}
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())},
+    past=v=>!v||new Date(v)<new Date(),DEF='2026-01-01T08:00';
+  // Codziennie / w dni robocze liczy się tylko godzina: stara data -> dzisiejsza z tą samą godziną.
+  const today=k=>{const v=$(k).value;if(v&&past(v))$(k).value=dt(0).slice(0,10)+v.slice(10)},
+    rep=(k,r)=>{if(r==='1'||r==='2')today(k)};
+  for(let i=0;i<6;i++)if(!S[`rm${i}_name`])$(`rm${i}_at`).value=dt(1);else rep(`rm${i}_at`,S[`rm${i}_rep`]);
+  if(S.tm_rep==='0'&&past(S.tm_at))$('tm_at').value=dt(1);else rep('tm_at',S.tm_rep);
+  if(!S.sw_at||S.sw_at===DEF)$('sw_at').value=dt(0);
   const d=+S.tm_dur;$('tmH').value=Math.floor(d/3600);$('tmM').value=Math.floor(d/60)%60;$('tmS').value=d%60;
   const known=[...$('tzSel').options].some(o=>o.value===S.tz);
   $('tzSel').value=known?S.tz:'custom';$('tzBox').hidden=known;

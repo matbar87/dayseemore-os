@@ -1,4 +1,4 @@
-.sdk/
+.sdk
 build/
 __pycache__/
 release/stock/*.bin

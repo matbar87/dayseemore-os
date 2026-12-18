@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.6.1. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.6.2. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.6.1.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.6.2.bin.gz` and follow [release/README.md](release/README.md).
 
 ![Screen previews](docs/img/podglad_ekranow.png)
 
@@ -103,7 +103,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.6.1.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.6.2.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
