@@ -139,6 +139,7 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
     filter["events"][0]["a"] = true;
     filter["events"][0]["c"] = true;
     filter["mail"]["n"] = true;
+    filter["mail"]["t"] = true;
     filter["mail"]["error"] = true;
     filter["mail"]["m"][0]["f"] = true;
     filter["mail"]["m"][0]["s"] = true;
@@ -256,7 +257,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
     mailData.count = 0;
     mailData.valid = false;
     mailData.error[0] = 0;
-    if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (instrukcja w panelu)", "update the script (see the panel)"));
+    if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
     else if (!m["error"].isNull()) utf8Copy(mailData.error, sizeof mailData.error, m["error"] | "?");
     else {
       mailData.valid = true;
@@ -277,7 +278,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
     td.valid = false;
     td.count = 0;
     td.error[0] = 0;
-    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (instrukcja w panelu)", "update the script (see the panel)"));
+    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
     else if (!tk["error"].isNull()) utf8Copy(td.error, sizeof td.error, tk["error"] | "?");
     else {
       td.valid = true;

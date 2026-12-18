@@ -385,7 +385,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Dziś <small id="mailSt"></small></h2>
     <div id="mailList" class="evs"></div>
-    <div class="btns"><button data-show="7">Pokaż na ekranie</button></div>
+    <div class="btns"><button data-gref>Odśwież teraz</button><button data-show="7">Pokaż na ekranie</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Ustawienia</h2>
@@ -393,7 +393,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label>Odświeżanie</label>
     <select id="mail_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
     <div class="btns"><button class="pri" data-save="mail_en,mail_int">Zapisz</button><span class="msg"></span></div>
-    <div class="upd"></div>
+    <p class="note">Po włączeniu zaktualizuj skrypt Google – instrukcja: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
   </div>
 </section>
 
@@ -404,7 +404,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Zadania <small id="tkSt"></small></h2>
     <div id="tkList" class="evs"></div>
-    <div class="btns"><button data-show="10">Pokaż na ekranie</button></div>
+    <div class="btns"><button data-gref>Odśwież teraz</button><button data-show="10">Pokaż na ekranie</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Ustawienia</h2>
@@ -412,7 +412,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label>Odświeżanie</label>
     <select id="tasks_int"><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option><option value="360">co 6 godzin</option></select>
     <div class="btns"><button class="pri" data-save="tasks_en,tasks_int">Zapisz</button><span class="msg"></span></div>
-    <div class="upd" data-t></div>
+    <p class="note">Po włączeniu zaktualizuj skrypt Google – instrukcja: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
   </div>
 </section>
 
@@ -533,7 +533,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
     <label>URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)</label><input id="cal_url" maxlength="200" spellcheck="false">
     <div class="btns"><button class="pri" data-save="cal_url,cal_token">Zapisz i połącz</button><span class="msg"></span></div>
-    <p class="note">Po zmianie tokenu albo włączeniu Gmaila lub Zadań: wklej nową wersję skryptu, uruchom <b>autoryzuj</b>, potem <b>Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa</b> (adres /exec się nie zmienia).</p>
+    <div class="upd" id="gUpd"></div>
     <details><summary>Czy to bezpieczne?</summary><p class="note">„Kto ma dostęp: Każdy” oznacza, że adres /exec może wywołać każdy, kto go zna – ale bez tokenu skrypt odpowiada tylko „zły token”. Adres i token są długie i losowe; zna je tylko urządzenie i ten panel (chroniony hasłem). Skrypt zwraca wyłącznie dzisiejsze wydarzenia, liczbę nowych wiadomości z nadawcą i tematem oraz zadania – nigdy treści wiadomości. Google wymaga dla Gmaila szerokiego uprawnienia do poczty, ale kod tylko czyta, a zmienić go możesz tylko Ty. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.</p></details>
   </div>
   <div class="card">
@@ -668,6 +668,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).':'Start the countdown with the Start button (here or in Overview).',
 'Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.':'The timer shows the time left until the date; the alarm goes off exactly then.',
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
+Object.assign(EN,{'Po włączeniu zaktualizuj skrypt Google – instrukcja:':'After turning this on, update the Google script – how:','Urządzenie → Konto Google':'Device → Google account'});
 Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
 Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
@@ -871,9 +872,9 @@ function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').valu
 function showScript(){$('calScript').textContent=scriptText();
   $('gSvc').textContent=P('Skrypt obejmuje: ','The script covers: ')+[tr('Kalendarz'),$('mail_en').checked&&'Gmail',$('tasks_en').checked&&tr('Zadania')].filter(Boolean).join(', ')+'.'}
 // Instrukcja aktualizacji skryptu po włączeniu Gmaila / Zadań (w ich widokach).
-function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Po włączeniu zaktualizuj skrypt Google:','After turning this on, update the Google script:')+'</b></p><ol class="steps"><li>'+
-  P('Zapisz, potem ','Save, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w edytorze Apps Script w miejsce starego (Ctrl+A, Ctrl+V), zapisz.','and paste it over the old one in the Apps Script editor (Ctrl+A, Ctrl+V), save.')+'</li>'+
-  (d.hasAttribute('data-t')?'<li>'+P('Po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','On the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>':'')+
+function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Aktualizacja skryptu – po zmianie tokenu albo włączeniu Gmaila lub Zadań (bez zakładania nowego projektu):','Updating the script – after changing the token or turning on Gmail or Tasks (no new project needed):')+'</b></p><ol class="steps"><li>'+
+  P('Zapisz ustawienia, potem ','Save the settings, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w edytorze Apps Script w miejsce starego (Ctrl+A, Ctrl+V), zapisz.','and paste it over the old one in the Apps Script editor (Ctrl+A, Ctrl+V), save.')+'</li>'+
+  '<li>'+P('Gdy włączone są Zadania i usługi jeszcze nie ma: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','If Tasks are on and the service is not added yet: on the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>'+
   '<li>'+P('U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp. Bez tego Google nie zapyta o nowe uprawnienia (komunikat „Nie masz uprawnień…”).','At the top choose the function <b>autoryzuj</b> → <b>Run</b> and allow access. Without it Google does not ask for the new permissions (“You do not have permission…”).')+'</li><li>'+
   P('<b>Wdróż → Zarządzaj wdrożeniami → Edytuj</b> (ołówek) → <b>Wersja: Nowa wersja</b> → <b>Wdróż</b>. Adres /exec się nie zmienia.','<b>Deploy → Manage deployments → Edit</b> (pencil) → <b>Version: New version</b> → <b>Deploy</b>. The /exec address stays the same.')+'</li></ol>'});$$('[data-copy]').forEach(b=>b.onclick=copyScript)}
 $$('[data-to]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>$(a.dataset.to).scrollIntoView(),60)));
@@ -884,6 +885,7 @@ function copyScript(e){const t=$('calCopyBuf');t.value=scriptText();t.select();l
   try{ok=document.execCommand('copy')}catch(x){}
   if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,P('Skopiowano','Copied'),'ok'));return}
   flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt” (Urządzenie → Konto Google)','Failed – copy it from “Show script” (Device → Google account)'),ok?'ok':'bad')}
+$$('[data-gref]').forEach(b=>b.onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)});
 $('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)};
 let calIds=[];
 $('calLoad').onclick=async e=>{const b=e.target;b.disabled=true;flash(b,P('Łączę z Google… (kilka sekund)','Contacting Google… (a few seconds)'));
