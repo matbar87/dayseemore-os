@@ -1,5 +1,7 @@
 # Kalendarz, Gmail i Google Tasks w Dayseemore OS – instrukcja
 
+[English](CALENDAR.md) · **Polski**
+
 Ekran **Kalendarz** pokazuje bieżące albo najbliższe dzisiejsze wydarzenie i kilka kolejnych,
 z kalendarzy, które wybierzesz. Do Google łączy się mały skrypt **Google Apps Script**, który
 uruchamiasz na **swoim** koncie Google (bez opłat, bez serwera, bez dawania urządzeniu hasła do konta).

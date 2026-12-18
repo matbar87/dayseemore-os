@@ -1,0 +1,195 @@
+# Analysis: custom firmware for the GeekMagic SmallTV Ultra
+
+**English** · [Polski](ANALYSIS-PL.md)
+
+Based on the official firmware images from the vendor's repository
+[GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra) (versions 9.0.24–9.0.50),
+the Arduino ESP8266 core source code, and the device configuration from the ESPHome database.
+
+## 1. Summary
+
+**It can be done, without opening the device.** Custom firmware can be installed and replaced over Wi-Fi.
+Going back to the stock firmware also works over Wi-Fi. Conditions:
+
+1. We build on the **same core** as the vendor (Arduino ESP8266 core 3.1.x) and with the **same flash layout**
+   (4 MB, "FS: 3 MB / OTA: ~512 KB").
+2. We keep to the **size budget**. The old and the new firmware must fit in 1 MB *at the same time*,
+   in both directions (section 5).
+3. Our firmware **always** serves the `/update` page: in normal operation, in access-point mode
+   and in rescue mode.
+4. We do not touch the stock firmware's data in LittleFS (photos, GIFs, settings, panel CSS/JS).
+
+The firmware lives in `firmware/geekmagic_custom/`. Its first 4 KB (the bootloader) are byte-for-byte
+identical to the stock image. (When this analysis was first written the skeleton had not yet run on a
+physical device – section 9.)
+
+## 2. Hardware
+
+| Part | Value |
+|---|---|
+| SoC | ESP8266EX (ESP-12F module), 80 KB data RAM |
+| Flash | 4 MB, DIO mode, 40 MHz (from the image header) |
+| Display | ST7789V 240×240, hardware SPI, **no CS line**, SPI mode 3, color inversion, BGR |
+| SPI | CLK = GPIO14, MOSI = GPIO13, DC = GPIO0, RST = GPIO2 |
+| Backlight | GPIO5, PWM, active **low** |
+| Buttons / touch | none |
+| USB | power only (no USB-UART converter) |
+
+Pin source: the "geekmagic-ultra" configuration in [esphome-devices](https://github.com/esphome/esphome-devices).
+Note: DC on GPIO0 means the display shares a pin with boot-mode selection.
+To flash over UART, GPIO0 must be shorted to GND at power-on.
+
+## 3. What is in the stock firmware
+
+Determined by analysing the binaries (headers, strings, constants in the code):
+
+* **Arduino ESP8266 core 3.1.x.** The `eboot` bootloader segment is identical to releases 3.1.0–3.1.2
+  and differs from 3.0.x and 2.7.x. SDK: NONOS 2.2.2-dev(38a443e).
+* **Flash layout `eagle.flash.4m3m.ld`.** The constants `_FS_end = 0x405FA000` and `_FS_start = 0x40300000`
+  sit next to each other in the code. The same in all versions 9.0.24–9.0.50.
+* **LittleFS file system.** It holds e.g. `/wifi.json` (`{"a":"SSID","p":"password"}`),
+  `/brt.json`, `/city.json`, `/key.json`, `/album.json`, `/theme_list.json`, `/image/*`, `/gif/*`
+  and the web panel's assets (`css/style.css`, `js/settings.js`, `js/jquery.min.js` …).
+* **Web panel.** 4 HTML pages (time, weather, photos, settings) are **compiled into the binary** (gzip).
+  The other assets are in LittleFS. The API looks like `GET /set?key=value` plus `/*.json` (read).
+* **Update.** The standard `ESP8266HTTPUpdateServer` at `/update`:
+  * **no password** ("Unauthenticated Update"), like the whole panel,
+  * accepts `.bin` **and `.bin.gz`**,
+  * **does not check the device model** (hence the vendor's "check your model" warnings).
+    The message "Firmware ONLY supports ESP8266!!!" comes from the SDK, not from validation,
+  * the "Update FileSystem" form is commented out in the HTML. The library handler most likely still
+    accepts it (the `filesystem` field); not verified.
+* After starting without Wi-Fi the stock firmware opens the "GIFTV" AP for a minute.
+
+## 4. Flash map (4 MB)
+
+```
+0x000000 ┌──────────────────────────────┐
+         │ eboot (bootloader, 4 KB)     │  ← overwritten on EVERY update (it is part of the image)
+0x001000 │ application (current fw)     │
+         │ ...free...                   │  ← the Updater writes the new image here (at the end of the area)
+0x100000 ├──────────────────────────────┤  FS_start
+         │ LittleFS (~2.98 MB)          │  stock data + our /custom folder
+0x3FA000 ├──────────────────────────────┤  FS_end
+         │ EEPROM (4 KB)                │
+0x3FB000 │ RF calibration / SDK params  │  ← incl. the remembered Wi-Fi (SDK)
+0x400000 └──────────────────────────────┘
+```
+
+### How OTA works on the ESP8266 (and why it is safe)
+
+1. The new image is written **into the free space after the current firmware**. The running program is not
+   touched. An interrupted upload (Wi-Fi drop, closed tab) breaks nothing.
+2. Only when the whole file has arrived and passed verification does `Update.end()` store a command for the
+   bootloader in RTC memory.
+3. After the restart `eboot` copies (and, if needed, unpacks the gzip of) the image to address 0x0.
+   **These few seconds are the only time a power cut can damage the device.**
+   Then UART is needed (section 8).
+
+The ESP8266 has no A/B partitions and no automatic rollback. If a new image does not boot at all,
+nothing more can be done over Wi-Fi. That is why we validate the image **before** flashing.
+
+## 5. Size budget (the most important constraint)
+
+The Updater requires `current_size (rounded up to 4 KB) + new_size ≤ 1 MB`.
+The stock `/update` page subtracts another 4 KB.
+
+| Quantity | Bytes |
+|---|---|
+| Firmware area (`FS_start`) | 1 048 576 |
+| Stock 9.0.50 (`.bin`) | 505 200 |
+| Stock 9.0.50 after `gzip -9` | 363 845 |
+| **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
+| Our firmware 0.6.1 | 670 096 (`.gz`: 489 483) |
+| Free for OTA while our firmware 0.6.1 runs | 376 832 → stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
+| **Max size of our firmware with the way back preserved** | 671 744 |
+
+Conclusions:
+* Installing our image from the stock firmware requires the `.bin` or `.bin.gz` file to be ≤ 524 KB.
+  A compressed image may therefore unpack to as much as ~660 KB and more.
+* Firmware bigger than 671 744 B would be a **one-way street**: the packed stock image would no longer fit.
+  The `/update` page, the device itself (also for `.gz`: size from the gzip trailer) and `tools/check_image.py` **block** such images.
+* Updating "over itself" requires `.gz of the new version ≤ 1 MB − current size`, i.e. in practice firmware
+  ≤ ~620 KB. Current versions (≈670 KB) do not meet that, so newer versions are installed **through the stock
+  firmware**: restore stock from the copy on the device, then the stock `/update`. The `/update` page guides you.
+* Our firmware is installed from the stock firmware **only as `.bin.gz`** (the raw `.bin` exceeds 536 576 B).
+  The biggest items: BearSSL for HTTPS (~90 KB), fonts with Polish characters, mDNS (28 KB), the web panel
+  (gzip). SPIFFS (26 KB), pulled in by TFT_eSPI, was cut out (`tools/tft_no_spiffs.h`), lwIP is the variant
+  without extras (`lm2n`, −10 KB).
+
+## 6. Risks and safeguards
+
+| Scenario | Result without safeguards | Safeguard in this project |
+|---|---|---|
+| Uploading an ESP32 image, an image without the eboot bootloader, garbage | device does not boot → UART | Header validation in the browser **and** on the device (magic 0xE9, flash size ≤ 4 MB, first segment = eboot @0x4010F000). For `.gz` the device unpacks the start of the file (uzlib, the same decompressor as eboot) and checks the header, and the size from the gzip trailer must fit in 1 MB (eboot unpacks exactly that many bytes – more would overwrite LittleFS). |
+| Image too big for the way back to stock | no way back over Wi-Fi | "One-way street" block (`/update` page, `check_image.py`) |
+| Image too big for OTA | "Not enough space" error | The page gzips the image in the browser by itself. Verified that Chromium's gzip unpacks with the bootloader's `uzlib` code into an identical image. |
+| Interrupted / incomplete / corrupted upload | (stock `end(true)` may accept a shorter file); eboot does not check the gzip checksum | `?size=` and `?md5=` required (without them only with `force=1`): the device accepts exactly that many bytes and the Updater compares the MD5 before scheduling the copy. The browser unpacks the whole `.gz` beforehand (checks the CRC). |
+| Uploading a file-system image | an interrupted write destroys LittleFS (settings, stock copy, stock files) | Our `/update` does not accept FS images (UART only). |
+| A malicious web page makes the browser post a form to the device (CSRF, DNS rebinding) | installing arbitrary firmware | Requests whose `Origin` header differs from the device address, or whose `Host` header is not the device IP/name, are rejected (403). |
+| Forgotten panel password | no update and no way back | In rescue mode entered by power cycles (physical access) the password is skipped. Passwords are not trimmed of spaces. |
+| Power loss while saving settings | empty/truncated configuration | Write to a temporary file, size check, atomic rename. |
+| Crash while mounting LittleFS or loading settings | restart loop, also in rescue mode | After 5 failures in a row: **deep rescue mode** – no LittleFS and no settings, only Wi-Fi from the SDK, AP and `/update`. |
+| Out of memory during an HTTPS connection (calendar) | restart | Free-memory threshold before connecting; an RTC marker – after a crash during TLS, fetching is paused until a manual refresh. |
+| New firmware does not join Wi-Fi | no access | After 25 s it opens the `GeekMagic-Setup` AP (captive portal, http://192.168.4.1) with `/update`. While someone is connected to the AP, STA connection attempts are paused (otherwise the radio hops channels and the phone loses the connection). Wi-Fi comes from our own config, the SDK record, or the stock `/wifi.json` (read only). |
+| Bug in the application code → restart loop | no access | **Rescue mode**: after 3 restarts caused by an exception/watchdog, or after 4 quick power cycles, only Wi-Fi, AP and `/update` start (no display, no application). |
+| Crash before `SafeBoot::begin()` (very early) | → UART | Minimal code before that point. Tested on a device with UART attached before releasing a version. |
+| Power loss while eboot copies | → UART | Cannot be eliminated on the ESP8266. The window lasts a few seconds. |
+| LittleFS damaged/formatted | stock loses its panel CSS/JS, photos, settings | LittleFS is mounted **without auto-format**. Writes only to `/custom/`. Backups `/backup/fs.bin` and `/backup/flash.bin` (full 4 MB). |
+| Flash layout different from stock | stock would not find its FS | The same `eagle.flash.4m3m.ld`. `/api/info` shows `layout_ok`. |
+| Someone on the network installs arbitrary firmware | (the same in stock) | Optional panel password (HTTP Basic, user `admin`). The open AP is turned off while the network connection works. |
+
+## 7. Going back to the stock firmware
+
+1. Use the copy in the repository: `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`, or download the package from
+   [GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra)
+   (e.g. `Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip`) and extract `FW-Smalltv-Ultra-V9.0.50.bin`.
+   Optionally check the file: `python3 tools/check_image.py FW-Smalltv-Ultra-V9.0.50.bin --current-size 670096`
+   (the script also accepts the `.zip` directly).
+2. Open `http://<device IP>/update` (or `http://192.168.4.1/update` in AP mode),
+   choose the file (the page checks it right away and recognises "Stock GeekMagic firmware SmallTV-Ultra-V9.0.50"),
+   then click "Flash stock now". "Save as stock copy" only stores the file for later.
+3. After the restart the stock firmware starts with its previous settings, because its files in LittleFS were not touched.
+
+## 8. Last resort: UART
+
+When the device does not boot at all (e.g. a power cut during the copy):
+1. Open the case (2 screws underneath). Connect a 3.3 V USB-UART adapter to TX, RX, GND and 3V3
+   (solder points labelled in the photo in the ESPHome database).
+2. Short GPIO0 to GND and power on.
+3. Write the backup: `esptool --chip esp8266 write_flash 0x0 geekmagic-flash-4MB.bin`
+   (the dump from `/backup/flash.bin`) or just the stock image: `esptool write_flash 0x0 FW-Smalltv-Ultra-V9.0.50.bin`.
+
+**Recommendation:** right after the first start of the custom firmware, download `/backup/flash.bin`
+and `/backup/fs.bin` and keep them.
+
+## 9. Status and what had to be checked on the device
+
+Done and verified in the build environment:
+* compilation (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3),
+* screen layouts: the same drawing code (`screen*.cpp`) compiled on a PC in the simulator
+  (`tools/sim/`) – previews in `docs/img/`,
+* dates with repetition (`schedule.cpp`): unit tests including the DST change,
+* the web panel in Chromium against a mock API (saving settings, themes, city search, Wi-Fi scan),
+* bootloader and header identical to stock; OTA budget in both directions with a margin,
+* the `/update` page logic in Chromium against a mock device: lets through the stock image (recognised as
+  "SmallTV-Ultra-V9.0.50") and our `.gz`; blocks a "one-way" image, an image without eboot and garbage;
+  compresses an image that is too big automatically,
+* gzip from the browser and `gzip -9` unpack with the bootloader's `uzlib` code byte for byte.
+
+Originally not verifiable without the device (to check at the first start, ideally with UART attached):
+* display colors and orientation (`TFT_RGB_ORDER`, `TFT_INVERSION_ON`, `setRotation`). If wrong,
+  only the flags in `build.sh` need fixing,
+* backlight polarity,
+* the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),
+* stability with Wi-Fi + web server + display (RAM), especially the screenshot for the panel (2 sprites, ~16 KB),
+* fetching weather and air quality from Open-Meteo over HTTP,
+* performance of drawing anti-aliased fonts (timer refresh every second).
+
+## 10. Directions
+
+On this base you can build your own "screens": clock, weather (e.g. Open-Meteo without an API key), showing
+photos/GIFs from the existing album in LittleFS, counters, notifications, MQTT/Home Assistant,
+a REST API for sending text/images. RAM is the limit (~40 KB of free heap while running).
+A full 240×240×16-bit frame buffer (115 KB) does not fit, so we draw directly or with small sprites.

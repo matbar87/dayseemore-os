@@ -12,7 +12,7 @@
 // Komunikat w języku ustawień (oba warianty we flash).
 #define LF(p, e) (Lang::pl ? String(F(p)) : String(F(e)))
 
-// Zasady bezpieczeństwa (patrz docs/ANALIZA.md):
+// Zasady bezpieczeństwa (patrz docs/ANALYSIS.md):
 //  * Obraz trafia najpierw do WOLNEGO obszaru flash. Bieżący firmware nie jest ruszany, dopóki
 //    cały plik nie zostanie odebrany i zweryfikowany. Dopiero Update.end() zleca bootloaderowi
 //    (eboot) skopiowanie obrazu. Przerwany upload = nic się nie dzieje.

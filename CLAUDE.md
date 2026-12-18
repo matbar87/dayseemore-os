@@ -8,3 +8,6 @@
   z wynikiem „BEZPIECZNY”, surowy obraz ≤ 671 744 B (zachowana droga powrotu do oryginału).
 * Aktualizacja firmware na urządzeniu jest dwuetapowa: przywróć oryginał, potem wgraj `.bin.gz`
   przez `/update` oryginału.
+* Przed merge na `main`: `./build.sh`, potem `tools/update_release.sh` i commit katalogu `release/`
+  (aktualny `.bin.gz` obok kopii oryginału w `release/stock/`). CI ostrzega, gdy plik nie zgadza się z buildem.
+* Dokumentacja i README po angielsku; polskie wersje w plikach z dopiskiem `-PL` – zmieniaj obie.

@@ -1,5 +1,7 @@
 # Oryginalny firmware GeekMagic SmallTV Ultra (kopia zapasowa)
 
+[English](README.md) · **Polski**
+
 | | |
 |---|---|
 | Plik | `FW-Smalltv-Ultra-V9.0.50.bin.gz` (363 816 B; po rozpakowaniu 505 200 B) |
@@ -12,13 +14,15 @@ Spakowany `gzip -9 -n` – bootloader ESP8266 (eboot) sam go rozpakuje przy inst
 `tools/check_image.py` rozpoznaje go jako oryginał i oznacza jako BEZPIECZNY.
 Lista zmian producenta: `update_history.txt`.
 
+Instrukcja krok po kroku: [../README-PL.md](../README-PL.md).
+
 ## Jak użyć
 
-* **Powrót do oryginału**: `http://<IP>/update` → wybierz ten plik `.bin.gz` → „Sprawdź i wgraj”.
+* **Powrót do oryginału**: `http://<IP>/update` → wybierz ten plik `.bin.gz` → „Wgraj oryginał teraz”.
 * **Kopia na urządzeniu** (przywracanie jednym kliknięciem z panelu): na tej samej stronie wybierz plik
-  i kliknij „Tylko zapisz na urządzeniu jako kopię oryginału”. Potem: panel → Urządzenie →
+  i kliknij „Zapisz jako kopię oryginału (obecny firmware zostaje)”. Potem: panel → Urządzenie →
   Powrót do oryginalnego firmware → „Przywróć oryginał”.
-* Rozpakowany `.bin` też działa (`gunzip -k`), ale przy działającym własnym firmware (wolne na OTA ~389 KB)
+* Rozpakowany `.bin` też działa (`gunzip -k`), ale przy działającym własnym firmware (wolne na OTA ~377 KB)
   zmieści się tylko wersja `.gz` – strona /update w razie potrzeby kompresuje sama.
 
 Plik jest własnością GeekMagic i nie ma określonej licencji na redystrybucję – trzymaj go wyłącznie

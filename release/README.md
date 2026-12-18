@@ -1,0 +1,62 @@
+# Dayseemore OS – ready-made firmware
+
+**English** · [Polski](README-PL.md)
+
+> **At your own risk:** unofficial firmware, not affiliated with GeekMagic; may void the warranty. No warranty – see [LICENSE](../LICENSE).
+
+| File | What it is | When to use it |
+|---|---|---|
+| **`dayseemore-os-v0.6.1.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` of the **stock** firmware |
+| `SHA256SUMS.txt` | SHA-256 checksum of the file above | to check the download (`sha256sum -c SHA256SUMS.txt`) |
+| `check_image.txt` | report of `tools/check_image.py` (must end with `WYNIK: BEZPIECZNY` = safe) | for information |
+| **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`** | original GeekMagic firmware 9.0.50 | **going back to stock** and the **stock copy on the device** (one-click restore) |
+
+Always use the **`.bin.gz`** files – the stock `/update` page only accepts files up to 536 KB, and the raw
+Dayseemore OS `.bin` (670 KB) is too big.
+
+## A. First install (the device runs the stock GeekMagic firmware)
+
+1. Find the device's IP address (the stock firmware shows it on screen; your router's client list also has it).
+2. Open `http://<device IP>/update` in a browser (the stock firmware's update page).
+3. Choose **`dayseemore-os-v0.6.1.bin.gz`** and start the update. Do not unplug the device – after about
+   a minute it restarts into Dayseemore OS.
+4. Open `http://<device IP>/` (or `http://geekmagic.local/`). If the device does not join your Wi-Fi,
+   connect your phone to the `GeekMagic-Setup` network and open http://192.168.4.1.
+5. **Add the stock copy to the device** (section C) – this gives you the one-click way back.
+6. Recommended: download the backups `http://<device IP>/backup/flash.bin` and `/backup/fs.bin` and keep them.
+
+## B. Updating to a newer version (the device runs Dayseemore OS)
+
+A new version is too big to install over the running one, so the update goes through the stock firmware
+(the `/update` page tells you the same):
+
+1. Panel → **Device** → **Return to the stock firmware** → **Restore stock**
+   (requires the stock copy on the device – section C). Without the copy: open `http://<device IP>/update`
+   and upload **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`**.
+2. After the restart the stock firmware runs. Open `http://<device IP>/update` and upload the new
+   **`dayseemore-os-v<version>.bin.gz`** (as in A.2–A.3).
+
+Settings normally survive. If they are lost, the panel offers to restore them from the copy kept in your
+browser (or load a settings file: Device → Settings backup).
+
+## C. Adding the stock copy to the device
+
+The copy lets you restore the original firmware with one click, without the computer.
+Do it once, after the first install (and again if the panel says there is no copy).
+
+1. Download **`stock/FW-Smalltv-Ultra-V9.0.50.bin.gz`** from this folder.
+2. In Dayseemore OS open `http://<device IP>/update`.
+3. Choose that file. The page checks it and recognises it as "Stock GeekMagic firmware SmallTV-Ultra-V9.0.50".
+4. Click **"Save as stock copy (the current firmware stays)"** – the file is saved, nothing is flashed.
+5. Panel → **Device** → **Return to the stock firmware** now shows the copy and the **Restore stock** button.
+
+## D. Going back to stock for good
+
+Either panel → Device → **Restore stock**, or upload `stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` at
+`http://<device IP>/update` and click **"Flash stock now"**. The stock firmware starts with its old
+settings (its files were not touched).
+
+---
+
+For maintainers: after `./build.sh` run `tools/update_release.sh` – it copies the build here (only a safe image),
+removes the previous version and writes the checksum and the report. CI compares this file with its own build.

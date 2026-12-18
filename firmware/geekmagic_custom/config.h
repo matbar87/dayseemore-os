@@ -17,7 +17,7 @@
 #define EXPECTED_FS_END   0x405FA000UL
 
 // Ile miejsca na OTA musi zostać po wgraniu obrazu, aby dało się wrócić do oryginału.
-// Oryginał 9.0.50 ma 505 KB; spakowany "gzip -9" 364 KB (firmware/stock/), a kopia w urządzeniu
+// Oryginał 9.0.50 ma 505 KB; spakowany "gzip -9" 364 KB (release/stock/), a kopia w urządzeniu
 // pakowana przez przeglądarkę (CompressionStream) ok. 370 KB -> 92 sektory po 4 KB z zapasem.
 // Ta sama wartość jest w tools/check_image.py (RETURN_PATH).
 #define RETURN_PATH_BYTES 376832

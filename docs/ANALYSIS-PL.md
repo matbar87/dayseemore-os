@@ -1,5 +1,7 @@
 # Analiza: własny firmware dla GeekMagic SmallTV Ultra
 
+[English](ANALYSIS.md) · **Polski**
+
 Analiza na podstawie oficjalnych obrazów firmware z repozytorium producenta
 [GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra) (wersje 9.0.24–9.0.50),
 kodu źródłowego Arduino ESP8266 core oraz konfiguracji urządzenia z bazy ESPHome.

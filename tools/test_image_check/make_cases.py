@@ -12,7 +12,7 @@ def gz(raw, level=9, fname=None):
                 struct.pack("<II", zlib.crc32(raw), len(raw)))
     return gzip.compress(raw, level, mtime=0)
 build = open(os.path.join(root, "build/geekmagic_custom.bin"), "rb").read()
-stock_gz = open(os.path.join(root, "firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz"), "rb").read()
+stock_gz = open(os.path.join(root, "release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz"), "rb").read()
 stock = gzip.decompress(stock_gz)
 add("build.bin", build, 0, "ok")
 add("build.bin.gz", open(os.path.join(root, "build/geekmagic_custom.bin.gz"), "rb").read(), len(build), "ok")

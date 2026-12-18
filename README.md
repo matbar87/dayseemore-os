@@ -2,139 +2,174 @@
 
 **SMART DISPLAY FIRMWARE** · *More to see. Every day.*
 
-Własny firmware dla GeekMagic SmallTV Ultra (ESP8266, ekran 240×240), wgrywany przez WiFi.
-Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić do oryginalnego firmware**.
+**English** · [Polski](README-PL.md)
 
-Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALIZA.md](docs/ANALIZA.md)**.
+Custom firmware for the GeekMagic SmallTV Ultra (ESP8266, 240×240 display), installed over Wi-Fi.
+The key principle: **it can always be replaced over Wi-Fi, and you can always go back to the original firmware**.
 
-> Status: wersja 0.6.1. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-![Podgląd ekranów](docs/img/podglad_ekranow.png)
+> Status: version 0.6.1. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+>
+> **Install:** take `release/dayseemore-os-v0.6.1.bin.gz` and follow [release/README.md](release/README.md).
 
-## Co potrafi
+![Screen previews](docs/img/podglad_ekranow.png)
 
-* **ekran pogody** (wszystko na jednym widoku): zegar, data na zmianę z adresem panelu, temperatura teraz
-  i odczuwalna, min/max dziś, ikona, wilgotność, wiatr z kierunkiem, ciśnienie, wschód i zachód słońca,
-  szansa opadów dziś (parasol + %), jakość powietrza (European AQI) na zmianę z indeksem UV (co 6 s, gdy są oba).
-  Dane: Open-Meteo, bez klucza API,
-* **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
-  dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
-* **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
-* **kalendarz Google**: bieżące / najbliższe dzisiejsze wydarzenie i kolejne, z wybranych kalendarzy,
-  przez własny skrypt Apps Script (HTTPS z weryfikacją certyfikatu) – instrukcja: [docs/KALENDARZ.md](docs/KALENDARZ.md);
-  wydarzenia na ekranie zmieniają się co ustawioną liczbę sekund, odświeżanie co 5 min … raz na dobę,
-  po awarii pobierania automatyczne ponowienie (10/20 min), po 3 awariach z rzędu pauza do odświeżenia w panelu,
-* **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
-  prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
-* **następne wydarzenie** z odliczaniem do startu (osobny ekran),
-* **Pomodoro**: sesje skupienia i przerwy, dzienny cel, statystyki z 7 dni; koniec fazy przejmuje ekran,
-* **Gmail** (opcjonalnie, ten sam skrypt): nowe nieprzeczytane z dziś, nadawca i temat 3 najnowszych,
-  osobny interwał odświeżania (tak samo zadania i kalendarz),
-* **Google Tasks** (opcjonalnie, ten sam skrypt z usługą „Google Tasks API”): zadania na dziś, zaległe,
-  liczba otwartych i najbliższy termin,
-* **Smart Reminder**: do 6 przypomnień (leki, podlewanie, rachunki…) jednorazowych lub cyklicznych –
-  codziennie, dni robocze, co tydzień, co miesiąc, co roku albo **co N dni**; w terminie ekran przypomnienia
-  przejmuje wyświetlacz (karta miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
-* **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
-* **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
-  pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
-* **spójne kolory**: wszystkie ekrany korzystają z palety wybranego motywu (osobny kolor tylko dla alarmów
-  i skali jakości powietrza),
-* **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
-* **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
-* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,
-  okna czasowe – np. Pomodoro tylko 8:00–17:00),
-* przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
-* **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
-  (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
-* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
-  i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
-  hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
-  test kolorów (ciemne szarości i kolory kart) z wyborem krzywej gamma matrycy (gdy ciemne karty świecą
-  za mocno albo wpadają w barwę),
-* `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
-  nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
-  Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
-* ochrona przed żądaniami z obcych stron (sprawdzanie nagłówków Origin/Host) i opcjonalne hasło panelu,
-* AP `GeekMagic-Setup` (http://192.168.4.1), gdy nie ma połączenia z WiFi,
-* tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
-  gdyby zostało zapomniane); gdy awarie trwają także w nim – tryb głęboki bez systemu plików i ustawień,
-* kopie zapasowe: `/backup/flash.bin` (całe 4 MB) i `/backup/fs.bin` (LittleFS),
-* nie modyfikuje danych oryginalnego firmware. WiFi i jasność czyta z jego plików tylko do odczytu.
+## Features
 
-## Budowanie
+* **weather screen** (everything on one view): clock, date alternating with the panel address, current and
+  feels-like temperature, today's min/max, icon, humidity, wind with direction, pressure, sunrise and sunset,
+  today's chance of rain (umbrella + %), air quality (European AQI) alternating with the UV index (every 6 s, when both exist).
+  Data: Open-Meteo, no API key,
+* **timer**: count down h:m:s or to a given date with repetition (once, daily, workdays, weekly, monthly,
+  yearly); the alarm flashes the whole screen at full brightness,
+* **stopwatch**: manual (start/pause in the panel) or counted from a date with repetition,
+* **Google Calendar**: the current / next event today and the following ones, from the calendars you choose,
+  through your own Apps Script (HTTPS with certificate check) – guide: [docs/CALENDAR.md](docs/CALENDAR.md);
+  events on screen rotate every few seconds (1–6 s), refresh from every 5 min to once a day,
+  automatic retry after a failed fetch (10/20 min), after 3 failures in a row a pause until refreshed in the panel,
+* **forecast for tomorrow and the day after** (own screen): description and icon, min/max, average daytime
+  temperature (9–18), chance and amount of rain, max wind; the same data in the panel (Weather, tomorrow also in Overview),
+* **next event** with a countdown to its start (own screen),
+* **Pomodoro**: focus sessions and breaks, daily goal, 7-day statistics; the end of a phase takes over the screen,
+* **Gmail** (optional, same script): new unread messages from today, sender and subject of the 3 newest,
+  with its own refresh interval (as do tasks and the calendar),
+* **Google Tasks** (optional, same script with the "Google Tasks API" service): tasks for today, overdue,
+  number of open tasks and the nearest due date,
+* **Smart Reminder**: up to 6 reminders (medicine, watering plants, bills…), one-off or repeating –
+  daily, workdays, weekly, monthly, yearly or **every N days**; when due, the reminder screen takes over
+  the display (the card flashes), confirm with "Done" in the panel (`POST /api/reminder i=N|all`),
+* **detailed air quality**: PM2.5, PM10, NO₂, O₃, a 12 h AQI forecast and the best time to air the room,
+* **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
+  chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
+* **consistent colors**: all screens use the selected theme's palette (separate colors only for alarms
+  and the air-quality scale),
+* **day of year**: day number, year progress, days left, ISO week,
+* **internet status**: ping (ICMP) to the router and 1.1.1.1 every 20 s, losses, Wi-Fi signal, 10-minute history,
+* switching screens from the panel and automatic rotation (time per screen, custom order,
+  time windows – e.g. Pomodoro only 8:00–17:00),
+* image shifted up (8 px by default, panel → Appearance), because the case hides the bottom lines of the panel,
+* **one-click return to stock**: a copy of the original firmware stored on the device
+  (checked with CRC32 + MD5 before flashing); the stock file is in [release/stock/](release/stock/),
+* **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
+  weather interval, ready-made themes and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
+  scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
+  and in a file, color test (dark greys and card colors) with a choice of the panel's gamma curve (when dark
+  cards glow too much or get a tint),
+* `/update`: firmware upload validated in the browser and on the device (including the inside of `.gz` files:
+  image header and unpacked size) with an MD5 checked before the copy is scheduled.
+  It recognises the GeekMagic stock firmware, compresses images that are too big, and blocks images that
+  would leave no way back,
+* protection against requests from other sites (Origin/Host header checks) and an optional panel password,
+* AP `GeekMagic-Setup` (http://192.168.4.1) when there is no Wi-Fi connection,
+* rescue mode after repeated crashes or 4 quick power cycles (then without the panel password,
+  in case it was forgotten); if crashes continue there too – deep mode without the file system and settings,
+* backups: `/backup/flash.bin` (all 4 MB) and `/backup/fs.bin` (LittleFS),
+* does not modify the stock firmware's data. Wi-Fi and brightness are read from its files, read-only.
+
+## Ready-made firmware
+
+The current version lives in **[release/](release/)**: `dayseemore-os-v<version>.bin.gz` (the file to upload),
+SHA-256 checksums and the `check_image.py` report – next to the stock firmware copy in `release/stock/`.
+Installation guide (which file, how to flash it, how to add the stock copy): **[release/README.md](release/README.md)**.
+
+The workflow `.github/workflows/firmware.yml` runs the tests and the build **only** on a push to `main`, a `v*`
+tag or a manual run (working branches build nothing). On `main` it publishes the release
+**Releases → `v<version>`** with `geekmagic_custom.bin.gz` (the same bytes as the file in `release/`),
+SHA-256 checksums and the `check_image.py` report.
+
+## Building
 
 ```bash
 ./build.sh
 ```
 
-Przy pierwszym uruchomieniu `tools/setup_toolchain.sh` pobierze do `.sdk/` z GitHuba: Arduino ESP8266 core 3.1.2
-(ta sama wersja co u producenta), TFT_eSPI 2.5.43, ArduinoJson 7.4.3 i arduino-cli. Potrzebny jest też `ctags`
-(np. `apt install universal-ctags`). Wynik trafia do `build/geekmagic_custom.bin` i `.bin.gz`,
-a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
+On the first run `tools/setup_toolchain.sh` downloads into `.sdk/` from GitHub: Arduino ESP8266 core 3.1.2
+(the same version the vendor uses), TFT_eSPI 2.5.43, ArduinoJson 7.4.3 and arduino-cli. You also need `ctags`
+(e.g. `apt install universal-ctags`). The output goes to `build/geekmagic_custom.bin` and `.bin.gz`,
+and the automatic check `tools/check_image.py` runs at the end.
 
-### Gotowy plik z GitHuba
+The build is reproducible. To refresh `release/` after a build:
 
-Workflow `.github/workflows/firmware.yml` uruchamia testy i build **tylko** po pushu na `main`, tagu `v*`
-albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` publikuje wydanie
-**Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), sumami SHA-256 i wynikiem `check_image.py`.
+```bash
+tools/update_release.sh
+```
 
-## Pierwsze wgranie (z oryginalnego firmware)
+It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
-1. Sprawdź obraz:
+## First install (from the stock firmware)
+
+1. Check the image:
 
    ```bash
-   python3 tools/check_image.py build/geekmagic_custom.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.6.1.bin.gz
    ```
 
-2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`build/geekmagic_custom.bin.gz`**.
-   Surowy `.bin` (≈660 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈457 KB) się mieści.
-3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
-   Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
-4. **Od razu pobierz kopie** `/backup/flash.bin` i `/backup/fs.bin`.
+2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
+   (or your own `build/geekmagic_custom.bin.gz`).
+   The raw `.bin` (≈670 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈490 KB) fits.
+3. After the restart open `http://<IP>/` (or `http://geekmagic.local/`).
+   If the device does not join your Wi-Fi, connect to the `GeekMagic-Setup` network.
+4. **Download the backups right away**: `/backup/flash.bin` and `/backup/fs.bin`.
 
-## Powrót do oryginału
+## Going back to stock
 
-Gotowa kopia: **[firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](firmware/stock/)** – wgraj ją przez `http://<IP>/update`
-(albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
-Możesz też wypakować `FW-Smalltv-Ultra-V9.0.50.bin` z paczki producenta i wgrać go przez `http://<IP>/update`.
-Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈389 KB, a surowy oryginał ma 505 KB.
-Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
+Ready copy: **[release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz](release/stock/)** – upload it at `http://<IP>/update`
+(or store it on the device and restore with one click: panel → Device → Return to the original firmware).
+You can also extract `FW-Smalltv-Ultra-V9.0.50.bin` from the vendor's package and upload it at `http://<IP>/update`.
+The page gzips it by itself, because while this firmware runs only ≈377 KB is free for an update, and the raw stock image is 505 KB.
+You can also upload a ready `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
-## Aktualizacja tego firmware do nowszej wersji
+## Updating this firmware to a newer version
 
-Wersja z kalendarzem (HTTPS) ma ≈656 KB, więc jej `.bin.gz` (≈453 KB) **nie mieści się obok działającej
-kopii** (wolne ≈389 KB). Strona `/update` to wykryje i poprowadzi przez bezpieczną drogę w dwóch krokach:
+The firmware with the calendar (HTTPS) is ≈670 KB, so its `.bin.gz` (≈490 KB) **does not fit next to the running
+copy** (≈377 KB free). The `/update` page detects this and guides you through the safe two-step path:
 
-1. panel → Urządzenie → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
-   `firmware/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` przez `/update`,
-2. na stronie `/update` oryginału wgraj nowy `build/geekmagic_custom.bin.gz` (limit oryginału 536 KB).
+1. panel → Device → **Restore original** (the copy stored on the device earlier), or upload
+   `release/stock/FW-Smalltv-Ultra-V9.0.50.bin.gz` at `/update`,
+2. on the stock firmware's `/update` page upload the new `release/dayseemore-os-v<version>.bin.gz` (stock limit 536 KB).
 
-Ustawienia (`/custom/config.txt`) i kopia oryginału zwykle zostają w pamięci urządzenia, ale zdarza się,
-że po przejściu przez oryginał plik ustawień znika. Panel trzyma więc kopię ustawień (bez haseł) w przeglądarce
-i gdy urządzenie zgłosi puste ustawienia, proponuje ich przywrócenie jednym kliknięciem (m.in. adres i token
-kalendarza – skryptu Apps Script nie trzeba wtedy zmieniać). Plik z ustawieniami można też pobrać i wczytać
-w panelu → Urządzenie → Kopia ustawień. `build.sh` wypisuje, czy
-dana wersja zaktualizuje się bezpośrednio, czy wymaga tej drogi.
-Szczegóły i procedura awaryjna przez UART: [docs/ANALIZA.md](docs/ANALIZA.md#7-powrót-do-oryginalnego-firmware).
+Settings (`/custom/config.txt`) and the stock copy usually stay in the device memory, but the settings file
+sometimes disappears after going through the stock firmware. The panel therefore keeps a copy of the settings
+(without passwords) in the browser and, when the device reports empty settings, offers to restore them with one
+click (including the calendar URL and token – the Apps Script does not need to change). The settings file can also
+be downloaded and loaded in panel → Device → Settings backup. `build.sh` tells you whether a version updates
+directly or needs this path.
+Details and the UART emergency procedure: [docs/ANALYSIS.md](docs/ANALYSIS.md#7-going-back-to-the-stock-firmware).
 
-## Struktura
+## Layout
 
 ```
-firmware/geekmagic_custom/   kod firmware:
-  main.cpp                     Wi-Fi, serwer WWW i API panelu
-  screen.cpp, screen_tools.cpp układ ekranów (pogoda / minutnik, stoper, alarm) - wspólny z symulatorem
-  ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny
-  weather.cpp                  Open-Meteo: prognoza i jakość powietrza
-  timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
-  settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
-  ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
-web/panel.html, update.html  panel WWW i strona /update (pakowane gzipem do web_panel.h / web_update.h przez tools/make_web.py)
-fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
-                             rysowany przez font_render.cpp (wspólny z symulatorem)
-tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/)
-tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
-tools/setup_toolchain.sh     instalacja środowiska budowania
-build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
-docs/ANALIZA.md              analiza oryginalnego firmware i możliwości
+firmware/geekmagic_custom/   firmware code:
+  main.cpp                     Wi-Fi, web server and panel API
+  screen*.cpp                  screen layouts - shared with the simulator
+  ui.cpp                       screen choice and rotation, refresh, alarm, night mode
+  weather.cpp                  Open-Meteo: forecast and air quality
+  calendar.cpp, fx.cpp         Google (calendar, Gmail, Tasks via Apps Script), NBP exchange rates
+  timers.cpp, schedule.cpp     timer, stopwatch, dates with repetition
+  settings.cpp                 settings (/custom/config.txt), themes in themes.h
+  ota.cpp, safe_boot.cpp       safe update, rescue mode, backups
+web/panel.html, update.html  web panel and /update page (gzipped into web_panel.h / web_update.h by tools/make_web.py)
+web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token and the enabled services)
+fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit alpha) with Polish characters (fonts.cpp),
+                             drawn by font_render.cpp (shared with the simulator)
+tools/sim/                   PC screen simulator (render.sh -> docs/img/)
+tools/check_image.py         image and OTA budget validation before flashing
+tools/update_release.sh      copies the built image into release/
+tools/setup_toolchain.sh     build environment setup
+build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
+release/                     current firmware (.bin.gz, checksums, check_image) and the stock copy (release/stock/)
+docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup); Polish versions: *-PL.md
 ```
+
+## Licence and disclaimer
+
+Dayseemore OS is open source under the **[MIT licence](LICENSE)**: you may use, change, fork and
+redistribute it, also commercially, as long as the copyright notice and the licence text stay with it.
+Third-party components keep their own licences – see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+**At your own risk.** This is unofficial firmware. It is not made, endorsed or supported by GeekMagic;
+"GeekMagic" and "SmallTV" are only used to name the device it runs on. Installing it may void the
+manufacturer's warranty. The project takes care to keep the way back to the stock firmware open
+(image checks, stock copy, rescue mode), but a power cut during flashing or a hardware fault can still
+leave the device needing a UART reflash. The software comes without any warranty (see the licence).

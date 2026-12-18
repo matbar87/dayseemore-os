@@ -48,6 +48,16 @@ jobs:
           cat SHA256SUMS.txt
           python3 ../tools/check_image.py geekmagic_custom.bin.gz | tee check_image.txt
 
+      - name: Zgodność z release/ w repozytorium (tools/update_release.sh)
+        run: |
+          VER="$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' firmware/geekmagic_custom/config.h)"
+          F="release/dayseemore-os-v$VER.bin.gz"
+          if [ -f "$F" ] && cmp -s "$F" build/geekmagic_custom.bin.gz; then
+            echo "$F = build/geekmagic_custom.bin.gz"
+          else
+            echo "::warning::$F nie odpowiada temu buildowi - uruchom tools/update_release.sh i zrób commit"
+          fi
+
       - name: Artefakt do pobrania
         uses: actions/upload-artifact@v4
         with:
