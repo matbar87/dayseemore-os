@@ -54,6 +54,7 @@ struct ScreenState {
   bool timeValid = false;
   int hour = 0, minute = 0;
   int wday = 0, mday = 1, mon = 0;   // 0 = niedziela, 0 = styczeń
+  int year = 2026, yday = 0;         // yday: 0 = 1 stycznia
   const char* ip = "";
   const char* apSsid = nullptr;      // != nullptr: brak WiFi, działa punkt dostępowy
   bool showIp = false;               // ta faza naprzemiennego wyświetlania: IP zamiast daty
@@ -150,4 +151,46 @@ struct FxData {
   char error[64] = "";
   int count = 0;
   FxItem it[MAX];
+};
+
+// Google Tasks (z tego samego skryptu Apps Script co kalendarz).
+struct TasksData {
+  static const int MAX = 5;
+  bool valid = false;
+  char error[64] = "";
+  int open = 0;             // wszystkie niezrealizowane
+  int overdue = 0;          // przeterminowane
+  int today = 0;            // z terminem dziś
+  int count = 0;            // pozycje listy: najpierw przeterminowane, potem dzisiejsze
+  struct Item {
+    char title[48] = "";
+    bool overdue = false;
+  } items[MAX];
+  char nextTitle[48] = "";  // najbliższe zadanie z terminem po dziś
+  long long nextDue = 0;    // jego termin (epoch, północ lokalnie), 0 = brak
+};
+
+// Smart Reminder (przygotowuje reminders.cpp): do 6 pozycji posortowanych wg pilności.
+struct ReminderItem {
+  const char* name = "";
+  bool pending = false;     // termin minął i nie potwierdzono
+  long long when = 0;       // pending: kiedy wypadło; inaczej: następne wystąpienie (0 = brak)
+};
+struct ReminderView {
+  int count = 0;
+  ReminderItem it[6];
+  bool flash = false;       // właśnie wypadło przypomnienie: wyróżnienie karty
+};
+
+// Status internetu (netstat.cpp): ping do bramy i do internetu.
+struct NetData {
+  static const int HIST = 30;
+  bool wifi = false;
+  int rssi = 0;
+  int gwMs = -1;            // ostatni ping do routera (ms), -1 = brak odpowiedzi
+  int netMs = -1;           // ostatni ping do internetu (1.1.1.1)
+  int16_t hist[HIST];       // historia pingów do internetu (-1 = strata), najstarszy pierwszy
+  int n = 0;                // liczba próbek w historii
+  int lost = 0;             // strat w historii
+  long upSec = 0;           // od kiedy internet działa bez przerwy (s), -1 = nie działa
 };

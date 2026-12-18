@@ -9,6 +9,7 @@ namespace Calendar {
   void refreshNow();
   const CalendarData& data();
   const MailData& mail();          // Gmail (gdy włączony w ustawieniach)
+  const TasksData& tasks();        // Google Tasks (gdy włączone)
   bool consumeChanged();
   void toJson(String& out);        // dla panelu
   // Zapytanie do skryptu z dodatkowymi parametrami (np. "&list=1"); odpowiedź JSON trafia do body.

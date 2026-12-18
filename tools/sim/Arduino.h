@@ -10,5 +10,6 @@
 #define PGM_P const char*
 #define strncpy_P strncpy
 #define strcmp_P strcmp
+#define strlen_P strlen
 #define memcpy_P memcpy
 #define snprintf_P snprintf

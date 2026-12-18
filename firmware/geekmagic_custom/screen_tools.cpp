@@ -106,24 +106,19 @@ void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase
   c.text(TR("wycisz w panelu", "dismiss in the web panel"), 120, 206, FONT_SMALL, fg, bg, C_BASE);
 }
 
-// Plansza testu kolorów: czyste kolory podpisane nazwą i skala szarości. Gdy na ekranie "czerwony"
-// jest niebieski, trzeba włączyć zamianę czerwony <-> niebieski w panelu (Wygląd).
+// Plansza testu kolorów do porównania z podglądem w panelu przy wyborze krzywej gamma.
 void Screen::drawColorTest(Canvas& c) {
-  struct Bar {
-    uint32_t rgb;
-    const char* name;
-    bool darkText;
-  };
-  static const Bar BARS[] = {
-      {0xFF0000, "czerwony / red", false}, {0x00FF00, "zielony / green", true},
-      {0x0000FF, "niebieski / blue", false}, {0xFFFF00, "żółty / yellow", true},
-      {0x00FFFF, "turkusowy / cyan", true},
-  };
-  const int H = 40;
-  for (int i = 0; i < 5; i++) {
-    const uint16_t col = rgb565(BARS[i].rgb), fg = BARS[i].darkText ? 0x0000 : 0xFFFF;
-    c.fillRect(0, i * H, 240, H, col);
-    c.text(BARS[i].name, 120, i * H + 27, FONT_SMALL, fg, col, C_BASE, 0, false);
+  // Ciemne tony są najtrudniejsze dla matrycy: szarości 0-96, typowe kolory kart motywów,
+  // kanały R/G/B w pełnej i w 1/4 jasności, na dole skala szarości do bieli.
+  static const uint8_t DARK[8] = {0, 8, 16, 24, 32, 48, 64, 96};
+  for (int i = 0; i < 8; i++)
+    c.fillRect(i * 30, 0, 30, 50, rgb565((uint32_t)DARK[i] * 0x010101));
+  static const uint32_t CARDS[6] = {0x0B1220, 0x17223A, 0x1F2A44, 0x18181B, 0x132A1E, 0x2A1F14};
+  for (int i = 0; i < 6; i++) c.fillRect(i * 40, 50, 40, 50, rgb565(CARDS[i]));
+  static const uint32_t RGB[3] = {0xFF0000, 0x00FF00, 0x0000FF};
+  for (int i = 0; i < 3; i++) {
+    c.fillRect(0, 100 + i * 33, 120, 33, rgb565(RGB[i]));
+    c.fillRect(120, 100 + i * 33, 120, 33, rgb565(RGB[i] / 4 & 0x3F3F3F));
   }
   for (int i = 0; i < 8; i++) {  // szarości od czerni do bieli
     const uint8_t v = i * 255 / 7;

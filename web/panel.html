@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SmallTV – panel</title>
+<title>Dayseemore OS</title>
 <style>
 :root{--bg:#0b1020;--side:#0e1428;--card:#141b2e;--field:#0e1426;--line:#243049;--text:#e8edf6;--muted:#8a98b3;--acc:#7dd3fc;--acc2:#38bdf8;--bad:#f87171;--ok:#34d399;--warn:#fbbf24;--r:14px}
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ nav.side{background:var(--side);border-right:1px solid var(--line);padding:18px 
 .lead{color:var(--muted);margin:-4px 0 0;font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:650;display:flex;align-items:center;gap:8px}
-.card h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:auto}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:auto}.card h2 small.ok{color:var(--ok)}.card h2 small.bad{color:var(--bad)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 110px;min-width:0}
@@ -103,6 +103,8 @@ input[type=time]{min-width:0}
 .bars div{flex:1;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 .bars i{display:block;background:var(--acc2);border-radius:4px 4px 0 0;margin:0 auto 4px;width:70%;min-height:2px}
 .bars .on i{background:var(--warn)}
+.bars.net{height:60px;gap:2px}.bars.net i{width:100%;margin:0}.bars.net .x i{background:var(--bad)}
+.rrow{display:grid;grid-template-columns:2fr 2fr 1.6fr .8fr;gap:8px;margin-bottom:8px}.rrow>*{margin:0;min-width:0}@media(max-width:600px){.rrow{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.rrow input:first-child,.rrow input[type=datetime-local]{grid-column:1/-1}}
 .fx>div{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .fx>div:first-child{border-top:0}.fx b{font-size:16px}.fx svg{width:100%;height:34px}
 .fx .r{text-align:right;font-variant-numeric:tabular-nums}.up{color:var(--ok)}.dn{color:var(--bad)}
@@ -140,7 +142,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <body>
 <div class="app">
 <nav class="side">
-  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.8"><rect x="3" y="3" width="18" height="15" rx="3"/><path d="M8 21h8"/></svg><b>SmallTV</b></div>
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.8"><rect x="3" y="3" width="18" height="15" rx="3"/><path d="M8 21h8"/></svg><b>Dayseemore <span style="color:var(--acc)">OS</span><small style="display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:500">SMART DISPLAY FIRMWARE</small></b></div>
   <div class="menu" id="menu">
     <a href="#przeglad" data-v="przeglad"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Przegląd</a>
     <a href="#pogoda" data-v="pogoda"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg>Pogoda</a>
@@ -148,6 +150,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#minutnik" data-v="minutnik"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>Minutnik<span class="dot" id="dotTm" hidden></span></a>
     <a href="#stoper" data-v="stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 10v4M10 2h4M18 7l1.5-1.5"/></svg>Stoper<span class="dot" id="dotSw" hidden></span></a>
     <a href="#pomodoro" data-v="pomodoro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>Pomodoro<span class="dot" id="dotPm" hidden></span></a>
+    <a href="#przypomnienia" data-v="przypomnienia"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Przypomnienia<span class="dot alarm" id="dotRm" hidden></span></a>
     <a href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
     <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
@@ -330,6 +333,22 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
+<!-- ============ PRZYPOMNIENIA ============ -->
+<section class="view" id="v-przypomnienia" hidden>
+  <p class="lead">Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.</p>
+  <div class="card">
+    <h2>Najbliższe</h2>
+    <div id="rmList" class="evs"></div>
+    <div class="btns"><button id="rmAll" hidden>Wszystkie zrobione</button><button data-show="11">Pokaż na ekranie</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>Lista</h2>
+    <div id="rmRows"></div>
+    <div class="btns"><button class="pri" id="rmSave">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.</p>
+  </div>
+</section>
+
 <!-- ============ KALENDARZ ============ -->
 <section class="view" id="v-kalendarz" hidden>
   <p class="lead">Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.</p>
@@ -341,7 +360,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>1. Skrypt na koncie Google</h2>
     <ol class="steps">
-      <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> (nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „SmallTV kalendarz”.</li>
+      <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> (nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „Dayseemore”.</li>
       <li>Usuń przykładowy kod i wklej skrypt poniżej (przycisk <b>Kopiuj skrypt</b>). Token jest już w nim wpisany.</li>
       <li>Zapisz (ikona dyskietki), potem <b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>.
         Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
@@ -377,6 +396,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <p class="note">Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.</p>
     <div id="mailList" class="evs"></div>
     <div class="btns"><button class="pri" data-save="mail_en">Zapisz</button><button data-show="7">Pokaż na ekranie</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>5. Zadania Google <small id="tkSt"></small></h2>
+    <label class="check"><input type="checkbox" id="tasks_en">Pokazuj zadania na dziś z Google Tasks</label>
+    <p class="note">Zadania na dziś, zaległe, liczba otwartych i najbliższy termin. Po włączeniu skopiuj skrypt ponownie i wklej go w miejsce starego. W edytorze Apps Script kliknij <b>Usługi +</b> (po lewej), wybierz <b>Google Tasks API</b> → <b>Dodaj</b>, potem wdróż nową wersję.</p>
+    <div id="tkList" class="evs"></div>
+    <div class="btns"><button class="pri" data-save="tasks_en">Zapisz</button><button data-show="10">Pokaż na ekranie</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -446,9 +472,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card">
     <h2>Zgodność kolorów</h2>
-    <p class="note" style="margin-top:0">Plansza testowa pokazuje przez 15 s pasy podpisane nazwą koloru (podgląd obok pokazuje, jak powinny wyglądać). Jeśli na urządzeniu pas „czerwony” jest niebieski, włącz zamianę kanałów.</p>
-    <label class="check"><input type="checkbox" id="swap_rb">Zamień czerwony z niebieskim</label>
-    <div class="btns"><button id="colorTest">Pokaż test kolorów</button><button class="pri" data-save="swap_rb">Zapisz</button><span class="msg"></span></div>
+    <p class="note" style="margin-top:0">Gdy ciemne karty świecą na ekranie za jasno albo w dziwnym odcieniu, wybierz inną krzywą gamma matrycy – zmiana jest widoczna od razu. Plansza testowa (15 s) pokazuje ciemne szarości, kolory kart motywów i kanały R/G/B; najlepsza krzywa to ta, przy której pierwsze pola są czarne, a karty mają neutralny, ciemny odcień jak w podglądzie.</p>
+    <label>Krzywa gamma matrycy</label>
+    <select id="lcd_gamma"><option value="0">Standardowa</option><option value="1">Fabryczna ST7789</option><option value="2">Waveshare</option><option value="3">Głębsze cienie</option></select>
+    <div class="btns"><button id="colorTest">Pokaż test kolorów</button><button class="pri" data-save="lcd_gamma">Zapisz</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Położenie obrazu</h2>
@@ -470,6 +497,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Stan</h2>
     <div class="kv" id="dev"></div>
+  </div>
+  <div class="card">
+    <h2>Internet <small id="netSt"></small></h2>
+    <div class="kv" id="netKv"></div>
+    <div class="bars net" id="netHist"></div>
+    <div class="btns"><button data-show="13">Pokaż na ekranie</button></div>
   </div>
   <div class="card">
     <h2>Wi-Fi</h2>
@@ -523,9 +556,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',kalendarz:'Kalendarz',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy'];
-const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP'];
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet'];
+const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu'];
 // Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
 (()=>{let h='<span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>',keys=['rot','scr_order'];
   SCRL.forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
@@ -533,7 +566,11 @@ const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, p
     keys.push(`s${i}_en`,`s${i}_sec`,`s${i}_from`,`s${i}_to`)});
   document.getElementById('scrList').innerHTML=h;document.getElementById('scrSave').dataset.save=keys.join(',');
   document.getElementById('ovScreens').innerHTML=SCR.map((n,i)=>`<button data-show="${i}">${n}</button>`).join('')})();
-const isMin=k=>k==='night_from'||k==='night_to'||/^s\d_(from|to)$/.test(k);
+// Wiersze przypomnień (nazwa, termin, powtarzanie, co ile dni).
+(()=>{let h='',keys=[];for(let i=0;i<6;i++){h+=`<div class="rrow"><input id="rm${i}_name" maxlength="24" placeholder="np. Leki"><input type="datetime-local" id="rm${i}_at"><select id="rm${i}_rep" class="rep rep6"></select><input type="number" id="rm${i}_n" min="1" max="365" title="co ile dni"></div>`;
+  keys.push(`rm${i}_name`,`rm${i}_at`,`rm${i}_rep`,`rm${i}_n`)}
+  document.getElementById('rmRows').innerHTML=h;document.getElementById('rmSave').dataset.save=keys.join(',')})();
+const isMin=k=>k==='night_from'||k==='night_to'||/^s\d+_(from|to)$/.test(k);
 const TMNOTE=['Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).','Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.','W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.'];
 const pad=n=>String(n).padStart(2,'0');
 const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d+' d  ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
@@ -567,7 +604,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'W trybie „od terminu” stoper pokazuje czas od ostatniego wystąpienia terminu, a przed pierwszym – ile zostało do startu.':'In “from a date” mode the stopwatch shows the time since the last occurrence of the date, and before the first one – the time left until the start.',
 'Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.':'The next event today from the chosen Google calendars. The device talks to a small script in your Google account (Apps Script) that returns only today’s events.',
 'Dziś':'Today','1. Skrypt na koncie Google':'1. Script in your Google account','Otwórz':'Open',
-'(nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „SmallTV kalendarz”.':'(a new Apps Script project; sign in with the account that has the calendar). Name the project e.g. “SmallTV calendar”.',
+'(nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „Dayseemore”.':'(a new Apps Script project; sign in with the account that has the calendar). Name the project e.g. “Dayseemore”.',
 'Usuń przykładowy kod i wklej skrypt poniżej (przycisk':'Delete the sample code and paste the script below (the','Kopiuj skrypt':'Copy script','). Token jest już w nim wpisany.':' button). The token is already in it.',
 'Zapisz (ikona dyskietki), potem':'Save (disk icon), then','Wdróż → Nowe wdrożenie':'Deploy → New deployment','→ koło zębate →':'→ gear icon →','Aplikacja internetowa':'Web app','. Ustaw:':'. Set:',
 'Wykonaj jako: Ja':'Execute as: Me','Kto ma dostęp: Każdy':'Who has access: Anyone','Wdróż':'Deploy',
@@ -586,8 +623,8 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Motyw':'Theme','Kolory':'Colors','Tło':'Background','Karty':'Cards','Tekst':'Text','Etykiety':'Labels','Zegar / akcent':'Clock / accent','Zimno / min.':'Cold / min.','Ciepło / max.':'Warm / max.',
 'Cofnij zmiany':'Undo changes','Jasność i tryb nocny':'Brightness and night mode','Jasność dzienna':'Day brightness','Tryb nocny (przyciemnij ekran w nocy)':'Night mode (dim the screen at night)',
 'Od':'From','Do':'To','Jasność nocna':'Night brightness','Zgodność kolorów':'Color accuracy',
-'Plansza testowa pokazuje przez 15 s pasy podpisane nazwą koloru (podgląd obok pokazuje, jak powinny wyglądać). Jeśli na urządzeniu pas „czerwony” jest niebieski, włącz zamianę kanałów.':'The test pattern shows labelled color bars for 15 s (the preview shows how they should look). If the “red” bar is blue on the device, turn on the channel swap.',
-'Zamień czerwony z niebieskim':'Swap red and blue','Pokaż test kolorów':'Show color test','Położenie obrazu':'Image position','Przesunięcie w górę':'Shift up',
+'Gdy ciemne karty świecą na ekranie za jasno albo w dziwnym odcieniu, wybierz inną krzywą gamma matrycy – zmiana jest widoczna od razu. Plansza testowa (15 s) pokazuje ciemne szarości, kolory kart motywów i kanały R/G/B; najlepsza krzywa to ta, przy której pierwsze pola są czarne, a karty mają neutralny, ciemny odcień jak w podglądzie.':'If dark cards glow too bright or in an odd tint on the screen, pick another panel gamma curve – the change shows right away. The test pattern (15 s) shows dark greys, theme card colors and R/G/B channels; the best curve is the one where the first fields are black and the cards look dark and neutral as in the preview.',
+'Krzywa gamma matrycy':'Panel gamma curve','Standardowa':'Standard','Fabryczna ST7789':'ST7789 factory','Głębsze cienie':'Deeper shadows','Pokaż test kolorów':'Show color test','Położenie obrazu':'Image position','Przesunięcie w górę':'Shift up',
 'Obudowa zasłania kilka dolnych linii ekranu. Ustaw tak, aby dolne kafelki były widoczne w całości, a u góry nic nie było ucięte – zmianę widać od razu na urządzeniu.':'The case hides a few bottom lines of the screen. Adjust so the bottom tiles are fully visible and nothing is cut off at the top – the change shows on the device right away.',
 'Sieć, bezpieczeństwo, oprogramowanie i konserwacja.':'Network, security, software and maintenance.','Stan':'Status','Sieć':'Network','Skanuj':'Scan','Hasło':'Password',
 'Nazwa urządzenia w sieci (hostname)':'Device name on the network (hostname)','Zapisz i połącz ponownie':'Save and reconnect',
@@ -604,6 +641,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).':'Start the countdown with the Start button (here or in Overview).',
 'Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.':'The timer shows the time left until the date; the alarm goes off exactly then.',
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
+Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "5. Zadania Google": "5. Google Tasks", "Pokazuj zadania na dziś z Google Tasks": "Show today’s tasks from Google Tasks", "Zadania na dziś, zaległe, liczba otwartych i najbliższy termin. Po włączeniu skopiuj skrypt ponownie i wklej go w miejsce starego. W edytorze Apps Script kliknij": "Today’s and overdue tasks, the number of open tasks and the nearest due date. After turning this on, copy the script again and paste it over the old one. In the Apps Script editor click", "Usługi +": "Services +", "(po lewej), wybierz": "(on the left), choose", "Dodaj": "Add", ", potem wdróż nową wersję.": ", then deploy a new version.", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
 Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Średnie kursy walut NBP (tabela A) i cena złota z ostatnich 30 notowań. NBP publikuje nowe kursy w dni robocze ok. 12:15.": "National Bank of Poland average exchange rates (table A) and the gold price from the last 30 quotes. NBP publishes new rates on working days at about 12:15.", "Waluty – do 4 kodów, np. EUR,USD,CHF,GBP (GOLD = złoto, cena 1 g)": "Currencies – up to 4 codes, e.g. EUR,USD,CHF,GBP (GOLD = gold, price of 1 g)", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Pokazuj nieprzeczytane wiadomości z Gmaila": "Show unread Gmail messages", "Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.": "The same script can return the number of unread messages in the Inbox and the sender and subject of the three newest. After turning this on, copy the script again, paste it over the old one and deploy a new version (Deploy → Manage deployments → Edit → Version: New version); Google will ask for access to your mail. Mail refreshes together with the calendar.", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nieprzeczytane wiadomości, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are unread messages, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
 function i18n(){
@@ -614,7 +652,7 @@ function i18n(){
     if(n._k)n.nodeValue=LANG==='pl'?n._pl:n._pl.replace(/\S[\s\S]*\S|\S/,EN[n._k])}
   $$('[placeholder],[title],[alt]').forEach(e=>['placeholder','title','alt'].forEach(a=>{if(!e.hasAttribute(a))return;
     if(e['_'+a]===undefined)e['_'+a]=e.getAttribute(a);e.setAttribute(a,tr(e['_'+a]))}));
-  $$('.rep').forEach(s=>{const v=s.value;s.innerHTML=REP().map((r,i)=>`<option value="${i}">${r}</option>`).join('');s.value=v||'0'});
+  $$('.rep').forEach(s=>{const v=s.value;s.innerHTML=REP().concat(s.classList.contains('rep6')?[P('co N dni','every N days')]:[]).map((r,i)=>`<option value="${i}">${r}</option>`).join('');s.value=v||'0'});
 }
 function setLang(l){if(l!=='pl'&&l!=='en'||l===LANG)return;LANG=l;try{localStorage.setItem('gmLang',l)}catch(e){}
   i18n();route();if(S.tm_mode!==undefined)fill();if(st)render();loadInfo();loadStock();if(T.length)loadThemes().catch(()=>{})}
@@ -631,7 +669,7 @@ function route(){
   const v=TITLES[location.hash.slice(1)]?location.hash.slice(1):'przeglad';
   $$('.view[id]').forEach(e=>e.hidden=e.id!=='v-'+v);
   $$('#menu a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  $('title').textContent=tr(TITLES[v]);document.title='SmallTV – '+tr(TITLES[v]);
+  $('title').textContent=tr(TITLES[v]);document.title='Dayseemore OS – '+tr(TITLES[v]);
   const a=$$('#menu a').find(a=>a.dataset.v===v);if(a&&a.scrollIntoView&&innerWidth<860)a.scrollIntoView({inline:'center',block:'nearest'});
   scrollTo(0,0);
 }
@@ -665,7 +703,7 @@ function fill(){
   scrOrderFill();modes();marks();presetMarks();
 }
 // Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
-function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^\d$/.test(x)&&+x<SCR.length);
+function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCR.length);
   SCR.forEach((_,i)=>{if(!ids.includes(''+i))ids.push(''+i)});
   const L=$('scrList');[...new Set(ids)].forEach(i=>{const r=L.querySelector('.srow[data-id="'+i+'"]');if(r)L.appendChild(r)});scrOrderSync()}
 function scrOrderSync(){const rows=[...$$('#scrList .srow')];$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
@@ -681,6 +719,7 @@ function modes(){
   // start/pauza/zeruj tylko w trybach ręcznych (wg zapisanego trybu)
   $$('[data-tm=start],[data-tm=pause],[data-tm=reset]').forEach(b=>b.hidden=S.tm_mode!=='0');
   $$('[data-sw]').forEach(b=>b.hidden=S.sw_mode==='1');
+  for(let i=0;i<6;i++){$('rm'+i+'_n').style.visibility=$('rm'+i+'_rep').value==='6'?'':'hidden'}
   $('nightBox').style.opacity=$('night_en').checked?1:.45;
 }
 function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
@@ -719,7 +758,7 @@ let bt;
 function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80)}
 $('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
 $('colorTest').onclick=async()=>{await api('/api/colortest',{});setTimeout(shot,400)};
-$('swap_rb').onchange=e=>api('/api/settings',{nosave:1,swap_rb:e.target.checked?1:0});
+$('lcd_gamma').onchange=e=>api('/api/settings',{nosave:1,lcd_gamma:e.target.value});
 let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}),150)};
 $('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};
@@ -787,10 +826,12 @@ $('factory').onclick=()=>{const k=$('keepWifi').checked;
 const APPS_SCRIPT=/*APPS_SCRIPT*/"";
 function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''));
   // Bez Gmaila skrypt nie odwołuje się do poczty, więc Google nie prosi o dostęp do niej.
-  return $('mail_en').checked?t.replace(/^.*\/\/(MAIL\{|\}MAIL).*\n/gm,''):t.replace(/\n?[ \t]*\/\/MAIL\{[\s\S]*?\/\/\}MAIL/g,'')}
+  // Bez zadań - bez usługi Tasks (inaczej skrypt wymaga jej włączenia).
+  for(const[k,id]of[['MAIL','mail_en'],['TASKS','tasks_en']])t=$(id).checked?t.replace(new RegExp('^.*//(?:'+k+'\\{|\\}'+k+').*\n','gm'),''):t.replace(new RegExp('\n?[ \t]*//'+k+'\\{[\\s\\S]*?//\\}'+k,'g'),'');
+  return t}
 function showScript(){$('calScript').textContent=scriptText()}
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
-$('cal_token').addEventListener('input',showScript);$('mail_en').addEventListener('change',showScript);
+$('cal_token').addEventListener('input',showScript);$('mail_en').addEventListener('change',showScript);$('tasks_en').addEventListener('change',showScript);
 $('calTokGen').onclick=()=>{if(S.cal_token&&!confirm(P('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?','A new token requires pasting the script again and a new deployment version. Continue?')))return;$('cal_token').value=genToken();showScript()};
 $('calCopy').onclick=e=>{const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
   try{ok=document.execCommand('copy')}catch(x){}
@@ -903,6 +944,22 @@ function render(){
   $('mailList').innerHTML=!ml||!ml.on?'':!c.configured?'<span class="msg">'+P('Najpierw połącz skrypt (punkt 2).','Connect the script first (step 2).')+'</span>':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
     `<div class="ev"><b>${ml.n}</b><span>${P('nieprzeczytanych','unread')}</span></div>`+ml.m.map(m=>`<div class="ev"><b>${esc(m.f)}</b><span>${esc(m.s)}</span></div>`).join('');
   $('mailSt').textContent=ml&&ml.on&&ml.valid?ml.n+P(' nieprzeczytanych',' unread'):'';
+  // zadania
+  const tk=n.calendar.tasks;
+  $('tkList').innerHTML=!tk||!tk.on?'':!c.configured?'<span class="msg">'+P('Najpierw połącz skrypt (punkt 2).','Connect the script first (step 2).')+'</span>':tk.error?`<span class="msg bad">${esc(tk.error)}</span>`:!tk.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+    `<div class="ev"><b>${tk.td} / ${tk.od} / ${tk.n}</b><span>${P('na dziś / zaległe / otwarte','today / overdue / open')}</span></div>`+tk.i.map(t=>`<div class="ev${t.o?' now':''}"><b>${t.o?P('zaległe','overdue'):P('dziś','today')}</b><span>${esc(t.t)}</span></div>`).join('')+
+    (tk.nd?`<div class="ev"><b>${new Date(tk.nd*1000).toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})}</b><span>${P('następne: ','next: ')}${esc(tk.nx)}</span></div>`:'');
+  $('tkSt').textContent=tk&&tk.on&&tk.valid?tk.n+P(' otwartych',' open'):'';
+  // przypomnienia
+  const rm=n.reminders;if(rm){const it=rm.items.slice().sort((a,b)=>(!!b.due-!!a.due)||((a.due||a.next)-(b.due||b.next)));
+    $('rmList').innerHTML=it.length?it.map(r=>`<div class="ev${r.due?' now':''}"><b>${r.due?dt(r.due):r.next>0?dt(r.next):'–'}</b><span>${esc(S['rm'+r.i+'_name']||'')}</span>${r.due?`<button data-rm="${r.i}" style="margin-left:auto">${P('Zrobione','Done')}</button>`:''}</div>`).join(''):'<span class="msg">'+P('Brak przypomnień – dodaj je poniżej.','No reminders – add them below.')+'</span>';
+    const pend=it.filter(r=>r.due).length;$('rmAll').hidden=pend<2;$('dotRm').hidden=!pend;
+    if(rmSeq!==null&&rm.seq!==rmSeq&&sndOn())beep();rmSeq=rm.seq}
+  // internet
+  const nt=n.net;if(nt){const on=nt.wifi&&nt.net>=0,ms=v=>v>=0?v+' ms':'–',up=nt.up>=0?(nt.up>=3600?Math.floor(nt.up/3600)+' h ':'')+Math.floor(nt.up/60)%60+' min':'–';
+    $('netSt').textContent=!nt.wifi?P('brak Wi-Fi','no Wi-Fi'):!nt.h.length?'…':on?'online':P('brak internetu','offline');$('netSt').className=on?'ok':'bad';
+    $('netKv').innerHTML=`<span>Ping 1.1.1.1</span><span>${ms(nt.net)}</span><span>Router</span><span>${ms(nt.gw)}</span><span>${P('Straty (10 min)','Loss (10 min)')}</span><span>${nt.h.length?Math.round(nt.lost*100/nt.h.length):0}%</span><span>${P('Sygnał Wi-Fi','Wi-Fi signal')}</span><span>${nt.rssi} dBm</span><span>${P('Bez przerwy','Up for')}</span><span>${up}</span>`;
+    $('netHist').innerHTML=nt.h.map(v=>`<div class="${v<0?'x':''}" title="${ms(v)}"><i style="height:${v<0?60:Math.max(2,Math.min(60,v*60/200))}px"></i></div>`).join('')}
   // kursy
   const fx=n.fx;if(fx){const fxH=it=>{if(!it.h||!it.h.length)return '<span class="msg">'+P('brak danych','no data')+'</span>';const g=it.c==='GOLD',ch=it.p?(it.r-it.p)/it.p*100:0,cl=ch>0.005?'up':ch<-0.005?'dn':'msg';
       const pts=it.h.map((v,i)=>(it.h.length>1?i*100/(it.h.length-1):50).toFixed(1)+','+(30-v*28/255).toFixed(1)).join(' ');
@@ -912,7 +969,11 @@ function render(){
     $('ovFx').innerHTML=rows;$('ovFxBox').hidden=!fx.valid;
     const d=fx.items.find(i=>i.d);$('fxAgo').textContent=(d?P('notowanie ','quote of ')+d.d+' · ':'')+ago(fx.ago)}
 }
-let pmSeq=null;
+let pmSeq=null,rmSeq=null;
+const dt=u=>{const d=new Date(u*1000),t=new Date();return (d.toDateString()===t.toDateString()?'':d.toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
+$('rmList').onclick=async e=>{const b=e.target.closest('[data-rm]');if(!b)return;await api('/api/reminder',{i:b.dataset.rm});poll()};
+$('rmAll').onclick=async()=>{await api('/api/reminder',{i:'all'});poll()};
+$('rmRows').addEventListener('change',modes);
 let pollT;
 // ---- dźwięk alarmu (Web Audio; przeglądarka wymaga wcześniejszego kliknięcia na stronie) ----
 let AC=null,beepT=null;

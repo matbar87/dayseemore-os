@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Firmware update</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dayseemore OS – firmware update</title>
 <link rel="stylesheet" href="/style.css"><style>body.pl .en,body:not(.pl) .pl{display:none}</style></head><body>
 <h1><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span></h1>
 <p class="en">You can flash: this firmware (a newer version; if it does not fit next to the current one, the page will suggest the route through stock), the <b>stock GeekMagic firmware</b>
@@ -24,7 +24,7 @@ let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
 const P=(pl,en)=>LANG==='pl'?pl:en;
 const BTN=()=>P('Wgraj jako firmware','Flash as firmware');
 function lang(l){if(l==='pl'||l==='en')LANG=l;document.body.classList.toggle('pl',LANG==='pl');document.documentElement.lang=LANG;
- document.title=P('Aktualizacja','Firmware update');keep.textContent=P('Zapisz jako kopię oryginału (obecny firmware zostaje)','Save as stock copy (the current firmware stays)');
+ document.title='Dayseemore OS – '+P('aktualizacja','firmware update');keep.textContent=P('Zapisz jako kopię oryginału (obecny firmware zostaje)','Save as stock copy (the current firmware stays)');
  if(!ready)btn.textContent=BTN()}
 const L=(m,c)=>{log.innerHTML+=`<span class="${c||''}">${m}</span>\n`};
 const kb=v=>(v/1024).toFixed(1)+' KB';
@@ -78,8 +78,9 @@ async function keepCopy(){
  x.onerror=()=>{L(P('Błąd połączenia przy zapisie kopii.','Connection error while saving the copy.'),'bad');keep.disabled=false};
  x.send(fd);
 }
+const OUR=n=>n==='Dayseemore OS'||n==='GeekMagic-Custom';
 function describe(d){
- if(find(d,'GeekMagic-Custom')>=0)return P('Ten projekt (GeekMagic-Custom)','This project (GeekMagic-Custom)');
+ if(find(d,'Dayseemore OS')>=0||find(d,'GeekMagic-Custom')>=0)return 'Dayseemore OS';
  const i=find(d,'\0Ultra-V9.');
  if(i>=0){const v=new TextDecoder().decode(d.slice(i+1,i+20)).match(/^Ultra-V9\.\d+\.\d+/);if(v)return P('Oryginalny firmware GeekMagic SmallTV-','Stock GeekMagic firmware SmallTV-')+v[0]}
  if(find(d,'esphome')>=0)return 'ESPHome';
@@ -103,10 +104,10 @@ async function check(){
  errs=errs.concat(checkFw(raw,info));
  if(data.length>info.ota_free&&!gz){L(P(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,`Too big for OTA (${kb(data.length)} > ${kb(info.ota_free)}), compressing with gzip...`),'warn');data=await pipe(raw,new CompressionStream('gzip'));L(P('Po kompresji: ','After compression: ')+kb(data.length))}
  if(data.length>info.ota_free){tooBig=true;errs.push(P(`Nie zmieści się obok działającego firmware: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`,`It will not fit next to the running firmware: ${kb(data.length)} > free ${kb(info.ota_free)}.`))}
- if(ver&&!errs.length&&info.fw==='GeekMagic-Custom'){try{await prepStock(raw,ver,gz?data:null)}catch(e){L(P('Kopii nie da się przygotować: ','The copy cannot be prepared: ')+e.message,'warn')}}
+ if(ver&&!errs.length&&OUR(info.fw)){try{await prepStock(raw,ver,gz?data:null)}catch(e){L(P('Kopii nie da się przygotować: ','The copy cannot be prepared: ')+e.message,'warn')}}
  if(my!==seq)return;
  errs.forEach(e=>L(e,'bad'));
- if(tooBig&&info.fw==='GeekMagic-Custom'){
+ if(tooBig&&OUR(info.fw)){
   L(P('Wgraj go w dwóch krokach (bezpiecznie): 1) wróć do oryginału (panel: Urządzenie → Powrót do oryginalnego firmware), '+
     '2) na stronie aktualizacji oryginału (http://'+location.host+'/update) wgraj ten plik .bin.gz. Ustawienia tego firmware zostaną zachowane.',
     'Flash it in two (safe) steps: 1) return to stock (panel: Device → Return to the stock firmware), '+

@@ -10,7 +10,8 @@ namespace Display {
   int brightness();
   TftCanvas& canvas();
   // Zamiana kanałów czerwony <-> niebieski (gdy kolory na ekranie nie zgadzają się z podglądem).
-  void swapRedBlue(bool swap);
+  void setGamma(int mode);  // krzywa gamma matrycy 0-3 (patrz display.cpp)
   // Prosty komunikat na środku ekranu (start, aktualizacja firmware).
+  void splash(const char* status, const Theme& t);
   void message(const char* title, const char* line1, const char* line2, const Theme& t);
 }

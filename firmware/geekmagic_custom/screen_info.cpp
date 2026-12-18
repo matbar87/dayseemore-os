@@ -150,7 +150,7 @@ void Screen::drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const The
   if (!full) return;
   char buf[40];
   if (!fx.valid) {
-    centered(c, TR("Brak kursów", "No rates yet"), fx.error[0] ? fx.error : TR("pobieranie…", "loading…"), k);
+    centered(c, TR("Brak kursów", "No rates yet"), fx.error[0] ? fx.error : TR("pobieranie...", "loading..."), k);
     return;
   }
   // Wysokość wiersza zależna od liczby pozycji (1-4), wiersze od y=44 do ~228.

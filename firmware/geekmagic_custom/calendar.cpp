@@ -14,6 +14,7 @@ namespace {
 
 CalendarData cal;
 MailData mailData;
+TasksData tasksData;
 bool changed = true;
 bool force = true;
 uint32_t lastAttemptMs = 0, lastOkMs = 0;
@@ -138,6 +139,7 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
     filter["mail"]["error"] = true;
     filter["mail"]["m"][0]["f"] = true;
     filter["mail"]["m"][0]["s"] = true;
+    filter["tasks"] = true;  // mała struktura - bez filtrowania pól
     DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
     if (de) err = String(Lang::pl ? F("odpowiedź nie jest JSON-em (") : F("response is not JSON (")) + de.c_str() +
                   (Lang::pl ? F(") - sprawdź adres /exec") : F(") - check the /exec URL"));
@@ -207,6 +209,7 @@ void update() {
   q += F("&to=");
   q += String((long)to);
   if (settings.mailEn) q += F("&mail=1");
+  if (settings.tasksEn) q += F("&tasks=1");
   JsonDocument doc;
   String err;
   if (!request(q, nullptr, &doc, err)) {
@@ -245,6 +248,30 @@ void update() {
         utf8Copy(it.from, sizeof it.from, x["f"] | "");
         utf8Copy(it.subj, sizeof it.subj, x["s"] | "");
       }
+    }
+  }
+  // Google Tasks
+  TasksData& td = tasksData;
+  JsonVariant tk = doc["tasks"];
+  td.valid = false;
+  td.count = 0;
+  td.error[0] = 0;
+  if (settings.tasksEn) {
+    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("wklej nową wersję skryptu", "paste the new script version"));
+    else if (!tk["error"].isNull()) utf8Copy(td.error, sizeof td.error, tk["error"] | "?");
+    else {
+      td.valid = true;
+      td.open = tk["n"] | 0;
+      td.overdue = tk["od"] | 0;
+      td.today = tk["td"] | 0;
+      for (JsonObject x : tk["i"].as<JsonArray>()) {
+        if (td.count >= TasksData::MAX) break;
+        TasksData::Item& it = td.items[td.count++];
+        utf8Copy(it.title, sizeof it.title, x["t"] | "");
+        it.overdue = (x["o"] | 0) != 0;
+      }
+      utf8Copy(td.nextTitle, sizeof td.nextTitle, tk["nx"]["t"] | "");
+      td.nextDue = tk["nx"]["d"] | 0LL;
     }
   }
   everOk = true;
@@ -326,6 +353,8 @@ const CalendarData& Calendar::data() { return cal; }
 
 const MailData& Calendar::mail() { return mailData; }
 
+const TasksData& Calendar::tasks() { return tasksData; }
+
 bool Calendar::consumeChanged() {
   const bool c = changed;
   changed = false;
@@ -377,6 +406,32 @@ void Calendar::toJson(String& out) {
     jsonEsc(out, mailData.m[i].from);
     out += F(",\"s\":");
     jsonEsc(out, mailData.m[i].subj);
+    out += '}';
+  }
+  out += F("]},\"tasks\":{\"on\":");
+  const TasksData& td = tasksData;
+  out += settings.tasksEn ? "true" : "false";
+  out += F(",\"valid\":");
+  out += td.valid ? "true" : "false";
+  out += F(",\"n\":");
+  out += td.open;
+  out += F(",\"od\":");
+  out += td.overdue;
+  out += F(",\"td\":");
+  out += td.today;
+  out += F(",\"error\":");
+  jsonEsc(out, td.error);
+  out += F(",\"nx\":");
+  jsonEsc(out, td.nextTitle);
+  out += F(",\"nd\":");
+  out += (long)td.nextDue;
+  out += F(",\"i\":[");
+  for (int i = 0; i < td.count; i++) {
+    if (i) out += ',';
+    out += F("{\"t\":");
+    jsonEsc(out, td.items[i].title);
+    out += F(",\"o\":");
+    out += td.items[i].overdue ? '1' : '0';
     out += '}';
   }
   out += F("]}}");

@@ -5,7 +5,9 @@
 #include "config.h"
 #include "display.h"
 #include "fx.h"
+#include "netstat.h"
 #include "pomodoro.h"
+#include "reminders.h"
 #include "screen.h"
 #include "timers.h"
 #include "weather.h"
@@ -53,6 +55,8 @@ void buildState(ScreenState& s) {
     s.wday = t.tm_wday;
     s.mday = t.tm_mday;
     s.mon = t.tm_mon;
+    s.year = t.tm_year + 1900;
+    s.yday = t.tm_yday;
   }
   const int net = netState();
   if (net == 1) snprintf_P(ipBuf, sizeof ipBuf, PSTR("%s"), WiFi.localIP().toString().c_str());
@@ -87,6 +91,10 @@ bool eligible(int id) {
   if (id == SCR_MAIL) return settings.mailEn && Calendar::mail().valid && Calendar::mail().unread > 0;
   if (id == SCR_AIR) return Weather::data().valid && Weather::data().aqi >= 0;
   if (id == SCR_FX) return Fx::configured() && Fx::data().valid;
+  if (id == SCR_TASKS) return settings.tasksEn && Calendar::configured() && Calendar::tasks().valid;
+  if (id == SCR_REMIND) return Reminders::upcoming(12L * 3600);
+  if (id == SCR_DAY) return time(nullptr) > 1600000000;
+  if (id == SCR_NET) return WiFi.status() == WL_CONNECTED;
   return true;
 }
 
@@ -203,6 +211,16 @@ void Ui::render(Canvas& c) {
     Screen::drawAir(c, s, th, true);
   } else if (cur == SCR_FX) {
     Screen::drawFx(c, s, Fx::data(), th, true);
+  } else if (cur == SCR_TASKS) {
+    Screen::drawTasks(c, s, Calendar::tasks(), Calendar::configured(), (long long)time(nullptr), th, true);
+  } else if (cur == SCR_REMIND) {
+    ReminderView v;
+    Reminders::view(v);
+    Screen::drawReminders(c, s, v, (long long)time(nullptr), th, true);
+  } else if (cur == SCR_DAY) {
+    Screen::drawDayOfYear(c, s, th, true);
+  } else if (cur == SCR_NET) {
+    Screen::drawNet(c, s, NetStat::data(), th, true);
   } else {
     Screen::drawAll(c, s, th);
   }
@@ -221,10 +239,10 @@ void Ui::loop() {
     c.setShift(shiftY);
     needFull = true;
   }
-  static int swapRB = -1;
-  if (swapRB != (int)settings.swapRB) {
-    swapRB = settings.swapRB;
-    Display::swapRedBlue(settings.swapRB);
+  static int gamma = -1;
+  if (gamma != settings.lcdGamma) {
+    gamma = settings.lcdGamma;
+    Display::setGamma(gamma);
     needFull = true;
   }
 
@@ -268,6 +286,12 @@ void Ui::loop() {
   if (Pomodoro::changes() != pomoSeen) {
     pomoSeen = Pomodoro::changes();
     show(SCR_POMO);
+  }
+  // Smart Reminder: nowe przypomnienie -> ekran przypomnień.
+  static uint32_t remSeen = 0;
+  if (Reminders::changes() != remSeen) {
+    remSeen = Reminders::changes();
+    show(SCR_REMIND);
   }
 
   rotate();
@@ -352,17 +376,23 @@ void Ui::loop() {
   }
 
   // Ekrany informacyjne: całość po nowych danych, co minutę tylko zegar w nagłówku.
-  if (cur == SCR_MAIL || cur == SCR_AIR || cur == SCR_FX) {
+  if (cur == SCR_MAIL || cur == SCR_AIR || cur == SCR_FX || cur == SCR_TASKS || cur == SCR_DAY || cur == SCR_NET) {
     const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
-    const bool dataChanged = cur == SCR_MAIL ? Calendar::consumeChanged()
+    const bool dataChanged = cur == SCR_MAIL || cur == SCR_TASKS ? Calendar::consumeChanged()
                              : cur == SCR_AIR ? Weather::consumeChanged()
-                                              : Fx::consumeChanged();
+                             : cur == SCR_FX  ? Fx::consumeChanged()
+                             : cur == SCR_NET ? NetStat::consumeChanged()
+                                              : (s.hour == 0 && s.minute == 0 && minuteKey != lastMinute);
     if (needFull || dataChanged || minuteKey != lastMinute) {
-      const bool full = needFull || dataChanged;
+      const bool full = needFull || dataChanged || (cur == SCR_TASKS && s.hour == 0 && s.minute == 0);
       lastMinute = minuteKey;
+      const long long now = (long long)time(nullptr);
       if (cur == SCR_MAIL) Screen::drawMail(c, s, Calendar::mail(), Calendar::configured(), th, full);
       else if (cur == SCR_AIR) Screen::drawAir(c, s, th, full);
-      else Screen::drawFx(c, s, Fx::data(), th, full);
+      else if (cur == SCR_FX) Screen::drawFx(c, s, Fx::data(), th, full);
+      else if (cur == SCR_TASKS) Screen::drawTasks(c, s, Calendar::tasks(), Calendar::configured(), now, th, full);
+      else if (cur == SCR_DAY) Screen::drawDayOfYear(c, s, th, full);
+      else Screen::drawNet(c, s, NetStat::data(), th, full);
     }
     needFull = false;
     return;
@@ -382,6 +412,23 @@ void Ui::loop() {
       lastSec = (uint32_t)now;
       lastKey = key;
       Screen::drawNextEvent(c, s, cd, now, th, full);
+    }
+    needFull = false;
+    return;
+  }
+
+  // Przypomnienia: całość co minutę (czasy względne), po zmianie listy albo fazy migania.
+  if (cur == SCR_REMIND) {
+    static uint32_t lastKey = UINT32_MAX;
+    ReminderView v;
+    Reminders::view(v);
+    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+    uint32_t key = (uint32_t)v.count * 2 + v.flash;
+    for (int i = 0; i < v.count; i++) key = key * 31 + (uint32_t)v.it[i].when + v.it[i].pending;
+    if (needFull || key != lastKey || minuteKey != lastMinute) {
+      lastKey = key;
+      lastMinute = minuteKey;
+      Screen::drawReminders(c, s, v, (long long)time(nullptr), th, true);
     }
     needFull = false;
     return;

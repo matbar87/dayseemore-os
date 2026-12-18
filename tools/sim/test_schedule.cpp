@@ -44,6 +44,15 @@ int main() {
   // co roku
   s.parse("2025-03-15T07:00"); s.repeat = R_YEARLY;
   expect("yearly next", s.next(at("2026-12-17T14:37")), at("2027-03-15T07:00"));
+  // co N dni (podlewanie co 3 dni od wt 15.12 18:00), także przez zmianę czasu
+  s.parse("2026-12-15T18:00"); s.repeat = R_EVERY_N; s.every = 3; s.describe(d, sizeof d); printf("[%s]\n", d);
+  expect("every3 next", s.next(at("2026-12-17T14:37")), at("2026-12-18T18:00"));
+  expect("every3 prev", s.previous(at("2026-12-17T14:37")), at("2026-12-15T18:00"));
+  expect("every3 next w dniu terminu po godzinie", s.next(at("2026-12-18T18:01")), at("2026-12-21T18:00"));
+  s.parse("2026-10-20T08:00"); s.every = 7;
+  expect("every7 przez zmianę czasu", s.next(at("2026-10-27T09:00")), at("2026-11-03T08:00"));
+  s.parse("2026-01-01T08:00"); s.every = 365;
+  expect("every365", s.next(at("2026-06-01T00:00")), at("2027-01-01T08:00"));
   // jednorazowo
   s.parse("2026-12-24T18:00"); s.repeat = R_ONCE;
   expect("once next", s.next(at("2026-12-17T14:37")), at("2026-12-24T18:00"));

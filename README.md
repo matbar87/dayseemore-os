@@ -1,11 +1,13 @@
-# GeekMagic SmallTV Ultra – własny firmware
+# Dayseemore OS
+
+**SMART DISPLAY FIRMWARE** · *More to see. Every day.*
 
 Własny firmware dla GeekMagic SmallTV Ultra (ESP8266, ekran 240×240), wgrywany przez WiFi.
 Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić do oryginalnego firmware**.
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALIZA.md](docs/ANALIZA.md)**.
 
-> Status: wersja 0.4.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.6.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -24,14 +26,28 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   po awarii pobierania automatyczne ponowienie (10/20 min), po 3 awariach z rzędu pauza do odświeżenia w panelu,
 * **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
   prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
-* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność),
+* **następne wydarzenie** z odliczaniem do startu (osobny ekran),
+* **Pomodoro**: sesje skupienia i przerwy, dzienny cel, statystyki z 7 dni; koniec fazy przejmuje ekran,
+* **Gmail** (opcjonalnie, ten sam skrypt): liczba nieprzeczytanych, nadawca i temat 3 najnowszych,
+* **Google Tasks** (opcjonalnie, ten sam skrypt z usługą „Google Tasks API”): zadania na dziś, zaległe,
+  liczba otwartych i najbliższy termin,
+* **Smart Reminder**: do 6 przypomnień (leki, podlewanie, rachunki…) jednorazowych lub cyklicznych –
+  codziennie, dni robocze, co tydzień, co miesiąc, co roku albo **co N dni**; w terminie ekran przypomnienia
+  przejmuje wyświetlacz (karta miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
+* **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
+* **kursy walut NBP** (tabela A) i cena złota z wykresem 30 notowań,
+* **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
+* **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
+* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,
+  okna czasowe – np. Pomodoro tylko 8:00–17:00),
 * przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
   (sprawdzana CRC32 + MD5 przed wgraniem); gotowy plik oryginału w [firmware/stock/](firmware/stock/),
 * **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
-  test kolorów z opcją zamiany kanałów czerwony/niebieski (gdy kolory na ekranie nie zgadzają się z podglądem),
+  test kolorów (ciemne szarości i kolory kart) z wyborem krzywej gamma matrycy (gdy ciemne karty świecą
+  za mocno albo wpadają w barwę),
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,

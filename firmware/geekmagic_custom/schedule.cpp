@@ -36,6 +36,12 @@ bool matches(const Schedule& s, const struct tm& d) {
     }
     case R_MONTHLY: return d.tm_mday == s.day;
     case R_YEARLY: return d.tm_mon + 1 == s.mon && d.tm_mday == s.day;
+    case R_EVERY_N: {
+      // Liczba dni od pierwszego wystąpienia (południe: bez kłopotów ze zmianą czasu).
+      const long d0 = (long)(makeLocal(s.year, s.mon, s.day, 12, 0) / 86400);
+      const long d1 = (long)(makeLocal(d.tm_year + 1900, d.tm_mon + 1, d.tm_mday, 12, 0) / 86400);
+      return s.every > 0 && (d1 - d0) % s.every == 0;
+    }
     default: return false;
   }
 }
@@ -100,6 +106,7 @@ void Schedule::describe(char* buf, size_t n) const {
       break;
     }
     case R_MONTHLY: snprintf_P(buf, n, TRP("co miesiąc %d. dnia o %s", "monthly on day %d at %s"), day, hm); break;
+    case R_EVERY_N: snprintf_P(buf, n, TRP("co %d dni o %s", "every %d days at %s"), every, hm); break;
     case R_YEARLY:
       if (Lang::pl) snprintf_P(buf, n, PSTR("co roku %02d.%02d o %s"), day, mon, hm);
       else snprintf_P(buf, n, PSTR("yearly on %02d/%02d at %s"), mon, day, hm);

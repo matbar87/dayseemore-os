@@ -34,6 +34,15 @@ namespace Screen {
   void drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full);
   // Kursy NBP: do 4 wierszy (kod, wykres 30 notowań, kurs, zmiana dzienna).
   void drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const Theme& t, bool full);
+  // Google Tasks: liczniki (dziś / zaległe / otwarte), lista zadań, najbliższy termin.
+  void drawTasks(Canvas& c, const ScreenState& s, const TasksData& d, bool configured, long long now, const Theme& t,
+                 bool full);
+  // Smart Reminder: karta oczekującego (albo najbliższego) i kolejne przypomnienia.
+  void drawReminders(Canvas& c, const ScreenState& s, const ReminderView& v, long long now, const Theme& t, bool full);
+  // Dzień roku: numer dnia, postęp roku, dni do końca, tydzień ISO.
+  void drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool full);
+  // Status internetu: stan, ping (router, 1.1.1.1), straty, sygnał, historia.
+  void drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Theme& t, bool full);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
   // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).
@@ -41,7 +50,7 @@ namespace Screen {
 
   // Wspólne z panelem / API:
   const char* weatherDescription(int code);   // opis po polsku
-  const char* aqiCategory(int aqi);           // "bardzo dobra" ... "bardzo zła"
+  const char* aqiCategory(int aqi, bool brief = false);  // "bardzo dobra" ... "bardzo zła" (brief: skrót)
   uint32_t aqiColor(int aqi);
   const char* windDirection(int deg);         // "Pd-Zach" itd. (skąd wieje)
 }

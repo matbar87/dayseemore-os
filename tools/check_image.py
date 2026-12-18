@@ -37,6 +37,11 @@ FLASH_SIZES = {0x0: 512 << 10, 0x1: 256 << 10, 0x2: 1 << 20, 0x3: 2 << 20, 0x4: 
 MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}
 
 
+
+def OURS(raw):
+    """Obraz tego projektu: Dayseemore OS (od 0.6.0) albo wcześniejsza nazwa GeekMagic-Custom."""
+    return b"Dayseemore OS" in raw or b"GeekMagic-Custom" in raw
+
 def roundup(n):
     return (n + SECTOR - 1) & ~(SECTOR - 1)
 
@@ -90,8 +95,8 @@ def check(path, current_size):
             if len(raw) > SECTOR and raw[SECTOR] != 0xE9:
                 problems.append("brak obrazu aplikacji pod offsetem 0x1000 (za eboot)")
     stock = re.search(rb"\0(Ultra-V9\.\d+\.\d+)\0", raw)
-    if b"GeekMagic-Custom" in raw:
-        notes.append("rozpoznano: ten projekt (GeekMagic-Custom)")
+    if OURS(raw):
+        notes.append("rozpoznano: ten projekt (Dayseemore OS)")
     elif stock:
         notes.append("rozpoznano: oryginalny firmware GeekMagic SmallTV-" + stock.group(1).decode())
     if len(raw) > SKETCH_AREA:
@@ -116,7 +121,7 @@ def check(path, current_size):
         print(f"     OK - powrót do oryginału możliwy jako .bin.gz ({STOCK_GZ} B; wymagany zapas {RETURN_PATH} B)")
     else:
         problems.append(f"DROGA W JEDNĄ STRONĘ: po wgraniu zostanie {free_after} B, a powrót wymaga {RETURN_PATH} B")
-    if b"GeekMagic-Custom" in raw:
+    if OURS(raw):
         # Kolejna wersja podobnej wielkości wgrywana z działającego tego firmware.
         if gz_size <= free_after:
             print(f"     aktualizacja bezpośrednio z tej wersji: OK ({gz_size} B <= {free_after} B)")

@@ -1,4 +1,4 @@
-# Kalendarz Google na SmallTV – instrukcja
+# Kalendarz, Gmail i Google Tasks w Dayseemore OS – instrukcja
 
 Ekran **Kalendarz** pokazuje bieżące albo najbliższe dzisiejsze wydarzenie i kilka kolejnych,
 z kalendarzy, które wybierzesz. Do Google łączy się mały skrypt **Google Apps Script**, który
@@ -23,6 +23,16 @@ tylko to, co jest w kodzie: dzisiejsze wydarzenia. Kod jest krótki – możesz 
 | `…/exec?token=…&from=…&to=…` | zwraca wydarzenia z zakresu doby, które jeszcze trwają (max 8; bez odrzuconych zaproszeń) |
 | `…/exec?token=…&list=1` | lista Twoich kalendarzy (nazwa, kolor, czy wybrany) – do wyboru w panelu |
 | `…/exec?token=…&select=id1,id2` | zapamiętuje wybrane kalendarze (we właściwościach skryptu) |
+| `…&mail=1` (gdy włączony Gmail) | dokłada liczbę nieprzeczytanych w Odebranych oraz nadawcę i temat 3 najnowszych |
+| `…&tasks=1` (gdy włączone zadania) | dokłada zadania Google Tasks: na dziś, zaległe (max 5 tytułów), liczbę otwartych i najbliższy termin |
+
+Panel wstawia do skryptu tylko te części, które są włączone (Gmail, zadania) – bez nich Google nie prosi
+o dostęp do poczty ani zadań.
+
+**Zadania (Google Tasks)** wymagają włączenia usługi zaawansowanej: w edytorze Apps Script po lewej
+**Usługi +** → **Google Tasks API** → **Dodaj**. Potem wdróż nową wersję (poniżej). Termin zadania
+w Google Tasks to sam dzień, więc „na dziś” i „zaległe” liczą się według strefy czasowej projektu skryptu
+(Ustawienia projektu → Strefa czasowa).
 
 Bez poprawnego tokenu skrypt odpowiada tylko `{"error":"zły token"}`.
 

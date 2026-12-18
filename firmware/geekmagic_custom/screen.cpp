@@ -23,10 +23,9 @@
 namespace {
 const char DAYS_PL[7][14] PROGMEM = {"Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"};
 const char DAYS_EN[7][10] PROGMEM = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-const char MONTHS_PL[12][14] PROGMEM = {"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
-                                        "sierpnia", "września", "października", "listopada", "grudnia"};
-const char MONTHS_EN[12][10] PROGMEM = {"January", "February", "March", "April", "May", "June", "July",
-                                        "August", "September", "October", "November", "December"};
+// Skrócone nazwy miesięcy (pełne nie mieszczą się obok nazwy miejscowości).
+const char MONTHS_PL[12][5] PROGMEM = {"sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"};
+const char MONTHS_EN[12][4] PROGMEM = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 }  // namespace
 
 const char* ScreenUtil::dayName(int wday) {
@@ -43,8 +42,8 @@ void ScreenUtil::formatDate(char* buf, size_t n, int wday, int mday, int mon) {
   strncpy_P(m, Lang::pl ? MONTHS_PL[i] : MONTHS_EN[i], sizeof m - 1);
   m[sizeof m - 1] = 0;
   const char* d = dayName(wday);
-  if (Lang::pl) snprintf_P(buf, n, PSTR("%s, %d %s"), d, mday, m);  // Czwartek, 17 grudnia
-  else snprintf_P(buf, n, PSTR("%s, %s %d"), d, m, mday);          // Thursday, December 17
+  if (Lang::pl) snprintf_P(buf, n, PSTR("%s, %d %s"), d, mday, m);  // Czwartek, 17 gru
+  else snprintf_P(buf, n, PSTR("%s, %s %d"), d, m, mday);          // Thursday, Dec 17
 }
 
 // Tekst przycięty do szerokości (z kropką na końcu), gdy się nie mieści.
@@ -312,66 +311,68 @@ void cardMessage(Canvas& c, const char* l1, const char* l2, const char* l3, cons
 // ---------------------------------------------------------------- API
 
 namespace {
-// Opisy kodów WMO; tabela we flash (patrz pstr.h).
-struct WmoText {
-  uint8_t code;
-  char text[27];
-  char en[24];
-};
-const WmoText WMO_TEXT[] PROGMEM = {
-    {0, "Bezchmurnie", "Clear sky"},
-    {1, "Pogodnie", "Mainly clear"},
-    {2, "Przejaśnienia", "Partly cloudy"},
-    {3, "Pochmurno", "Overcast"},
-    {45, "Mgła", "Fog"},
-    {48, "Mgła osadzająca szadź", "Rime fog"},
-    {51, "Słaba mżawka", "Light drizzle"},
-    {53, "Mżawka", "Drizzle"},
-    {55, "Gęsta mżawka", "Dense drizzle"},
-    {56, "Marznąca mżawka", "Freezing drizzle"},
-    {57, "Marznąca mżawka", "Freezing drizzle"},
-    {61, "Słaby deszcz", "Light rain"},
-    {63, "Deszcz", "Rain"},
-    {65, "Ulewa", "Heavy rain"},
-    {66, "Marznący deszcz", "Freezing rain"},
-    {67, "Marznący deszcz", "Freezing rain"},
-    {71, "Słaby śnieg", "Light snow"},
-    {73, "Śnieg", "Snow"},
-    {75, "Śnieżyca", "Heavy snow"},
-    {77, "Krupa śnieżna", "Snow grains"},
-    {80, "Przelotny deszcz", "Rain showers"},
-    {81, "Przelotne opady", "Showers"},
-    {82, "Gwałtowna ulewa", "Violent showers"},
-    {85, "Przelotny śnieg", "Snow showers"},
-    {86, "Intensywny śnieg", "Heavy snow showers"},
-    {95, "Burza", "Thunderstorm"},
-    {96, "Burza z gradem", "Storm with hail"},
-    {99, "Burza z gradem", "Storm with hail"},
-};
+// Opisy kodów WMO, spakowane (oszczędność flash): bajt (kod + 1), opis PL, NUL, opis EN, NUL; na końcu NUL.
+const char WMO_TEXT[] PROGMEM =
+    "\x01" "Bezchmurnie\0" "Clear sky\0"
+    "\x02" "Pogodnie\0" "Mainly clear\0"
+    "\x03" "Przejaśnienia\0" "Partly cloudy\0"
+    "\x04" "Pochmurno\0" "Overcast\0"
+    "\x2e" "Mgła\0" "Fog\0"
+    "\x31" "Mgła osadzająca szadź\0" "Rime fog\0"
+    "\x34" "Słaba mżawka\0" "Light drizzle\0"
+    "\x36" "Mżawka\0" "Drizzle\0"
+    "\x38" "Gęsta mżawka\0" "Dense drizzle\0"
+    "\x39" "Marznąca mżawka\0" "Freezing drizzle\0"
+    "\x3a" "Marznąca mżawka\0" "Freezing drizzle\0"
+    "\x3e" "Słaby deszcz\0" "Light rain\0"
+    "\x40" "Deszcz\0" "Rain\0"
+    "\x42" "Ulewa\0" "Heavy rain\0"
+    "\x43" "Marznący deszcz\0" "Freezing rain\0"
+    "\x44" "Marznący deszcz\0" "Freezing rain\0"
+    "\x48" "Słaby śnieg\0" "Light snow\0"
+    "\x4a" "Śnieg\0" "Snow\0"
+    "\x4c" "Śnieżyca\0" "Heavy snow\0"
+    "\x4e" "Krupa śnieżna\0" "Snow grains\0"
+    "\x51" "Przelotny deszcz\0" "Rain showers\0"
+    "\x52" "Przelotne opady\0" "Showers\0"
+    "\x53" "Gwałtowna ulewa\0" "Violent showers\0"
+    "\x56" "Przelotny śnieg\0" "Snow showers\0"
+    "\x57" "Intensywny śnieg\0" "Heavy snow showers\0"
+    "\x60" "Burza\0" "Thunderstorm\0"
+    "\x61" "Burza z gradem\0" "Storm with hail\0"
+    "\x64" "Burza z gradem\0" "Storm with hail\0";
+const size_t WMO_MAX = 28;  // najdłuższy opis + NUL
 const char AQI_TEXT[][14] PROGMEM = {"brak danych", "bardzo dobra", "dobra", "umiarkowana", "dostateczna", "zła", "bardzo zła"};
 // Nazwy jak w europejskim indeksie (EEA).
 const char AQI_EN[][15] PROGMEM = {"no data", "good", "fair", "moderate", "poor", "very poor", "extremely poor"};
+// Krótkie formy na kafelek ekranu pogody.
+const char AQI_PL_S[][10] PROGMEM = {"brak", "b. dobra", "dobra", "umiark.", "dostat.", "zła", "b. zła"};
+const char AQI_EN_S[][10] PROGMEM = {"no data", "good", "fair", "moderate", "poor", "v. poor", "ext. poor"};
 }  // namespace
 
 // Wynik w buforze statycznym: ważny do następnego wywołania (wystarcza do skopiowania/wypisania).
 const char* Screen::weatherDescription(int code) {
-  static char buf[sizeof(WmoText::text)];
+  static char buf[WMO_MAX];
   strcpy(buf, "-");
-  for (const WmoText& e : WMO_TEXT) {
-    if (pgm_read_byte(&e.code) == code) {
-      strncpy_P(buf, Lang::pl ? e.text : e.en, sizeof buf - 1);
+  for (PGM_P p = WMO_TEXT; pgm_read_byte(p);) {
+    const bool hit = pgm_read_byte(p) == code + 1;
+    p++;
+    PGM_P en = p + strlen_P(p) + 1;
+    if (hit) {
+      strncpy_P(buf, Lang::pl ? p : en, sizeof buf - 1);
       buf[sizeof buf - 1] = 0;
       break;
     }
+    p = en + strlen_P(en) + 1;
   }
   return buf;
 }
 
 // European AQI (Open-Meteo / CAMS), nazwy kategorii jak w polskim indeksie jakości powietrza.
-const char* Screen::aqiCategory(int aqi) {
+const char* Screen::aqiCategory(int aqi, bool brief) {
   static char buf[sizeof(AQI_EN[0])];
   const int i = aqi < 0 ? 0 : aqi <= 20 ? 1 : aqi <= 40 ? 2 : aqi <= 60 ? 3 : aqi <= 80 ? 4 : aqi <= 100 ? 5 : 6;
-  strncpy_P(buf, Lang::pl ? AQI_TEXT[i] : AQI_EN[i], sizeof buf - 1);
+  strncpy_P(buf, brief ? (Lang::pl ? AQI_PL_S[i] : AQI_EN_S[i]) : (Lang::pl ? AQI_TEXT[i] : AQI_EN[i]), sizeof buf - 1);
   buf[sizeof buf - 1] = 0;
   return buf;
 }
@@ -525,7 +526,9 @@ void Screen::drawAirTile(Canvas& c, const ScreenState& s, const Theme& t) {
   const bool uv = w && w->uvMax >= 0 && (w->aqi < 0 || s.showUv);
   if (w && w->aqi >= 0 && !uv) {
     const uint16_t col = rgb565(aqiColor(w->aqi));
+    // Pełna nazwa, a gdy się nie mieści - skrót (np. "extremely poor" -> "ext. poor").
     snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
+    if (c.textWidth(buf, FONT_TEXT) > aw - 22) snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi, true));
     if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] = buf[0] - 'a' + 'A';  // wielka litera
     const uint8_t* f = c.textWidth(buf, FONT_TEXT) <= aw - 22 ? FONT_TEXT : FONT_SMALL;
     const int tw2 = c.textWidth(buf, f);

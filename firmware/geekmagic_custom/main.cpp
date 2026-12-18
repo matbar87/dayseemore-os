@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include "lang.h"
-// GeekMagic SmallTV Ultra - własny firmware: ekran pogody, minutnik, stoper, panel WWW po polsku.
+// Dayseemore OS - własny firmware dla GeekMagic SmallTV Ultra (SMART DISPLAY FIRMWARE).
 //
 // Najważniejsza zasada: urządzenie ZAWSZE musi dać się zaktualizować przez WiFi.
 //  - strona /update jest dostępna w każdym trybie (normalnym, AP, ratunkowym),
@@ -31,6 +31,8 @@
 #include "web_panel.h"
 #include "pomodoro.h"
 #include "fx.h"
+#include "netstat.h"
+#include "reminders.h"
 #include "pstr.h"
 
 static ESP8266WebServer server(80);
@@ -139,7 +141,7 @@ static void handleState() {
   const bool connected = WiFi.status() == WL_CONNECTED;
 
   String j;
-  j.reserve(3200);
+  j.reserve(4200);
   j = F("{\"fw\":\"" FW_NAME "\",\"version\":\"" FW_VERSION "\",\"rescue\":");
   jsonStr(j, rescueMode ? SafeBoot::reason() : "");
   j += F(",\"connected\":");
@@ -180,6 +182,12 @@ static void handleState() {
   j += F(",\"fx\":");
   Fx::toJson(part);
   j += part;
+  j += F(",\"reminders\":");
+  Reminders::stateJson(part);
+  j += part;
+  j += F(",\"net\":");
+  NetStat::toJson(part);
+  j += part;
   j += '}';
   sendJson(j);
 }
@@ -207,7 +215,7 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
-    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en") calChanged = true;
+    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en") calChanged = true;
     if (k == "fx_codes") Fx::refreshNow();
   }
   const bool save = !server.hasArg("nosave");
@@ -473,6 +481,12 @@ constexpr Route ROUTES[] PROGMEM = {
     {"/api/timer", HTTP_POST, handleTimer},
     {"/api/stopwatch", HTTP_POST, handleStopwatch},
     {"/api/pomodoro", HTTP_POST, handlePomodoro},
+    {"/api/reminder", HTTP_POST, []() {
+       if (!auth()) return;
+       const String i = server.arg("i");
+       Reminders::done(i == "all" ? -1 : (int)i.toInt());
+       sendOk();
+     }},
     {"/api/fx/refresh", HTTP_POST, []() {
        if (!auth()) return;
        Fx::refreshNow();
@@ -552,7 +566,7 @@ void setup() {
   if (!rescueMode) {
     Display::begin();
     Display::canvas().setShift(settings.shiftY);
-    Ui::message(FW_NAME " " FW_VERSION, TR("Łączenie z Wi-Fi...", "Connecting to Wi-Fi..."), nullptr);
+    Display::splash(TR("v" FW_VERSION " · łączenie z Wi-Fi...", "v" FW_VERSION " · connecting to Wi-Fi..."), settings.theme);
     Display::setBrightness(settings.brightness);
   }
 
@@ -562,6 +576,7 @@ void setup() {
   applyTz();
   if (!rescueMode) {
     Pomodoro::begin();
+    Reminders::begin();
     Ui::begin();
   }
 }
@@ -614,5 +629,7 @@ void loop() {
   Weather::loop();
   Calendar::loop();
   Fx::loop();
+  Reminders::loop();
+  NetStat::loop();
   Ui::loop();
 }

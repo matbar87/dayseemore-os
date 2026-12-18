@@ -1,4 +1,4 @@
-// SmallTV – most do Kalendarza Google i Gmaila (Google Apps Script).
+// Dayseemore OS – most do usług Google (Apps Script): kalendarz, opcjonalnie poczta i zadania.
 // Wklej do nowego projektu na https://script.google.com i wdróż jako aplikację internetową:
 //   Wdróż → Nowe wdrożenie → Aplikacja internetowa, „Wykonaj jako: Ja”, „Kto ma dostęp: Każdy”.
 // Skrypt działa na Twoim koncie; urządzenie dostaje wyłącznie dzisiejsze wydarzenia
@@ -54,6 +54,9 @@ function doGet(e) {
   //MAIL{
   if (p.mail) res.mail = mail();
   //}MAIL
+  //TASKS{
+  if (p.tasks) res.tasks = tasks();
+  //}TASKS
   return out(res);
 }
 //MAIL{
@@ -72,6 +75,42 @@ function mail() {
   }
 }
 //}MAIL
+//TASKS{
+
+// Google Tasks (wymaga usługi „Google Tasks API”: edytor → Usługi + → Google Tasks API → Dodaj).
+// Termin zadania to sam dzień (Google zapisuje go jako północ UTC).
+function tasks() {
+  try {
+    const tz = Session.getScriptTimeZone(), today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    let n = 0, od = 0, td = 0, list = [], next = null;
+    (Tasks.Tasklists.list({ maxResults: 20 }).items || []).forEach(l => {
+      let page;
+      do {
+        const r = Tasks.Tasks.list(l.id, { showCompleted: false, showHidden: false, maxResults: 100, pageToken: page });
+        (r.items || []).forEach(t => {
+          if (t.status === 'completed' || !t.title) return;
+          n++;
+          if (!t.due) return;
+          const d = t.due.slice(0, 10);
+          if (d < today) { od++; list.push({ t: t.title.slice(0, 60), o: 1, d }); }
+          else if (d === today) { td++; list.push({ t: t.title.slice(0, 60), o: 0, d }); }
+          else if (!next || d < next.d) next = { t: t.title.slice(0, 60), d };
+        });
+        page = r.nextPageToken;
+      } while (page);
+    });
+    list.sort((a, b) => (b.o - a.o) || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    const res = { n, od, td, i: list.slice(0, 5).map(x => ({ t: x.t, o: x.o })) };
+    if (next) {
+      const [y, m, d] = next.d.split('-').map(Number);
+      res.nx = { t: next.t, d: Math.floor(new Date(y, m - 1, d, 12).getTime() / 1000) };  // południe danego dnia
+    }
+    return res;
+  } catch (x) {
+    return { error: String(x.message || x).slice(0, 60) };
+  }
+}
+//}TASKS
 
 function selected(props) {
   return (props.getProperty('cals') || '').split(',').filter(String);

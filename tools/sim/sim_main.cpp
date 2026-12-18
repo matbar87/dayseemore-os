@@ -284,6 +284,53 @@ int main(int argc, char** argv) {
     c3.writePpm(path("23_prognoza_brak").c_str());
   }
 
+  // Zadania, przypomnienia, dzień roku, internet
+  {
+    const long long now = 1797600000LL;  // czw. 17 gru 2026 ok. 14:40 (sim: czas lokalny = UTC)
+    TasksData td;
+    td.valid = true; td.open = 9; td.overdue = 2; td.today = 3; td.count = 4;
+    snprintf(td.items[0].title, sizeof td.items[0].title, "Zapłacić rachunek za prąd"); td.items[0].overdue = true;
+    snprintf(td.items[1].title, sizeof td.items[1].title, "Oddać książki do biblioteki miejskiej"); td.items[1].overdue = true;
+    snprintf(td.items[2].title, sizeof td.items[2].title, "Kupić prezenty"); td.items[2].overdue = false;
+    snprintf(td.items[3].title, sizeof td.items[3].title, "Zadzwonić do mamy"); td.items[3].overdue = false;
+    snprintf(td.nextTitle, sizeof td.nextTitle, "Przegląd auta"); td.nextDue = now + 3 * 86400;
+    HostCanvas c1(240, 240); Screen::drawTasks(c1, s, td, true, now, preset("Granat"), true);
+    c1.writePpm(path("41_zadania").c_str());
+    TasksData te; te.valid = true; te.open = 4;
+    HostCanvas c2(240, 240); Screen::drawTasks(c2, s, te, true, now, preset("Jasny"), true);
+    c2.writePpm(path("42_zadania_puste").c_str());
+
+    ReminderView rv;
+    rv.count = 4; rv.flash = false;
+    rv.it[0].name = "Leki - witamina D i magnez"; rv.it[0].pending = true; rv.it[0].when = now - 600;
+    rv.it[1].name = "Podlać storczyki"; rv.it[1].pending = false; rv.it[1].when = now + 3600 * 5;
+    rv.it[2].name = "Wynieść śmieci"; rv.it[2].pending = false; rv.it[2].when = now + 86400;
+    rv.it[3].name = "Opłacić czynsz"; rv.it[3].pending = false; rv.it[3].when = now + 86400 * 9;
+    HostCanvas c3(240, 240); Screen::drawReminders(c3, s, rv, now, preset("Granat"), true);
+    c3.writePpm(path("43_przypomnienie").c_str());
+    rv.flash = true;
+    HostCanvas c4(240, 240); Screen::drawReminders(c4, s, rv, now, preset("Granat"), true);
+    c4.writePpm(path("44_przypomnienie_miga").c_str());
+    rv.it[0].pending = false; rv.it[0].when = now + 25 * 60; rv.flash = false;
+    HostCanvas c5(240, 240); Screen::drawReminders(c5, s, rv, now, preset("Las"), true);
+    c5.writePpm(path("45_przypomnienie_nastepne").c_str());
+
+    ScreenState ds = s; ds.year = 2026; ds.yday = 350;
+    HostCanvas c6(240, 240); Screen::drawDayOfYear(c6, ds, preset("Granat"), true);
+    c6.writePpm(path("46_dzien_roku").c_str());
+
+    NetData nd;
+    nd.wifi = true; nd.rssi = -58; nd.gwMs = 3; nd.netMs = 18; nd.upSec = 3 * 3600 + 1260;
+    const int h[] = {16, 18, 22, 17, 19, 25, 140, 21, 18, -1, 17, 16, 20, 18, 19, 22, 17, 85, 18, 16, 17, 19, 21, 18, 17, 20, 230, 18, 17, 18};
+    for (int v : h) nd.hist[nd.n++] = v;
+    nd.lost = 1;
+    HostCanvas c7(240, 240); Screen::drawNet(c7, s, nd, preset("Granat"), true);
+    c7.writePpm(path("47_internet").c_str());
+    nd.netMs = -1; nd.upSec = -1; nd.lost = 3;
+    HostCanvas c8(240, 240); Screen::drawNet(c8, s, nd, preset("Jasny"), true);
+    c8.writePpm(path("48_internet_brak").c_str());
+  }
+
   // Arkusz wszystkich ikon (dzień i noc)
   const int codes[] = {0, 2, 3, 45, 53, 63, 81, 66, 73, 95};
   HostCanvas sheet(10 * 64, 128);

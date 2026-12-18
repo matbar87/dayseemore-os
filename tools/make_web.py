@@ -17,12 +17,23 @@ FW = ROOT / "firmware" / "geekmagic_custom"
 def minify(html: str) -> str:
     # Ostrożnie: tylko wcięcia na początku linii i komentarze HTML (JS/CSS zostają bez zmian).
     html = re.sub(r"<!--(?!\[).*?-->", "", html, flags=re.S)
-    return "\n".join(line.strip() for line in html.splitlines() if line.strip())
+    # Pełne linie komentarzy JS ("// ...") też (skrypt Apps Script jest wstawiony jako jedna linia JSON).
+    return "\n".join(l.strip() for l in html.splitlines() if l.strip() and not l.strip().startswith("//"))
+
+
+def compress(raw: bytes) -> bytes:
+    # Zopfli daje ok. 4% mniejszy gzip niż zlib -9 (to samo rozpakowanie w przeglądarce).
+    try:
+        import zopfli.gzip
+        return zopfli.gzip.compress(raw, numiterations=30)
+    except ImportError:
+        print("uwaga: brak modułu zopfli (pip install zopfli) - zwykły gzip -9", file=sys.stderr)
+        return gzip.compress(raw, compresslevel=9, mtime=0)
 
 
 def write(name: str, var: str, src: str, html: str) -> None:
     raw = minify(html).encode("utf-8")
-    gz = gzip.compress(raw, compresslevel=9, mtime=0)
+    gz = compress(raw)
     lines = []
     for i in range(0, len(gz), 20):
         lines.append("  " + ",".join(f"0x{b:02x}" for b in gz[i:i + 20]) + ",")
@@ -41,6 +52,11 @@ def main() -> int:
     html = (ROOT / "web" / "panel.html").read_text(encoding="utf-8")
     # Skrypt Apps Script dla kalendarza: wstawiany do panelu, który podstawia w nim token.
     script = (ROOT / "web" / "calendar_apps_script.gs").read_text(encoding="utf-8")
+    # Bez komentarzy (oszczędność flash); zostaje pierwsza linia (nazwa) i znaczniki //MAIL{, //}TASKS itp.,
+    # które panel usuwa albo zostawia zależnie od ustawień. Instrukcje wdrożenia są w panelu.
+    lines = script.splitlines()
+    keep = lambda i, l: i == 0 or not l.strip().startswith("//") or re.match(r"\s*//(\w+\{|\}\w+)\s*$", l)
+    script = "\n".join(re.sub(r"\s+// [^'\"]*$", "", l) for i, l in enumerate(lines) if keep(i, l)) + "\n"
     js = json.dumps(script, ensure_ascii=False).replace("</", "<\\/")
     html = html.replace('/*APPS_SCRIPT*/""', js)
     write("web_panel.h", "PANEL_GZ", "panel.html", html)

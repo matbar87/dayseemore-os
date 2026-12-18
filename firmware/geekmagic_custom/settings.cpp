@@ -30,6 +30,13 @@ struct Field {
   {"s" #n "_from", T_INT, 0, &settings.scrFrom[n], 0, 1439},            \
   {"s" #n "_to", T_INT, 0, &settings.scrTo[n], 0, 1439}
 
+// Przypomnienie N: nazwa, termin, powtarzanie (0-6), co ile dni (dla "co N dni").
+#define REM_FIELDS(n)                                                   \
+  {"rm" #n "_name", T_STR, 0, &settings.rem[n].name, 0, 24},            \
+  {"rm" #n "_at", T_SCHED_AT, 0, &settings.rem[n].at, 0, 0},            \
+  {"rm" #n "_rep", T_SCHED_REP, 0, &settings.rem[n].at, 0, 6},          \
+  {"rm" #n "_n", T_INT, 0, &settings.rem[n].at.every, 1, 365}
+
 constexpr Field FIELDS[] PROGMEM = {
     {"ssid", T_STR, F_RESTART, &settings.ssid, 0, 0},
     {"pass", T_STR, F_SECRET | F_RESTART, &settings.pass, 0, 0},
@@ -40,7 +47,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"lang", T_STR, 0, &settings.lang, 0, 2},
     {"brightness", T_INT, 0, &settings.brightness, 0, 100},
     {"shift_y", T_INT, 0, &settings.shiftY, 0, 14},
-    {"swap_rb", T_BOOL, 0, &settings.swapRB, 0, 1},
+    {"lcd_gamma", T_INT, 0, &settings.lcdGamma, 0, 3},
     {"night_en", T_BOOL, 0, &settings.nightEn, 0, 1},
     {"night_from", T_INT, 0, &settings.nightFrom, 0, 1439},
     {"night_to", T_INT, 0, &settings.nightTo, 0, 1439},
@@ -69,7 +76,11 @@ constexpr Field FIELDS[] PROGMEM = {
     SCR_FIELDS(7),
     SCR_FIELDS(8),
     SCR_FIELDS(9),
-    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 24},
+    SCR_FIELDS(10),
+    SCR_FIELDS(11),
+    SCR_FIELDS(12),
+    SCR_FIELDS(13),
+    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 40},
     {"pomo_work", T_INT, 0, &settings.pomoWork, 1, 180},
     {"pomo_break", T_INT, 0, &settings.pomoBreak, 1, 60},
     {"pomo_long", T_INT, 0, &settings.pomoLong, 1, 90},
@@ -77,6 +88,8 @@ constexpr Field FIELDS[] PROGMEM = {
     {"pomo_goal", T_INT, 0, &settings.pomoGoal, 0, 24},
     {"pomo_auto", T_BOOL, 0, &settings.pomoAuto, 0, 1},
     {"mail_en", T_BOOL, 0, &settings.mailEn, 0, 1},
+    {"tasks_en", T_BOOL, 0, &settings.tasksEn, 0, 1},
+    REM_FIELDS(0), REM_FIELDS(1), REM_FIELDS(2), REM_FIELDS(3), REM_FIELDS(4), REM_FIELDS(5),
     {"fx_codes", T_STR, 0, &settings.fxCodes, 0, 23},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
     {"tm_name", T_STR, 0, &settings.tmName, 0, 0},
@@ -266,7 +279,7 @@ static bool writeConfig(const String& content) {
 
 bool Settings::save() const {
   String out;
-  out.reserve(2100);
+  out.reserve(2800);
   for (size_t i = 0; i < FIELD_COUNT; i++) {
     const Field fld = fieldAt(i);
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
@@ -282,7 +295,7 @@ bool Settings::save() const {
 }
 
 void Settings::toJson(String& out) const {
-  out.reserve(2000);
+  out.reserve(2700);
   out = "{";
   bool first = true;
   for (size_t i = 0; i < FIELD_COUNT; i++) {
@@ -321,9 +334,14 @@ bool Settings::apply(const String& key, const String& value, bool& needRestart) 
 void Settings::screenOrder(int8_t out[SCR_COUNT]) const {
   bool used[SCR_COUNT] = {};
   int n = 0;
-  for (char ch : scrOrder) {
-    const int id = ch - '0';
-    if (id >= 0 && id < SCR_COUNT && !used[id] && n < SCR_COUNT) {
+  const char* p = scrOrder.c_str();
+  while (*p) {  // liczby rozdzielone przecinkami
+    if (*p < '0' || *p > '9') {
+      p++;
+      continue;
+    }
+    const int id = (int)strtol(p, const_cast<char**>(&p), 10);
+    if (id < SCR_COUNT && !used[id] && n < SCR_COUNT) {
       used[id] = true;
       out[n++] = id;
     }

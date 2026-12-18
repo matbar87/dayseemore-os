@@ -6,7 +6,15 @@
 #include "schedule.h"
 
 enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_NEXT = 5, SCR_POMO = 6,
-                    SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_COUNT = 10 };
+                    SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_TASKS = 10, SCR_REMIND = 11, SCR_DAY = 12,
+                    SCR_NET = 13, SCR_COUNT = 14 };
+
+// Smart Reminder: przypomnienie z terminem i cyklicznością (także "co N dni").
+struct Reminder {
+  String name;                // pusta = nieużywane
+  Schedule at;
+};
+const int REMINDER_COUNT = 6;
 
 struct Settings {
   // Wi-Fi / system
@@ -17,7 +25,7 @@ struct Settings {
   // Ekran
   String lang = "en";         // język ekranu i panelu: "en" albo "pl"
   int brightness = 80;        // 0..100 %
-  bool swapRB = false;        // zamiana czerwony <-> niebieski w sterowniku ekranu
+  int lcdGamma = 0;           // krzywa gamma matrycy (0-3), patrz Display::setGamma
   int shiftY = 8;            // przesunięcie obrazu w górę (px): obudowa zasłania dół matrycy
   bool nightEn = false;
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
@@ -31,8 +39,8 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10};
   // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
   // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
   int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};
@@ -40,7 +48,7 @@ struct Settings {
   // true: przy starcie nie było naszego pliku ustawień (pierwsze uruchomienie albo plik zniknął,
   // np. po powrocie do oryginału) - panel proponuje wtedy przywrócenie kopii z przeglądarki.
   mutable bool fresh = false;
-  String scrOrder;            // kolejność w rotacji, np. "0,4,3,5,1,2,6"; pusty = domyślna
+  String scrOrder;            // kolejność w rotacji, np. "0,4,3,5,1,2,6,13"; pusty = domyślna
   // Kolejność jako pełna permutacja 0..SCR_COUNT-1 (brakujące/błędne pozycje uzupełnione domyślnie).
   void screenOrder(int8_t out[SCR_COUNT]) const;
   int alarmSeconds = 60;
@@ -66,6 +74,9 @@ struct Settings {
 
   // Gmail: liczba nieprzeczytanych i ostatnie wiadomości - z tego samego skryptu co kalendarz.
   bool mailEn = false;
+  // Google Tasks: zadania na dziś, przeterminowane, najbliższy termin - z tego samego skryptu.
+  bool tasksEn = false;
+  Reminder rem[REMINDER_COUNT];
   // Kursy NBP: do 4 kodów walut z tabeli A (np. EUR,USD,CHF) i/lub GOLD (cena złota).
   String fxCodes;
 
