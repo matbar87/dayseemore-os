@@ -15,7 +15,7 @@ uint32_t lastStart = 0;
 uint32_t upSinceMs = 0;          // od kiedy internet odpowiada (0 = nie odpowiada)
 
 // Ping SDK działa asynchronicznie; wynik zapisuje wywołanie zwrotne (kontekst systemowy).
-struct ping_option opt;
+struct ping_option opts[2];  // osobno dla routera i internetu: SDK może jeszcze kończyć poprzedni ping
 volatile int result = -2;        // -2 = w toku, -1 = brak odpowiedzi, >=0 = czas (ms)
 int stage = 0;                   // 0 = bezczynnie, 1 = ping do routera, 2 = ping do internetu
 uint32_t stageMs = 0;
@@ -25,7 +25,8 @@ void onRecv(void*, void* resp) {
   result = r->ping_err == -1 ? -1 : (int)r->resp_time;
 }
 
-bool startPing(IPAddress ip) {
+bool startPing(IPAddress ip, int n) {
+  struct ping_option& opt = opts[n];
   memset(&opt, 0, sizeof opt);
   opt.count = 1;
   opt.ip = (uint32_t)ip;
@@ -62,7 +63,7 @@ void NetStat::loop() {
     if (lastStart && millis() - lastStart < PERIOD_MS) return;
     lastStart = millis();
     nd.rssi = WiFi.RSSI();
-    stage = startPing(WiFi.gatewayIP()) ? 1 : 0;
+    stage = startPing(WiFi.gatewayIP(), 0) ? 1 : 0;
     return;
   }
   // Wynik albo przekroczony czas (wywołanie zwrotne mogło nie nadejść).
@@ -71,7 +72,7 @@ void NetStat::loop() {
   const int ms = result >= 0 ? result : -1;
   if (stage == 1) {
     nd.gwMs = ms;
-    stage = startPing(IPAddress(1, 1, 1, 1)) ? 2 : 0;
+    stage = startPing(IPAddress(1, 1, 1, 1), 1) ? 2 : 0;
     return;
   }
   nd.netMs = ms;

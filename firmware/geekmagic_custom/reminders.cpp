@@ -19,6 +19,18 @@ uint32_t lastCheck = 0;
 bool ackAllOnSync = false;       // brak pliku potwierdzeń: po synchronizacji czasu potwierdź wszystko
 uint32_t sig[REMINDER_COUNT];    // skrót ustawień przypomnienia (wykrywanie edycji)
 bool sigReady = false;
+// Pamięć podręczna wystąpień: szukanie terminu przegląda do ~400 dni, więc liczymy je tylko po minięciu
+// zapamiętanego następnego terminu, po zmianie ustawień albo co 10 minut (zmiana strefy, korekta czasu).
+time_t prevAt[REMINDER_COUNT], nextAt[REMINDER_COUNT];
+bool cacheOk[REMINDER_COUNT];
+uint32_t cacheMs = 0;
+
+void refresh(int i, time_t now) {
+  if (cacheOk[i] && !(nextAt[i] > 0 && now >= nextAt[i])) return;
+  prevAt[i] = settings.rem[i].at.previous(now);
+  nextAt[i] = settings.rem[i].at.next(now);
+  cacheOk[i] = true;
+}
 
 // Skrót nazwy i terminu (FNV-1a): zmiana w panelu = nowe przypomnienie.
 uint32_t signature(int i) {
@@ -51,6 +63,7 @@ void check() {
   for (int i = 0; i < REMINDER_COUNT; i++) {
     const uint32_t g = signature(i);
     // Nowe albo zmienione przypomnienie nie przypomina o terminach sprzed zmiany.
+    if (g != sig[i]) cacheOk[i] = false;
     if ((sigReady && g != sig[i]) || ackAllOnSync) {
       ack[i] = now;
       due[i] = 0;
@@ -61,12 +74,17 @@ void check() {
   sigReady = true;
   ackAllOnSync = false;
   if (dirty) save();
+  if (millis() - cacheMs > 600000UL) {
+    cacheMs = millis();
+    for (bool& c : cacheOk) c = false;
+  }
   for (int i = 0; i < REMINDER_COUNT; i++) {
     if (!used(i)) {
       due[i] = 0;
       continue;
     }
-    const time_t p = settings.rem[i].at.previous(now);
+    refresh(i, now);
+    const time_t p = prevAt[i];
     const bool pend = p > 0 && p > ack[i] && now - p < PENDING_MAX;
     if (pend && due[i] != p) {  // nowe wystąpienie
       due[i] = p;
@@ -126,7 +144,8 @@ bool Reminders::upcoming(long secs) {
   if (now < TIME_VALID) return false;
   for (int i = 0; i < REMINDER_COUNT; i++) {
     if (!used(i)) continue;
-    const time_t n = settings.rem[i].at.next(now);
+    refresh(i, now);
+    const time_t n = nextAt[i];
     if (n > 0 && n - now <= secs) return true;
   }
   return false;
@@ -142,7 +161,8 @@ void Reminders::view(ReminderView& v) {
     ReminderItem& it = v.it[v.count++];
     it.name = settings.rem[i].name.c_str();
     it.pending = due[i] != 0;
-    it.when = it.pending ? due[i] : (now > TIME_VALID ? settings.rem[i].at.next(now) : 0);
+    if (now > TIME_VALID) refresh(i, now);
+    it.when = it.pending ? due[i] : (now > TIME_VALID ? nextAt[i] : 0);
     if (it.when < 0) it.when = 0;
   }
   for (int a = 1; a < v.count; a++)  // sortowanie przez wstawianie (do 6 pozycji)
@@ -168,7 +188,8 @@ void Reminders::stateJson(String& out) {
   char b[48];
   for (int i = 0; i < REMINDER_COUNT; i++) {
     if (!used(i)) continue;
-    const time_t nx = now > TIME_VALID ? settings.rem[i].at.next(now) : -1;
+    if (now > TIME_VALID) refresh(i, now);
+    const time_t nx = now > TIME_VALID ? nextAt[i] : -1;
     snprintf_P(b, sizeof b, PSTR("%s{\"i\":%d,\"due\":%ld,\"next\":%ld}"), first ? "" : ",", i, (long)due[i], (long)nx);
     out += b;
     first = false;

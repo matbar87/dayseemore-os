@@ -484,7 +484,11 @@ constexpr Route ROUTES[] PROGMEM = {
     {"/api/reminder", HTTP_POST, []() {
        if (!auth()) return;
        const String i = server.arg("i");
-       Reminders::done(i == "all" ? -1 : (int)i.toInt());
+       if (i != "all" && (i.length() != 1 || i[0] < '0' || i[0] >= '0' + REMINDER_COUNT)) {
+         server.send(400, F("text/plain"), F("i=0..5|all"));
+         return;
+       }
+       Reminders::done(i == "all" ? -1 : i[0] - '0');
        sendOk();
      }},
     {"/api/fx/refresh", HTTP_POST, []() {
