@@ -12,8 +12,6 @@ using namespace ScreenUtil;
 
 namespace {
 
-const uint32_t RED = 0xF43F5E, GREEN = 0x34D399;
-
 // Kółko-obwódka (pole wyboru zadania).
 void ring(Canvas& c, int x, int y, int r, uint16_t col, uint16_t bg) {
   c.fillCircle(x, y, r, col, bg);
@@ -62,7 +60,7 @@ void Screen::drawTasks(Canvas& c, const ScreenState& s, const TasksData& d, bool
   if (!full) return;
   char buf[72];
   if (!configured) {
-    centered(c, TR("Połącz skrypt Google", "Connect the Google script"), TR("w panelu: Kalendarz", "in the panel: Calendar"), k);
+    centered(c, TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
     return;
   }
   if (!d.valid) {
@@ -70,18 +68,18 @@ void Screen::drawTasks(Canvas& c, const ScreenState& s, const TasksData& d, bool
     return;
   }
   c.fillRoundRect(6, 44, 228, 62, 12, k.card, k.bg);
-  stat(c, 44, 74, d.today, TR("na dziś", "today"), k.accent, k);
-  stat(c, 120, 74, d.overdue, TR("zaległe", "overdue"), d.overdue ? rgb565(RED) : k.text, k);
+  stat(c, 44, 74, d.today, TR("na dziś", "today"), k.text, k);
+  stat(c, 120, 74, d.overdue, TR("zaległe", "overdue"), d.overdue ? k.alert : k.text, k);
   stat(c, 196, 74, d.open, TR("otwarte", "open"), k.text, k);
   if (!d.count) {
-    c.text(TR("Na dziś wszystko zrobione", "All done for today"), 120, 150, FONT_TEXT, rgb565(GREEN), k.bg, C_BASE, 0, false);
+    c.text(TR("Na dziś wszystko zrobione", "All done for today"), 120, 150, FONT_TEXT, k.accent, k.bg, C_BASE, 0, false);
   }
   for (int i = 0; i < d.count && i < 4; i++) {
     const int y = 134 + i * 24;
-    ring(c, 18, y - 5, 6, d.items[i].overdue ? rgb565(RED) : k.muted, k.bg);
+    ring(c, 18, y - 5, 6, d.items[i].overdue ? k.alert : k.muted, k.bg);
     snprintf_P(buf, sizeof buf, PSTR("%s"), d.items[i].title[0] ? d.items[i].title : TR("(bez tytułu)", "(no title)"));
     fitText(c, buf, FONT_TEXT, 196);
-    c.text(buf, 32, y, FONT_TEXT, d.items[i].overdue ? rgb565(RED) : k.text, k.bg, L_BASE, 0, false);
+    c.text(buf, 32, y, FONT_TEXT, k.text, k.bg, L_BASE, 0, false);
   }
   if (d.nextDue > 0) {
     char when[16];
@@ -128,13 +126,13 @@ void Screen::drawReminders(Canvas& c, const ScreenState& s, const ReminderView& 
   for (int i = 1; i < v.count && i < (a.pending ? 3 : 4); i++) {  // przy oczekującym miejsce na podpowiedź
     const ReminderItem& r = v.it[i];
     const int y = 146 + i * 24;
-    if (r.pending) c.fillCircle(14, y - 5, 4, rgb565(RED), k.bg);
+    if (r.pending) c.fillCircle(14, y - 5, 4, k.warm, k.bg);
     snprintf_P(buf, sizeof buf, PSTR("%s"), r.name);
     fitText(c, buf, FONT_TEXT, 140);
     c.text(buf, 24, y, FONT_TEXT, k.text, k.bg, L_BASE, 0, false);
     if (r.when > 0) {
       dayHhmm(when, sizeof when, r.when, now);
-      c.text(when, 228, y, FONT_SMALL, r.pending ? rgb565(RED) : k.muted, k.bg, R_BASE, 0, false);
+      c.text(when, 228, y, FONT_SMALL, r.pending ? k.warm : k.muted, k.bg, R_BASE, 0, false);
     }
   }
   if (a.pending) c.text(TR("potwierdź w panelu lub aplikacji", "confirm in the panel or app"), 120, 234, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
@@ -154,7 +152,7 @@ void Screen::drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool
   const int days = leap ? 366 : 365, day = s.yday + 1, left = days - day;
   c.fillRoundRect(6, 44, 228, 112, 12, k.card, k.bg);
   snprintf_P(buf, sizeof buf, PSTR("%d"), day);
-  c.text(buf, 120, 108, FONT_CLOCK, k.accent, k.card, C_BASE, 0, false);
+  c.text(buf, 120, 108, FONT_CLOCK, k.text, k.card, C_BASE, 0, false);
   snprintf_P(buf, sizeof buf, TRP("dzień z %d", "day of %d"), days);
   c.text(buf, 120, 130, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
   bar(c, 22, 140, 196, (long)day * 1000 / days, k.accent, k);
@@ -174,7 +172,8 @@ void Screen::drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Th
   if (!full) return;
   char buf[48];
   const bool online = d.wifi && d.netMs >= 0;
-  const uint16_t col = !d.wifi ? rgb565(RED) : online ? rgb565(GREEN) : (d.gwMs >= 0 ? rgb565(0xFACC15) : rgb565(RED));
+  // Online = akcent; router odpowiada, internet nie = ciepły; brak Wi-Fi / routera = alert.
+  const uint16_t col = online ? k.accent : d.wifi && d.gwMs >= 0 ? k.warm : k.alert;
   c.fillRoundRect(6, 44, 228, 62, 12, k.card, k.bg);
   c.fillCircle(24, 70, 6, col, k.card);
   const char* st = !d.wifi ? TR("Brak Wi-Fi", "No Wi-Fi") : online ? RS("Online") : d.n ? TR("Brak internetu", "No internet") : TR("Sprawdzam...", "Checking...");
@@ -187,7 +186,7 @@ void Screen::drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Th
   }
   if (online) {
     snprintf_P(buf, sizeof buf, PSTR("%d"), d.netMs);
-    c.text(buf, 202, 80, FONT_VALUE, k.accent, k.card, R_BASE, 0, false);
+    c.text(buf, 202, 80, FONT_VALUE, k.text, k.card, R_BASE, 0, false);
     c.text("ms", 224, 80, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
   }
   // Router, straty, sygnał.
@@ -203,21 +202,21 @@ void Screen::drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Th
     } else {
       snprintf_P(buf, sizeof buf, PSTR("%d dBm"), d.rssi);
     }
-    c.text(buf, cx, 134, FONT_TEXT, i == 1 && d.lost ? rgb565(RED) : k.text, k.bg, C_BASE, 0, false);
+    c.text(buf, cx, 134, FONT_TEXT, i == 1 && d.lost ? k.alert : k.text, k.bg, C_BASE, 0, false);
     c.text(ramStr(Lang::pl ? LBL_PL[i] : LBL_EN[i]), cx, 152, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
   }
-  // Historia pingu: słupki (wys. do 200 ms), strata = czerwony znacznik.
+  // Historia pingu: słupki (wys. do 200 ms; od 100 ms ciepłe), strata = znacznik alertu.
   const int x0 = 9, bw = 6, gap = 1, base = 222, hmax = 52;
   c.fillRect(x0, base + 1, NetData::HIST * (bw + gap) - gap, 1, k.card);
   for (int i = 0; i < d.n; i++) {
     const int x = x0 + (NetData::HIST - d.n + i) * (bw + gap);
     const int v = d.hist[i];
     if (v < 0) {
-      c.fillRect(x, base - 6, bw, 6, rgb565(RED));
+      c.fillRect(x, base - 6, bw, 6, k.alert);
       continue;
     }
     const int h = 2 + (v >= 200 ? hmax - 2 : v * (hmax - 2) / 200);
-    c.fillRect(x, base - h, bw, h, v < 60 ? rgb565(GREEN) : v < 150 ? rgb565(0xFACC15) : rgb565(0xFB923C));
+    c.fillRect(x, base - h, bw, h, v < 100 ? k.accent : k.warm);
   }
   c.text(TR("ping 1.1.1.1 · ostatnie 10 min", "ping 1.1.1.1 · last 10 min"), 120, 238, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
 }

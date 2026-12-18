@@ -16,8 +16,11 @@ CalendarData cal;
 MailData mailData;
 TasksData tasksData;
 bool changed = true;
-bool force = true;
-uint32_t lastAttemptMs = 0, lastOkMs = 0;
+// Części odpowiedzi skryptu z osobnym odświeżaniem: kalendarz, Gmail, zadania.
+enum { P_CAL, P_MAIL, P_TASKS, P_COUNT };
+bool force[P_COUNT] = {true, true, true};
+uint32_t lastAttemptMs[P_COUNT] = {0, 0, 0}, lastOkMs = 0;
+bool failed[P_COUNT];  // ostatnie pobieranie części nie doszło do skutku (ponów po 2 min)
 bool everOk = false;
 int lastYday = -1;
 // Poprzedni start zakończył się awarią w trakcie połączenia TLS: kolejna próba dopiero po przerwie
@@ -192,7 +195,7 @@ uint32_t parseColor(const char* s) {
   return strtoul(s + 1, nullptr, 16) & 0xFFFFFF;
 }
 
-void update() {
+void update(bool wantCal, bool wantMail, bool wantTasks) {
   // Lokalna doba (wg strefy urządzenia) - skrypt zwraca wydarzenia z tego zakresu.
   const time_t now = time(nullptr);
   struct tm t;
@@ -208,15 +211,30 @@ void update() {
   q += String((long)from);
   q += F("&to=");
   q += String((long)to);
-  if (settings.mailEn) q += F("&mail=1");
-  if (settings.tasksEn) q += F("&tasks=1");
+  if (!wantCal) q += F("&ev=0");  // tylko poczta / zadania (starsza wersja skryptu i tak zwróci wydarzenia)
+  if (wantMail) q += F("&mail=1");
+  if (wantTasks) q += F("&tasks=1");
   JsonDocument doc;
   String err;
   if (!request(q, nullptr, &doc, err)) {
-    setError(err);
+    // Błąd połączenia: dotychczasowe dane poczty i zadań zostają, ponowienie za 2 min.
+    if (wantCal) setError(err);
+    if (wantMail) utf8Copy(mailData.error, sizeof mailData.error, err.c_str());
+    if (wantTasks) utf8Copy(tasksData.error, sizeof tasksData.error, err.c_str());
+    failed[P_CAL] |= wantCal;
+    failed[P_MAIL] |= wantMail;
+    failed[P_TASKS] |= wantTasks;
+    changed = true;
     return;
   }
+  if (wantCal) failed[P_CAL] = false;
+  if (wantMail) failed[P_MAIL] = false;
+  if (wantTasks) failed[P_TASKS] = false;
   SafeBoot::riskSucceeded();
+  everOk = true;
+  lastOkMs = millis();
+  changed = true;
+  if (wantCal) {
   // Bez tymczasowego CalendarData na stosie (0,8 KB - stos pętli ma tylko 4 KB).
   cal.configured = true;
   cal.valid = true;
@@ -231,17 +249,19 @@ void update() {
     x.allDay = (e["a"] | 0) != 0;
     x.color = parseColor(e["c"] | "");
   }
-  // Gmail: brak "mail" w odpowiedzi = skrypt bez obsługi poczty (stara wersja).
+  }
+  // Gmail: brak "mail" (albo licznika z dziś "t") w odpowiedzi = stara wersja skryptu.
   JsonVariant m = doc["mail"];
-  mailData.count = 0;
-  mailData.valid = false;
-  mailData.error[0] = 0;
-  if (settings.mailEn) {
-    if (m.isNull()) snprintf_P(mailData.error, sizeof mailData.error, TRP("wklej nową wersję skryptu", "paste the new script version"));
+  if (wantMail) {
+    mailData.count = 0;
+    mailData.valid = false;
+    mailData.error[0] = 0;
+    if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (instrukcja w panelu)", "update the script (see the panel)"));
     else if (!m["error"].isNull()) utf8Copy(mailData.error, sizeof mailData.error, m["error"] | "?");
     else {
       mailData.valid = true;
       mailData.unread = m["n"] | 0;
+      mailData.today = m["t"] | 0;
       for (JsonObject x : m["m"].as<JsonArray>()) {
         if (mailData.count >= MailData::MAX) break;
         MailData::Item& it = mailData.m[mailData.count++];
@@ -253,11 +273,11 @@ void update() {
   // Google Tasks
   TasksData& td = tasksData;
   JsonVariant tk = doc["tasks"];
-  td.valid = false;
-  td.count = 0;
-  td.error[0] = 0;
-  if (settings.tasksEn) {
-    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("wklej nową wersję skryptu", "paste the new script version"));
+  if (wantTasks) {
+    td.valid = false;
+    td.count = 0;
+    td.error[0] = 0;
+    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (instrukcja w panelu)", "update the script (see the panel)"));
     else if (!tk["error"].isNull()) utf8Copy(td.error, sizeof td.error, tk["error"] | "?");
     else {
       td.valid = true;
@@ -274,9 +294,14 @@ void update() {
       td.nextDue = tk["nx"]["d"] | 0LL;
     }
   }
-  everOk = true;
-  lastOkMs = millis();
-  changed = true;
+}
+
+// Czy część p ma być pobrana teraz: wymuszona, nigdy nie pobierana albo minął jej interwał
+// (po nieudanym połączeniu - 2 min; błąd zgłoszony przez skrypt czeka pełny interwał).
+bool due(int p, int minutes) {
+  const uint32_t interval = (uint32_t)minutes * 60000UL;
+  const uint32_t wait = failed[p] ? min<uint32_t>(120000UL, interval) : interval;
+  return force[p] || lastAttemptMs[p] == 0 || millis() - lastAttemptMs[p] >= wait;
 }
 
 }  // namespace
@@ -320,31 +345,36 @@ void Calendar::loop() {
   if (crashDelayMs) {
     if (millis() < crashDelayMs) return;
     crashDelayMs = 0;
-    force = true;
+    force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
   }
   if (WiFi.status() != WL_CONNECTED) return;
   const time_t now = time(nullptr);
   if (now < TIME_VALID) return;
   struct tm t;
   localtime_r(&now, &t);
-  if (t.tm_yday != lastYday) {  // nowa doba: nowe wydarzenia
+  if (t.tm_yday != lastYday) {  // nowa doba: nowe wydarzenia i zadania na dziś, licznik poczty od zera
     lastYday = t.tm_yday;
-    force = true;
+    force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
   }
-  const uint32_t interval = (uint32_t)settings.calInterval * 60000UL;
-  const uint32_t retry = cal.error[0] ? min<uint32_t>(120000UL, interval) : interval;
-  if (!force && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
-  force = false;
-  lastAttemptMs = millis();
-  cal.error[0] = 0;
-  update();
+  const bool c = due(P_CAL, settings.calInterval);
+  const bool m = settings.mailEn && due(P_MAIL, settings.mailInterval);
+  const bool k = settings.tasksEn && due(P_TASKS, settings.tasksInterval);
+  if (!c && !m && !k) return;
+  const bool want[P_COUNT] = {c, m, k};
+  for (int p = 0; p < P_COUNT; p++)
+    if (want[p]) {
+      force[p] = false;
+      lastAttemptMs[p] = millis();
+    }
+  if (c) cal.error[0] = 0;
+  update(c, m, k);
 }
 
 void Calendar::refreshNow() {
   pausedAfterCrash = false;
   crashDelayMs = 0;
   crashChecked = true;
-  force = true;
+  force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
   cal.error[0] = 0;
   changed = true;
 }
@@ -397,6 +427,8 @@ void Calendar::toJson(String& out) {
   out += mailData.valid ? "true" : "false";
   out += F(",\"n\":");
   out += mailData.unread;
+  out += F(",\"t\":");
+  out += mailData.today;
   out += F(",\"error\":");
   jsonEsc(out, mailData.error);
   out += F(",\"m\":[");

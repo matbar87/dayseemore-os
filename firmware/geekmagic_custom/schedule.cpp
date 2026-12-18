@@ -73,9 +73,22 @@ time_t search(const Schedule& s, time_t now, int dir) {
 
 }  // namespace
 
+int parseInts(const char* s, const char* sep, long* v, int n) {
+  int k = 0;
+  while (s && k < n) {
+    if (*s < '0' || *s > '9') break;
+    long x = 0;
+    while (*s >= '0' && *s <= '9') x = x * 10 + (*s++ - '0');
+    v[k++] = x;
+    if (k < n && *s++ != sep[k - 1]) break;
+  }
+  return k;
+}
+
 bool Schedule::parse(const char* iso) {
-  int y, mo, d, h, mi;
-  if (!iso || sscanf(iso, "%d-%d-%dT%d:%d", &y, &mo, &d, &h, &mi) != 5) return false;
+  long v[5];
+  if (parseInts(iso, "--T:", v, 5) != 5) return false;
+  const int y = v[0], mo = v[1], d = v[2], h = v[3], mi = v[4];
   if (y < 2020 || mo < 1 || mo > 12 || d < 1 || d > 31 || h < 0 || h > 23 || mi < 0 || mi > 59) return false;
   year = y; mon = mo; day = d; hour = h; minute = mi;
   return true;

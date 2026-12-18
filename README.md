@@ -7,7 +7,7 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALIZA.md](docs/ANALIZA.md)**.
 
-> Status: wersja 0.6.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.6.1. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -28,14 +28,18 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
 * **następne wydarzenie** z odliczaniem do startu (osobny ekran),
 * **Pomodoro**: sesje skupienia i przerwy, dzienny cel, statystyki z 7 dni; koniec fazy przejmuje ekran,
-* **Gmail** (opcjonalnie, ten sam skrypt): liczba nieprzeczytanych, nadawca i temat 3 najnowszych,
+* **Gmail** (opcjonalnie, ten sam skrypt): nowe nieprzeczytane z dziś, nadawca i temat 3 najnowszych,
+  osobny interwał odświeżania (tak samo zadania i kalendarz),
 * **Google Tasks** (opcjonalnie, ten sam skrypt z usługą „Google Tasks API”): zadania na dziś, zaległe,
   liczba otwartych i najbliższy termin,
 * **Smart Reminder**: do 6 przypomnień (leki, podlewanie, rachunki…) jednorazowych lub cyklicznych –
   codziennie, dni robocze, co tydzień, co miesiąc, co roku albo **co N dni**; w terminie ekran przypomnienia
   przejmuje wyświetlacz (karta miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
 * **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
-* **kursy walut NBP** (tabela A) i cena złota z wykresem 30 notowań,
+* **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
+  pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
+* **spójne kolory**: wszystkie ekrany korzystają z palety wybranego motywu (osobny kolor tylko dla alarmów
+  i skali jakości powietrza),
 * **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
 * **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,

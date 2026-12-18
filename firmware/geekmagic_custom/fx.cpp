@@ -14,6 +14,7 @@ bool force = true;
 int pending = -1;            // indeks pobieranej pozycji (-1 = nic w toku)
 bool cycleErr = false;
 uint32_t lastCycleMs = 0;
+int lastSlot = -1;           // ostatnia pora pobierania: dzień roku * 2 + (0 = 12:20, 1 = 13:20)
 String parsedFrom;           // fx_codes, z którego powstała lista kodów
 char codes[FxData::MAX][5];
 int codeCount = 0;
@@ -127,9 +128,18 @@ void Fx::loop() {
   }
   if (!codeCount || WiFi.status() != WL_CONNECTED) return;
   if (pending < 0) {
-    // NBP publikuje raz dziennie (ok. 12:15); co godzinę wystarczy, po błędzie ponów po 5 min.
-    const uint32_t every = cycleErr ? 300000UL : 3600000UL;
-    if (!force && lastCycleMs && millis() - lastCycleMs < every) return;
+    // NBP publikuje kursy raz dziennie w dni robocze ok. 11:45-12:15. Pobieramy po starcie
+    // i po zmianie walut, potem w dni robocze o 12:20 i (gdyby publikacja się spóźniła) o 13:20.
+    // Po błędzie - ponów po 5 min.
+    const time_t now = time(nullptr);
+    struct tm t;
+    localtime_r(&now, &t);
+    const int mins = t.tm_hour * 60 + t.tm_min;
+    const int slot = now < 1600000000 || t.tm_wday == 0 || t.tm_wday == 6 || mins < 12 * 60 + 20 ? -1
+                     : t.tm_yday * 2 + (mins >= 13 * 60 + 20);
+    const bool due = force || (slot >= 0 && slot != lastSlot) || (cycleErr && millis() - lastCycleMs >= 300000UL);
+    if (!due) return;
+    if (slot >= 0) lastSlot = slot;
     force = false;
     pending = 0;
     cycleErr = false;

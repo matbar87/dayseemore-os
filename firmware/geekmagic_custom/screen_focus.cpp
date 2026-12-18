@@ -21,10 +21,6 @@
 
 using namespace ScreenUtil;
 
-namespace {
-const uint32_t RED = 0xF43F5E, GREEN = 0x34D399;
-}  // namespace
-
 void ScreenUtil::header(Canvas& c, const ScreenState& s, const char* name, const Colors& k) {
   char buf[8];
   c.text(name, 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
@@ -116,8 +112,8 @@ void Screen::drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& 
     }
   }
 
-  // Kolor wg pozostałego czasu: trwa = zielony, < 10 min = czerwony, < 30 min = ciepły, dalej akcent.
-  const uint16_t col = ongoing ? rgb565(GREEN) : mins < 10 ? rgb565(RED) : mins < 30 ? k.warm : k.accent;
+  // Etykieta i pasek: < 30 min do startu = ciepły (uwaga), poza tym akcent; cyfry jak w minutniku.
+  const uint16_t col = !ongoing && mins < 30 ? k.warm : k.accent;
   if (rem >= 86400) {
     snprintf_P(buf, sizeof buf, ongoing ? TRP("Trwa · koniec za %ld d", "Now · ends in %ld d")
                                         : TRP("Zaczyna się za %ld d", "Starts in %ld d"), (long)(rem / 86400));
@@ -127,7 +123,7 @@ void Screen::drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& 
   c.text(buf, 22, 122, FONT_SMALL, col, k.card, L_BASE, 196);
   const long r = (long)(rem % 86400);
   snprintf_P(buf, sizeof buf, PSTR("%02ld:%02ld:%02ld"), r / 3600, (r / 60) % 60, r % 60);
-  c.text(buf, 120, 162, FONT_TEMP, col, k.card, C_BASE, 216);
+  c.text(buf, 120, 162, FONT_TEMP, k.text, k.card, C_BASE, 216);
   long pm;
   if (ongoing) pm = e.end > e.start ? (long)((now - e.start) * 1000 / (e.end - e.start)) : 1000;
   else pm = rem >= 3600 ? 0 : (long)(1000 - rem * 1000 / 3600);  // ostatnia godzina przed startem
@@ -136,7 +132,7 @@ void Screen::drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& 
 
 void Screen::drawPomodoro(Canvas& c, const ScreenState& s, const PomoView& v, const Theme& t, bool full) {
   const Colors k(t);
-  const uint16_t phaseCol = v.phase == POMO_WORK ? k.warm : v.phase == POMO_IDLE ? k.muted : rgb565(GREEN);
+  const uint16_t phaseCol = v.phase == POMO_WORK ? k.warm : v.phase == POMO_IDLE ? k.muted : k.cold;
   const uint16_t card = v.flash ? phaseCol : k.card;
   const uint16_t fg = v.flash ? k.bg : (v.running ? k.text : k.muted);
   if (full) {
@@ -172,7 +168,7 @@ void Screen::drawPomodoro(Canvas& c, const ScreenState& s, const PomoView& v, co
       const bool on = i < v.done;
       c.fillCircle(x0 + i * gap + 5, 191, 5, on ? k.warm : k.card, k.bg);
     }
-    c.text(buf, x0 + shown * gap + 6, 196, FONT_SMALL, v.done >= v.goal ? rgb565(GREEN) : k.muted, k.bg, L_BASE, 0,
+    c.text(buf, x0 + shown * gap + 6, 196, FONT_SMALL, v.done >= v.goal ? k.accent : k.muted, k.bg, L_BASE, 0,
            false);
   } else if (full) {
     snprintf_P(buf, sizeof buf, TRP("sesje dziś: %d", "sessions today: %d"), v.done);

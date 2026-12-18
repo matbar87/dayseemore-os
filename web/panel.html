@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dayseemore OS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%237dd3fc' stroke-width='3.2'/%3E%3Ccircle cx='16' cy='16' r='4.4' fill='%23fb923c'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0b1020;--side:#0e1428;--card:#141b2e;--field:#0e1426;--line:#243049;--text:#e8edf6;--muted:#8a98b3;--acc:#7dd3fc;--acc2:#38bdf8;--bad:#f87171;--ok:#34d399;--warn:#fbbf24;--r:14px}
 *{box-sizing:border-box}
@@ -142,7 +143,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <body>
 <div class="app">
 <nav class="side">
-  <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.8"><rect x="3" y="3" width="18" height="15" rx="3"/><path d="M8 21h8"/></svg><b>Dayseemore <span style="color:var(--acc)">OS</span><small style="display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:500">SMART DISPLAY FIRMWARE</small></b></div>
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#7dd3fc" stroke-width="3.4"/><circle cx="16" cy="16" r="5" fill="#fb923c"/></svg><b>Dayseemore <span style="color:var(--acc)">OS</span><small style="display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:500">SMART DISPLAY FIRMWARE</small></b></div>
   <div class="menu" id="menu">
     <a href="#przeglad" data-v="przeglad"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Przegląd</a>
     <a href="#pogoda" data-v="pogoda"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg>Pogoda</a>
@@ -152,6 +153,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#pomodoro" data-v="pomodoro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>Pomodoro<span class="dot" id="dotPm" hidden></span></a>
     <a href="#przypomnienia" data-v="przypomnienia"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Przypomnienia<span class="dot alarm" id="dotRm" hidden></span></a>
     <a href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
+    <a href="#gmail" data-v="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Gmail</a>
+    <a href="#zadania" data-v="zadania"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Zadania</a>
     <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
@@ -351,64 +354,71 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <!-- ============ KALENDARZ ============ -->
 <section class="view" id="v-kalendarz" hidden>
-  <p class="lead">Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.</p>
+  <p class="lead">Dzisiejsze wydarzenia z wybranych kalendarzy Google.</p>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
   <div class="card">
     <h2>Dziś <small id="calAgo"></small></h2>
     <div id="calList" class="evs"></div>
     <div class="btns"><button id="calRefresh">Odśwież teraz</button><button data-show="3">Pokaż na ekranie</button><span class="msg"></span></div>
   </div>
   <div class="card">
-    <h2>1. Skrypt na koncie Google</h2>
-    <ol class="steps">
-      <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> (nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „Dayseemore”.</li>
-      <li>Usuń przykładowy kod i wklej skrypt poniżej (przycisk <b>Kopiuj skrypt</b>). Token jest już w nim wpisany.</li>
-      <li>Zapisz (ikona dyskietki), potem <b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>.
-        Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
-      <li>Zezwól na dostęp do kalendarza (Google pokaże ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt: <i>Zaawansowane → Przejdź do…</i>).</li>
-      <li>Skopiuj <b>URL aplikacji internetowej</b> (kończy się na <code>/exec</code>) i wklej poniżej.</li>
-    </ol>
-    <div class="row"><div><label>Token (wspólny sekret skryptu i urządzenia)</label><input id="cal_token" maxlength="64" autocomplete="off" spellcheck="false"></div>
-      <button id="calTokGen" style="flex:none">Losuj nowy</button></div>
-    <div class="btns"><button class="pri" id="calCopy">Kopiuj skrypt</button><span class="msg"></span></div>
-    <details><summary>Pokaż skrypt</summary><pre class="code" id="calScript"></pre></details>
-    <textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
-  </div>
-  <div class="card">
-    <h2>2. Połączenie</h2>
-    <label>URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)</label><input id="cal_url" maxlength="200" spellcheck="false">
+    <h2>Ustawienia</h2>
     <label>Odświeżanie</label>
     <select id="cal_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option><option value="360">co 6 godzin</option><option value="720">co 12 godzin</option><option value="1440">raz na dobę</option></select>
     <label>Na ekranie: następne wydarzenie co</label>
-    <select id="cal_cycle"><option value="0">nie przełączaj</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option></select>
-    <div class="btns"><button class="pri" data-save="cal_url,cal_token,cal_int,cal_cycle">Zapisz i połącz</button><span class="msg"></span></div>
-    <p class="note">Zmiana tokenu wymaga wklejenia nowej wersji skryptu i <b>Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa</b> (adres /exec się nie zmienia).</p>
+    <select id="cal_cycle"><option value="0">nie przełączaj</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option><option value="6">6 s</option></select>
+    <div class="btns"><button class="pri" data-save="cal_int,cal_cycle">Zapisz</button><span class="msg"></span></div>
   </div>
   <div class="card">
-    <h2>3. Kalendarze</h2>
+    <h2>Kalendarze</h2>
     <p class="note" style="margin-top:0">Wybierz, z których kalendarzy brać wydarzenia (domyślnie: główny kalendarz).</p>
     <div class="btns"><button id="calLoad">Pobierz listę kalendarzy</button><span class="msg"></span></div>
     <div class="cals" id="calCals"></div>
     <div class="btns" id="calSelBox" hidden><button class="pri" id="calSel">Zapisz wybór</button><span class="msg"></span></div>
   </div>
+</section>
+
+<!-- ============ GMAIL ============ -->
+<section class="view" id="v-gmail" hidden>
+  <p class="lead">Nieprzeczytane wiadomości z dziś w Odebranych: liczba oraz nadawca i temat trzech najnowszych. Treść wiadomości nigdy nie trafia do urządzenia.</p>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
   <div class="card">
-    <h2>4. Gmail <small id="mailSt"></small></h2>
-    <label class="check"><input type="checkbox" id="mail_en">Pokazuj nieprzeczytane wiadomości z Gmaila</label>
-    <p class="note">Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.</p>
+    <h2>Dziś <small id="mailSt"></small></h2>
     <div id="mailList" class="evs"></div>
-    <div class="btns"><button class="pri" data-save="mail_en">Zapisz</button><button data-show="7">Pokaż na ekranie</button><span class="msg"></span></div>
+    <div class="btns"><button data-show="7">Pokaż na ekranie</button></div>
   </div>
   <div class="card">
-    <h2>5. Zadania Google <small id="tkSt"></small></h2>
-    <label class="check"><input type="checkbox" id="tasks_en">Pokazuj zadania na dziś z Google Tasks</label>
-    <p class="note">Zadania na dziś, zaległe, liczba otwartych i najbliższy termin. Po włączeniu skopiuj skrypt ponownie i wklej go w miejsce starego. W edytorze Apps Script kliknij <b>Usługi +</b> (po lewej), wybierz <b>Google Tasks API</b> → <b>Dodaj</b>, potem wdróż nową wersję.</p>
+    <h2>Ustawienia</h2>
+    <label class="check"><input type="checkbox" id="mail_en">Pokazuj nowe wiadomości z Gmaila</label>
+    <label>Odświeżanie</label>
+    <select id="mail_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
+    <div class="btns"><button class="pri" data-save="mail_en,mail_int">Zapisz</button><span class="msg"></span></div>
+    <div class="upd"></div>
+  </div>
+</section>
+
+<!-- ============ ZADANIA ============ -->
+<section class="view" id="v-zadania" hidden>
+  <p class="lead">Google Tasks: zadania na dziś, zaległe, liczba otwartych i najbliższy termin.</p>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+  <div class="card">
+    <h2>Zadania <small id="tkSt"></small></h2>
     <div id="tkList" class="evs"></div>
-    <div class="btns"><button class="pri" data-save="tasks_en">Zapisz</button><button data-show="10">Pokaż na ekranie</button><span class="msg"></span></div>
+    <div class="btns"><button data-show="10">Pokaż na ekranie</button></div>
+  </div>
+  <div class="card">
+    <h2>Ustawienia</h2>
+    <label class="check"><input type="checkbox" id="tasks_en">Pokazuj zadania z Google Tasks</label>
+    <label>Odświeżanie</label>
+    <select id="tasks_int"><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option><option value="360">co 6 godzin</option></select>
+    <div class="btns"><button class="pri" data-save="tasks_en,tasks_int">Zapisz</button><span class="msg"></span></div>
+    <div class="upd" data-t></div>
   </div>
 </section>
 
 <!-- ============ KURSY ============ -->
 <section class="view" id="v-kursy" hidden>
-  <p class="lead">Średnie kursy walut NBP (tabela A) i cena złota z ostatnich 30 notowań. NBP publikuje nowe kursy w dni robocze ok. 12:15.</p>
+  <p class="lead">Średnie kursy walut NBP (tabela A) w złotych – ile kosztuje 1 jednostka waluty, np. 1 EUR = 4,26 zł – oraz cena 1 g złota; wykres z ostatnich 30 notowań. NBP publikuje kursy raz dziennie w dni robocze ok. 12:00, więc urządzenie pobiera je po starcie oraz o 12:20 i 13:20.</p>
   <div class="card">
     <h2>Kursy <small id="fxAgo"></small></h2>
     <div class="fx" id="fxList"></div>
@@ -416,8 +426,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card">
     <h2>Ustawienia</h2>
-    <label>Waluty – do 4 kodów, np. EUR,USD,CHF,GBP (GOLD = złoto, cena 1 g)</label>
-    <input id="fx_codes" maxlength="23" placeholder="EUR,USD,GOLD" autocapitalize="characters">
+    <label>Waluty w parze z PLN – do 4 kodów, np. EUR,GBP,USD,GOLD (GOLD = złoto, cena 1 g w zł)</label>
+    <input id="fx_codes" maxlength="23" placeholder="EUR,GBP,USD,GOLD" autocapitalize="characters">
     <div class="btns"><button class="pri" data-save="fx_codes">Zapisz</button><span class="msg"></span></div>
     <p class="note">Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.</p>
   </div>
@@ -434,7 +444,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
     <input type="hidden" id="scr_order">
     <p class="note">Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.</p>
-    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nieprzeczytane wiadomości, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
+    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
     <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
@@ -504,6 +514,28 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <div class="bars net" id="netHist"></div>
     <div class="btns"><button data-show="13">Pokaż na ekranie</button></div>
   </div>
+  <div class="card" id="google">
+    <h2>Konto Google <small id="gSt"></small></h2>
+    <p class="note" style="margin-top:0">Kalendarz, Gmail i Zadania działają przez mały skrypt (Apps Script) na Twoim koncie Google. Skrypt tylko odczytuje dane i odpowiada wyłącznie temu, kto zna token.</p>
+    <ol class="steps">
+      <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> (nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „Dayseemore”.</li>
+      <li>Usuń przykładowy kod i wklej skrypt (przycisk <b>Kopiuj skrypt</b>). Token jest już w nim wpisany. Zapisz (ikona dyskietki).</li>
+      <li>Gdy włączone są Zadania: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.</li>
+      <li>U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp (ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt: <i>Zaawansowane → Przejdź do…</i>).</li>
+      <li><b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>. Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
+      <li>Skopiuj <b>URL aplikacji internetowej</b> (kończy się na <code>/exec</code>) i wklej poniżej.</li>
+    </ol>
+    <div class="row"><div><label>Token (wspólny sekret skryptu i urządzenia)</label><input id="cal_token" maxlength="64" autocomplete="off" spellcheck="false"></div>
+      <button id="calTokGen" style="flex:none">Losuj nowy</button></div>
+    <p class="note" id="gSvc"></p>
+    <div class="btns"><button class="pri" data-copy>Kopiuj skrypt</button><span class="msg"></span></div>
+    <details><summary>Pokaż skrypt</summary><pre class="code" id="calScript"></pre></details>
+    <textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
+    <label>URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)</label><input id="cal_url" maxlength="200" spellcheck="false">
+    <div class="btns"><button class="pri" data-save="cal_url,cal_token">Zapisz i połącz</button><span class="msg"></span></div>
+    <p class="note">Po zmianie tokenu albo włączeniu Gmaila lub Zadań: wklej nową wersję skryptu, uruchom <b>autoryzuj</b>, potem <b>Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa</b> (adres /exec się nie zmienia).</p>
+    <details><summary>Czy to bezpieczne?</summary><p class="note">„Kto ma dostęp: Każdy” oznacza, że adres /exec może wywołać każdy, kto go zna – ale bez tokenu skrypt odpowiada tylko „zły token”. Adres i token są długie i losowe; zna je tylko urządzenie i ten panel (chroniony hasłem). Skrypt zwraca wyłącznie dzisiejsze wydarzenia, liczbę nowych wiadomości z nadawcą i tematem oraz zadania – nigdy treści wiadomości. Google wymaga dla Gmaila szerokiego uprawnienia do poczty, ale kod tylko czyta, a zmienić go możesz tylko Ty. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.</p></details>
+  </div>
   <div class="card">
     <h2>Wi-Fi</h2>
     <div class="row"><div><label>Sieć</label><input id="ssid" autocomplete="off"></div><button id="scanBtn" style="flex:none">Skanuj</button></div>
@@ -556,7 +588,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
 const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet'];
 const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu'];
 // Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
@@ -602,23 +634,18 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Test dźwięku':'Test sound','Liczenie czasu od startu w panelu albo od zaplanowanego terminu, także cyklicznie.':'Count time from a start in the panel or from a scheduled date, also repeating.',
 'Ręczny (start w panelu)':'Manual (start in the panel)','Od terminu':'From a date','Start liczenia':'Counting starts',
 'W trybie „od terminu” stoper pokazuje czas od ostatniego wystąpienia terminu, a przed pierwszym – ile zostało do startu.':'In “from a date” mode the stopwatch shows the time since the last occurrence of the date, and before the first one – the time left until the start.',
-'Najbliższe dzisiejsze wydarzenie z wybranych kalendarzy Google. Urządzenie łączy się z małym skryptem na Twoim koncie Google (Apps Script), który zwraca wyłącznie dzisiejsze wydarzenia.':'The next event today from the chosen Google calendars. The device talks to a small script in your Google account (Apps Script) that returns only today’s events.',
-'Dziś':'Today','1. Skrypt na koncie Google':'1. Script in your Google account','Otwórz':'Open',
+'Dziś':'Today','Otwórz':'Open',
 '(nowy projekt Apps Script, zaloguj się kontem z kalendarzem). Nazwij projekt np. „Dayseemore”.':'(a new Apps Script project; sign in with the account that has the calendar). Name the project e.g. “Dayseemore”.',
-'Usuń przykładowy kod i wklej skrypt poniżej (przycisk':'Delete the sample code and paste the script below (the','Kopiuj skrypt':'Copy script','). Token jest już w nim wpisany.':' button). The token is already in it.',
-'Zapisz (ikona dyskietki), potem':'Save (disk icon), then','Wdróż → Nowe wdrożenie':'Deploy → New deployment','→ koło zębate →':'→ gear icon →','Aplikacja internetowa':'Web app','. Ustaw:':'. Set:',
+'Kopiuj skrypt':'Copy script','). Token jest już w nim wpisany.':' button). The token is already in it.',
+'Wdróż → Nowe wdrożenie':'Deploy → New deployment','→ koło zębate →':'→ gear icon →','Aplikacja internetowa':'Web app','. Ustaw:':'. Set:',
 'Wykonaj jako: Ja':'Execute as: Me','Kto ma dostęp: Każdy':'Who has access: Anyone','Wdróż':'Deploy',
-'Zezwól na dostęp do kalendarza (Google pokaże ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt:':'Allow calendar access (Google will warn “app not verified” – it is your own script:',
 'Zaawansowane → Przejdź do…':'Advanced → Go to…','Skopiuj':'Copy the','URL aplikacji internetowej':'Web app URL','(kończy się na':'(it ends with',') i wklej poniżej.':') and paste it below.',
-'Token (wspólny sekret skryptu i urządzenia)':'Token (secret shared by the script and the device)','Losuj nowy':'Generate new','Pokaż skrypt':'Show script','2. Połączenie':'2. Connection',
-'URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)':'Web app URL (https://script.google.com/macros/s/…/exec)','Odświeżanie':'Refresh',
+'Token (wspólny sekret skryptu i urządzenia)':'Token (secret shared by the script and the device)','Losuj nowy':'Generate new','Pokaż skrypt':'Show script','URL aplikacji internetowej (https://script.google.com/macros/s/…/exec)':'Web app URL (https://script.google.com/macros/s/…/exec)','Odświeżanie':'Refresh',
 'Na ekranie: następne wydarzenie co':'On screen: next event every','nie przełączaj':'don’t switch','Zapisz i połącz':'Save and connect',
-'Zmiana tokenu wymaga wklejenia nowej wersji skryptu i':'Changing the token requires pasting the new script and','Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa':'Deploy → Manage deployments → Edit → Version: New version',
-'(adres /exec się nie zmienia).':'(the /exec address stays the same).','3. Kalendarze':'3. Calendars',
-'Wybierz, z których kalendarzy brać wydarzenia (domyślnie: główny kalendarz).':'Choose which calendars to take events from (default: the main calendar).','Pobierz listę kalendarzy':'Load calendar list','Zapisz wybór':'Save selection',
+'Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa':'Deploy → Manage deployments → Edit → Version: New version',
+'(adres /exec się nie zmienia).':'(the /exec address stays the same).','Wybierz, z których kalendarzy brać wydarzenia (domyślnie: główny kalendarz).':'Choose which calendars to take events from (default: the main calendar).','Pobierz listę kalendarzy':'Load calendar list','Zapisz wybór':'Save selection',
 'Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.':'Which screens are shown and for how long when automatic switching is on.','Przełączaj ekrany automatycznie':'Switch screens automatically',
 'Ekran (kolejność)':'Screen (order)','Czas (s)':'Time (s)','Pogoda i zegar':'Weather and clock','Pokaż':'Show','Wyżej':'Up','Niżej':'Down','Prognoza (jutro, pojutrze)':'Forecast (next two days)',
-'Minutnik i stoper biorą udział w rotacji tylko wtedy, gdy działają lub mają ustawiony termin, a kalendarz – gdy jest połączony. Alarm minutnika zawsze przejmuje ekran.':'The timer and stopwatch join the rotation only while running or scheduled, and the calendar only when connected. A timer alarm always takes over the screen.',
 'Kolory ekranu i jasność. Zmiany kolorów widać od razu na urządzeniu – zapisz, aby je zachować.':'Screen colors and brightness. Color changes show on the device right away – save to keep them.',
 'Motyw':'Theme','Kolory':'Colors','Tło':'Background','Karty':'Cards','Tekst':'Text','Etykiety':'Labels','Zegar / akcent':'Clock / accent','Zimno / min.':'Cold / min.','Ciepło / max.':'Warm / max.',
 'Cofnij zmiany':'Undo changes','Jasność i tryb nocny':'Brightness and night mode','Jasność dzienna':'Day brightness','Tryb nocny (przyciemnij ekran w nocy)':'Night mode (dim the screen at night)',
@@ -641,11 +668,12 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Odliczanie uruchamiasz przyciskiem Start (tutaj lub w Przeglądzie).':'Start the countdown with the Start button (here or in Overview).',
 'Minutnik pokazuje, ile zostało do terminu; alarm włącza się dokładnie w terminie.':'The timer shows the time left until the date; the alarm goes off exactly then.',
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
-Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "5. Zadania Google": "5. Google Tasks", "Pokazuj zadania na dziś z Google Tasks": "Show today’s tasks from Google Tasks", "Zadania na dziś, zaległe, liczba otwartych i najbliższy termin. Po włączeniu skopiuj skrypt ponownie i wklej go w miejsce starego. W edytorze Apps Script kliknij": "Today’s and overdue tasks, the number of open tasks and the nearest due date. After turning this on, copy the script again and paste it over the old one. In the Apps Script editor click", "Usługi +": "Services +", "(po lewej), wybierz": "(on the left), choose", "Dodaj": "Add", ", potem wdróż nową wersję.": ", then deploy a new version.", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
-Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Średnie kursy walut NBP (tabela A) i cena złota z ostatnich 30 notowań. NBP publikuje nowe kursy w dni robocze ok. 12:15.": "National Bank of Poland average exchange rates (table A) and the gold price from the last 30 quotes. NBP publishes new rates on working days at about 12:15.", "Waluty – do 4 kodów, np. EUR,USD,CHF,GBP (GOLD = złoto, cena 1 g)": "Currencies – up to 4 codes, e.g. EUR,USD,CHF,GBP (GOLD = gold, price of 1 g)", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Pokazuj nieprzeczytane wiadomości z Gmaila": "Show unread Gmail messages", "Ten sam skrypt może zwracać liczbę nieprzeczytanych wiadomości w Odebranych oraz nadawcę i temat trzech najnowszych. Po włączeniu skopiuj skrypt ponownie, wklej go w miejsce starego i wdróż nową wersję (Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa); Google poprosi o dostęp do poczty. Poczta odświeża się razem z kalendarzem.": "The same script can return the number of unread messages in the Inbox and the sender and subject of the three newest. After turning this on, copy the script again, paste it over the old one and deploy a new version (Deploy → Manage deployments → Edit → Version: New version); Google will ask for access to your mail. Mail refreshes together with the calendar.", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nieprzeczytane wiadomości, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are unread messages, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
+Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
+Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
+Object.assign(EN,{"Dzisiejsze wydarzenia z wybranych kalendarzy Google.": "Today’s events from the chosen Google calendars.", "Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", "Nieprzeczytane wiadomości z dziś w Odebranych: liczba oraz nadawca i temat trzech najnowszych. Treść wiadomości nigdy nie trafia do urządzenia.": "Unread messages received today in the Inbox: the count plus the sender and subject of the three newest. Message bodies never reach the device.", "Pokazuj nowe wiadomości z Gmaila": "Show new Gmail messages", "Google Tasks: zadania na dziś, zaległe, liczba otwartych i najbliższy termin.": "Google Tasks: tasks due today, overdue, the number of open tasks and the next due date.", "Pokazuj zadania z Google Tasks": "Show tasks from Google Tasks", "Konto Google": "Google account", "Kalendarz, Gmail i Zadania działają przez mały skrypt (Apps Script) na Twoim koncie Google. Skrypt tylko odczytuje dane i odpowiada wyłącznie temu, kto zna token.": "Calendar, Gmail and Tasks work through a small script (Apps Script) in your Google account. The script only reads data and answers only whoever knows the token.", "Usuń przykładowy kod i wklej skrypt (przycisk": "Delete the sample code and paste the script (the", "). Token jest już w nim wpisany. Zapisz (ikona dyskietki).": "button). The token is already in it. Save (disk icon).", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp (ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt:": "and allow access (the “app not verified” warning is about your own script:", "Po zmianie tokenu albo włączeniu Gmaila lub Zadań: wklej nową wersję skryptu, uruchom": "After changing the token or turning on Gmail or Tasks: paste the new script version, run", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", "„Kto ma dostęp: Każdy” oznacza, że adres /exec może wywołać każdy, kto go zna – ale bez tokenu skrypt odpowiada tylko „zły token”. Adres i token są długie i losowe; zna je tylko urządzenie i ten panel (chroniony hasłem). Skrypt zwraca wyłącznie dzisiejsze wydarzenia, liczbę nowych wiadomości z nadawcą i tematem oraz zadania – nigdy treści wiadomości. Google wymaga dla Gmaila szerokiego uprawnienia do poczty, ale kod tylko czyta, a zmienić go możesz tylko Ty. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.": "“Who has access: Anyone” means anyone who knows the /exec address can call it – but without the token the script only answers “zły token” (wrong token). The address and the token are long and random; only the device and this password-protected panel know them. The script returns only today’s events, the number of new messages with sender and subject, and tasks – never message bodies. Google requires a broad mail permission for Gmail, but the code only reads, and only you can change it. Revoke access at myaccount.google.com → Security → Third-party apps & services.", "Średnie kursy walut NBP (tabela A) w złotych – ile kosztuje 1 jednostka waluty, np. 1 EUR = 4,26 zł – oraz cena 1 g złota; wykres z ostatnich 30 notowań. NBP publikuje kursy raz dziennie w dni robocze ok. 12:00, więc urządzenie pobiera je po starcie oraz o 12:20 i 13:20.": "National Bank of Poland average rates (table A) in Polish złoty – the price of 1 unit, e.g. 1 EUR = 4.26 PLN – and the price of 1 g of gold; the chart shows the last 30 quotes. NBP publishes rates once a day on working days at about 12:00, so the device fetches them after start-up and at 12:20 and 13:20.", "Waluty w parze z PLN – do 4 kodów, np. EUR,GBP,USD,GOLD (GOLD = złoto, cena 1 g w zł)": "Currencies against PLN – up to 4 codes, e.g. EUR,GBP,USD,GOLD (GOLD = gold, price of 1 g in PLN)"});
 function i18n(){
-  document.documentElement.lang=LANG;
+  document.documentElement.lang=LANG;updFill();
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
   while(n=w.nextNode()){
     if(n._k===undefined){const k=n.nodeValue.replace(/\s+/g,' ').trim();n._k=EN[k]&&!n.parentNode.closest('script,pre,textarea,[data-dyn]')?k:'';n._pl=n.nodeValue}
@@ -829,14 +857,22 @@ function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').valu
   // Bez zadań - bez usługi Tasks (inaczej skrypt wymaga jej włączenia).
   for(const[k,id]of[['MAIL','mail_en'],['TASKS','tasks_en']])t=$(id).checked?t.replace(new RegExp('^.*//(?:'+k+'\\{|\\}'+k+').*\n','gm'),''):t.replace(new RegExp('\n?[ \t]*//'+k+'\\{[\\s\\S]*?//\\}'+k,'g'),'');
   return t}
-function showScript(){$('calScript').textContent=scriptText()}
+function showScript(){$('calScript').textContent=scriptText();
+  $('gSvc').textContent=P('Skrypt obejmuje: ','The script covers: ')+[tr('Kalendarz'),$('mail_en').checked&&'Gmail',$('tasks_en').checked&&tr('Zadania')].filter(Boolean).join(', ')+'.'}
+// Instrukcja aktualizacji skryptu po włączeniu Gmaila / Zadań (w ich widokach).
+function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Po włączeniu zaktualizuj skrypt Google:','After turning this on, update the Google script:')+'</b></p><ol class="steps"><li>'+
+  P('Zapisz, potem ','Save, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w edytorze Apps Script w miejsce starego (Ctrl+A, Ctrl+V), zapisz.','and paste it over the old one in the Apps Script editor (Ctrl+A, Ctrl+V), save.')+'</li>'+
+  (d.hasAttribute('data-t')?'<li>'+P('Po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','On the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>':'')+
+  '<li>'+P('U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp. Bez tego Google nie zapyta o nowe uprawnienia (komunikat „Nie masz uprawnień…”).','At the top choose the function <b>autoryzuj</b> → <b>Run</b> and allow access. Without it Google does not ask for the new permissions (“You do not have permission…”).')+'</li><li>'+
+  P('<b>Wdróż → Zarządzaj wdrożeniami → Edytuj</b> (ołówek) → <b>Wersja: Nowa wersja</b> → <b>Wdróż</b>. Adres /exec się nie zmienia.','<b>Deploy → Manage deployments → Edit</b> (pencil) → <b>Version: New version</b> → <b>Deploy</b>. The /exec address stays the same.')+'</li></ol>'});$$('[data-copy]').forEach(b=>b.onclick=copyScript)}
+$$('[data-to]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>$(a.dataset.to).scrollIntoView(),60)));
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
 $('cal_token').addEventListener('input',showScript);$('mail_en').addEventListener('change',showScript);$('tasks_en').addEventListener('change',showScript);
 $('calTokGen').onclick=()=>{if(S.cal_token&&!confirm(P('Nowy token wymaga ponownego wklejenia skryptu i nowej wersji wdrożenia. Kontynuować?','A new token requires pasting the script again and a new deployment version. Continue?')))return;$('cal_token').value=genToken();showScript()};
-$('calCopy').onclick=e=>{const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
+function copyScript(e){const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
   try{ok=document.execCommand('copy')}catch(x){}
   if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,P('Skopiowano','Copied'),'ok'));return}
-  flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt”','Failed – copy it from “Show script”'),ok?'ok':'bad')};
+  flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt” (Urządzenie → Konto Google)','Failed – copy it from “Show script” (Device → Google account)'),ok?'ok':'bad')}
 $('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)};
 let calIds=[];
 $('calLoad').onclick=async e=>{const b=e.target;b.disabled=true;flash(b,P('Łączę z Google… (kilka sekund)','Contacting Google… (a few seconds)'));
@@ -858,7 +894,7 @@ function dayHm(d){const t=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.g
   const days=Math.round((a-b)/864e5),hm=pad(d.getHours())+':'+pad(d.getMinutes());
   return !days?hm:Math.abs(days)<7?P(['nd','pn','wt','śr','cz','pt','sb'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[d.getDay()]+' '+hm:P(pad(d.getDate())+'.'+pad(d.getMonth()+1),pad(d.getMonth()+1)+'/'+pad(d.getDate()))+' '+hm}
 function evHtml(c,max){
-  if(!c.configured)return '<span class="msg">'+P('Kalendarz nie jest połączony – <a href="#kalendarz">połącz</a>.','The calendar is not connected – <a href="#kalendarz">connect it</a>.')+'</span>';
+  if(!c.configured)return '<span class="msg">'+P('Kalendarz nie jest połączony – <a href="#urzadzenie">połącz konto Google</a>.','The calendar is not connected – <a href="#urzadzenie">connect your Google account</a>.')+'</span>';
   if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||P('Pobieranie…','Loading…'))}</span>`;
   const now=Date.now()/1000,ev=c.events.filter(e=>e.e>now);
   if(!ev.length)return '<span class="msg">'+P('Brak kolejnych wydarzeń dziś.','No more events today.')+'</span>';
@@ -912,6 +948,8 @@ function render(){
   const c=n.calendar;
   $('calList').innerHTML=evHtml(c,8);$('ovCal').innerHTML=evHtml(c,4);
   $('calAgo').textContent=ago(c.ago);
+  $$('.gneed').forEach(b=>b.hidden=c.configured);
+  $('gSt').textContent=!c.configured?P('nie połączono','not connected'):c.error?P('błąd','error'):c.valid?P('połączono','connected'):'…';$('gSt').className=c.configured&&!c.error&&c.valid?'ok':c.error?'bad':'';
   $('ovCalSt').textContent=c.valid&&c.error?P('błąd odświeżania','refresh error'):'';
   // zegar
   $('clkNow').textContent=n.time_valid?n.time.slice(11):'--:--:--';
@@ -941,12 +979,12 @@ function render(){
     if(pmSeq!==null&&pm.seq!==pmSeq&&sndOn())beep();pmSeq=pm.seq}
   // gmail
   const ml=n.calendar.mail;
-  $('mailList').innerHTML=!ml||!ml.on?'':!c.configured?'<span class="msg">'+P('Najpierw połącz skrypt (punkt 2).','Connect the script first (step 2).')+'</span>':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
-    `<div class="ev"><b>${ml.n}</b><span>${P('nieprzeczytanych','unread')}</span></div>`+ml.m.map(m=>`<div class="ev"><b>${esc(m.f)}</b><span>${esc(m.s)}</span></div>`).join('');
-  $('mailSt').textContent=ml&&ml.on&&ml.valid?ml.n+P(' nieprzeczytanych',' unread'):'';
+  $('mailList').innerHTML=!ml||!ml.on?'<span class="msg">'+P('Wyłączone – włącz poniżej.','Off – turn it on below.')+'</span>':!c.configured?'':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+    `<div class="ev"><b>${ml.t}</b><span>${P('nowe dziś · nieprzeczytane razem: ','new today · unread in total: ')}${ml.n}</span></div>`+ml.m.map(m=>`<div class="ev"><b>${esc(m.f)}</b><span>${esc(m.s)}</span></div>`).join('');
+  $('mailSt').textContent=ml&&ml.on&&ml.valid?ml.t+P(' nowych',' new'):'';
   // zadania
   const tk=n.calendar.tasks;
-  $('tkList').innerHTML=!tk||!tk.on?'':!c.configured?'<span class="msg">'+P('Najpierw połącz skrypt (punkt 2).','Connect the script first (step 2).')+'</span>':tk.error?`<span class="msg bad">${esc(tk.error)}</span>`:!tk.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+  $('tkList').innerHTML=!tk||!tk.on?'<span class="msg">'+P('Wyłączone – włącz poniżej.','Off – turn it on below.')+'</span>':!c.configured?'':tk.error?`<span class="msg bad">${esc(tk.error)}</span>`:!tk.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
     `<div class="ev"><b>${tk.td} / ${tk.od} / ${tk.n}</b><span>${P('na dziś / zaległe / otwarte','today / overdue / open')}</span></div>`+tk.i.map(t=>`<div class="ev${t.o?' now':''}"><b>${t.o?P('zaległe','overdue'):P('dziś','today')}</b><span>${esc(t.t)}</span></div>`).join('')+
     (tk.nd?`<div class="ev"><b>${new Date(tk.nd*1000).toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})}</b><span>${P('następne: ','next: ')}${esc(tk.nx)}</span></div>`:'');
   $('tkSt').textContent=tk&&tk.on&&tk.valid?tk.n+P(' otwartych',' open'):'';
@@ -963,7 +1001,7 @@ function render(){
   // kursy
   const fx=n.fx;if(fx){const fxH=it=>{if(!it.h||!it.h.length)return '<span class="msg">'+P('brak danych','no data')+'</span>';const g=it.c==='GOLD',ch=it.p?(it.r-it.p)/it.p*100:0,cl=ch>0.005?'up':ch<-0.005?'dn':'msg';
       const pts=it.h.map((v,i)=>(it.h.length>1?i*100/(it.h.length-1):50).toFixed(1)+','+(30-v*28/255).toFixed(1)).join(' ');
-      return `<svg viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span class="r"><b>${it.r.toFixed(g?2:4).replace('.',P(',','.'))}</b><br><span class="${cl}">${ch>0.005?'▲':ch<-0.005?'▼':''}${Math.abs(ch).toFixed(2).replace('.',P(',','.'))}%</span></span>`};
+      return `<svg viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span class="r"><b>${it.r.toFixed(g?2:4).replace('.',P(',','.'))}</b> <small>zł</small><br><span class="${cl}">${ch>0.005?'▲':ch<-0.005?'▼':''}${Math.abs(ch).toFixed(2).replace('.',P(',','.'))}%</span></span>`};
     const rows=fx.items.map(it=>`<div><b>${it.c==='GOLD'?P('Złoto','Gold'):esc(it.c)}</b>${fxH(it)}</div>`).join('');
     $('fxList').innerHTML=(fx.error?`<p class="msg bad">${esc(fx.error)}</p>`:'')+(rows||'<span class="msg">'+(S.fx_codes?P('Pobieranie…','Loading…'):P('Wpisz kody walut poniżej.','Enter currency codes below.'))+'</span>');
     $('ovFx').innerHTML=rows;$('ovFxBox').hidden=!fx.valid;

@@ -525,7 +525,7 @@ void Screen::drawAirTile(Canvas& c, const ScreenState& s, const Theme& t) {
   tile(c, ax, T2_Y, aw, k);
   const bool uv = w && w->uvMax >= 0 && (w->aqi < 0 || s.showUv);
   if (w && w->aqi >= 0 && !uv) {
-    const uint16_t col = rgb565(aqiColor(w->aqi));
+    const uint16_t col = k.aq(aqiColor(w->aqi));
     // Pełna nazwa, a gdy się nie mieści - skrót (np. "extremely poor" -> "ext. poor").
     snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
     if (c.textWidth(buf, FONT_TEXT) > aw - 22) snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi, true));

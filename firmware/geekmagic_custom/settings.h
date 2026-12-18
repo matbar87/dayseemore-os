@@ -65,7 +65,7 @@ struct Settings {
   // Kalendarz Google: adres wdrożonego skryptu Apps Script (…/exec) i wspólny token
   String calUrl, calToken;
   int calInterval = 10;       // minuty
-  int calCycle = 6;           // co ile sekund karta kalendarza pokazuje następne wydarzenie (0 = stale pierwsze)
+  int calCycle = 4;           // co ile sekund (1-6) karta kalendarza pokazuje następne wydarzenie (0 = stale pierwsze)
 
   // Pomodoro: minuty skupienia / przerwy / długiej przerwy, długa przerwa co N sesji (0 = nigdy),
   // dzienny cel (liczba sesji), automatyczny start kolejnej fazy.
@@ -74,11 +74,13 @@ struct Settings {
 
   // Gmail: liczba nieprzeczytanych i ostatnie wiadomości - z tego samego skryptu co kalendarz.
   bool mailEn = false;
+  int mailInterval = 15;      // minuty (odświeżanie niezależne od kalendarza)
   // Google Tasks: zadania na dziś, przeterminowane, najbliższy termin - z tego samego skryptu.
   bool tasksEn = false;
+  int tasksInterval = 30;     // minuty
   Reminder rem[REMINDER_COUNT];
   // Kursy NBP: do 4 kodów walut z tabeli A (np. EUR,USD,CHF) i/lub GOLD (cena złota).
-  String fxCodes;
+  String fxCodes = "EUR,GBP,USD,GOLD";  // kursy w złotych (para z PLN)
 
   bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 

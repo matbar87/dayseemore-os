@@ -23,3 +23,7 @@ struct Schedule {
 
 // "1 dzień", "3 dni"
 const char* daysWord(long days);
+
+// Liczby całkowite bez znaku rozdzielone kolejnymi znakami z sep (np. "2026-12-17T08:00", sep "--T:").
+// Zwraca, ile liczb wczytano (zamiast sscanf - bez dużej funkcji z biblioteki C).
+int parseInts(const char* s, const char* sep, long* v, int n);

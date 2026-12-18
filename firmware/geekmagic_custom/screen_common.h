@@ -4,11 +4,25 @@
 #include "canvas.h"
 #include "model.h"
 
+// Zasady kolorów ekranów (wszystkie ekrany):
+//  - duże cyfry (odliczania, wartości) - text; wyjątek: zegar - accent (kolor "zegara" motywu);
+//  - stan pokazują etykieta i pasek: accent = aktywne / w porządku, warm = uwaga / wkrótce,
+//    cold = przerwa / spadek, muted = nieaktywne (pauza, oczekiwanie);
+//  - alert (jedyny kolor spoza motywu) tylko dla prawdziwych problemów: brak sieci, straty,
+//    zaległe zadania, przypomnienie czeka na potwierdzenie;
+//  - poza zasadami: skala jakości powietrza (EAQI), ikony pogody, kolory wydarzeń z Google.
 struct Colors {
-  uint16_t bg, card, text, muted, accent, cold, warm;
+  uint16_t bg, card, text, muted, accent, cold, warm, alert;
+  bool light;  // jasne tło (motyw "Jasny")
   explicit Colors(const Theme& t)
       : bg(rgb565(t.bg)), card(rgb565(t.card)), text(rgb565(t.text)), muted(rgb565(t.muted)),
-        accent(rgb565(t.accent)), cold(rgb565(t.cold)), warm(rgb565(t.warm)) {}
+        accent(rgb565(t.accent)), cold(rgb565(t.cold)), warm(rgb565(t.warm)), alert(rgb565(0xF43F5E)),
+        light(((t.bg >> 16 & 0xFF) * 299 + (t.bg >> 8 & 0xFF) * 587 + (t.bg & 0xFF) * 114) / 1000 > 140) {}
+  // Kolor ze skali jakości powietrza; na jasnym tle przyciemniony (żółty i limonkowy są tam nieczytelne).
+  uint16_t aq(uint32_t rgb) const {
+    if (light) rgb = (rgb >> 1 & 0x7F7F7F) + (rgb >> 3 & 0x1F1F1F);  // ok. 62%
+    return rgb565(rgb);
+  }
 };
 
 namespace ScreenUtil {

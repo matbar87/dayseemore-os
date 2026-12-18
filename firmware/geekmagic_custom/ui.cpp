@@ -88,7 +88,7 @@ bool eligible(int id) {
   if (id == SCR_FORECAST) return Weather::data().valid && Weather::data().days[0].valid;
   if (id == SCR_NEXT) return Screen::nextEvent(Calendar::data(), (long long)time(nullptr)) >= 0;
   if (id == SCR_POMO) return Pomodoro::active();
-  if (id == SCR_MAIL) return settings.mailEn && Calendar::mail().valid && Calendar::mail().unread > 0;
+  if (id == SCR_MAIL) return settings.mailEn && Calendar::mail().valid && Calendar::mail().today > 0;
   if (id == SCR_AIR) return Weather::data().valid && Weather::data().aqi >= 0;
   if (id == SCR_FX) return Fx::configured() && Fx::data().valid;
   if (id == SCR_TASKS) return settings.tasksEn && Calendar::configured() && Calendar::tasks().valid;

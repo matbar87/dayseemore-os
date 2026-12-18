@@ -4,7 +4,7 @@
 //  30 │ Kalendarz                      14:37 │  nagłówek + zegar
 //  54 │ Czwartek, 17 grudnia                 │
 //  64 │╭────────────────────────────────────╮│
-//  86 ││▌ Teraz · do 15:30                  ││  kiedy (akcent / ciepły = trwa)
+//  86 ││▌ Teraz · do 15:30                  ││  kiedy (ciepły = start < 30 min)
 // 110 ││▌ Spotkanie zespołu projektowego    ││  tytuł, do 2 linii
 // 130 ││▌ w sprawie budżetu                 ││
 // 152 ││▌ 14:00 – 15:30                     ││  godziny
@@ -190,9 +190,9 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
     snprintf_P(buf, sizeof buf, TRP("Cały dzień", "All day"));
   } else if (e.start <= now) {
     snprintf_P(buf, sizeof buf, TRP("Teraz · do %s", "Now · until %s"), t2);
-    whenCol = k.warm;
-  } else {
+  } else {  // jak na ekranie "Następne": < 30 min do startu = ciepły
     const long mins = (long)((e.start - now + 59) / 60);
+    if (mins <= 30) whenCol = k.warm;
     if (mins < 60) snprintf_P(buf, sizeof buf, TRP("Za %ld min · %s", "In %ld min · %s"), mins, t1);
     else snprintf_P(buf, sizeof buf, TRP("O %s · za %ld g %ld min", "At %s · in %ldh %ldmin"), t1, mins / 60, mins % 60);
   }

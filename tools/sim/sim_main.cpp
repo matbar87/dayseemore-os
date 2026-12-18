@@ -13,13 +13,16 @@
 #include "lang.h"
 
 static Theme preset(const char* name) {
+  // SIM_THEME=Nazwa: wszystkie scenariusze w jednym motywie (audyt kolorów).
+  if (getenv("SIM_THEME")) name = getenv("SIM_THEME");
   for (int i = 0; i < THEME_PRESET_COUNT; i++)
     if (!strcmp(THEME_PRESETS[i].name, name)) return THEME_PRESETS[i].t;
   return Theme();
 }
 
-static void render(const char* out, const ScreenState& s, const Theme& t) {
+static void render(const char* out, const ScreenState& s, const Theme& t0) {
   HostCanvas c(240, 240);
+  const Theme& t = t0;
   Screen::drawAll(c, s, t);
   c.writePpm(out);
   printf("%s\n", out);
@@ -223,7 +226,7 @@ int main(int argc, char** argv) {
 
   // Gmail, powietrze, kursy NBP
   {
-    MailData m; m.valid = true; m.unread = 12; m.count = 3;
+    MailData m; m.valid = true; m.unread = 74452; m.today = 3; m.count = 3;
     snprintf(m.m[0].from, sizeof m.m[0].from, "Jan Kowalski");
     snprintf(m.m[0].subj, sizeof m.m[0].subj, "Faktura za grudzień – prośba o akceptację do piątku");
     snprintf(m.m[1].from, sizeof m.m[1].from, "Allegro");
@@ -232,9 +235,12 @@ int main(int argc, char** argv) {
     snprintf(m.m[2].subj, sizeof m.m[2].subj, "Re: spotkanie w czwartek");
     HostCanvas c1(240, 240); Screen::drawMail(c1, s, m, true, preset("Granat"), true);
     c1.writePpm(path("35_gmail").c_str());
-    MailData e; snprintf(e.error, sizeof e.error, Lang::pl ? "wklej nową wersję skryptu" : "paste the new script version");
+    MailData e; snprintf(e.error, sizeof e.error, Lang::pl ? "zaktualizuj skrypt (instrukcja w panelu)" : "update the script (see the panel)");
     HostCanvas c2(240, 240); Screen::drawMail(c2, s, e, true, preset("Jasny"), true);
     c2.writePpm(path("36_gmail_blad").c_str());
+    MailData q = m; q.today = 0;
+    HostCanvas cq(240, 240); Screen::drawMail(cq, s, q, true, preset("Granat"), true);
+    cq.writePpm(path("36b_gmail_nic_nowego").c_str());
 
     WeatherData a = w; a.aqi = 34; a.pm25 = 14; a.pm10 = 22; a.no2 = 31; a.o3 = 48;
     const int16_t nx[12] = {34, 38, 45, 52, 61, 66, 58, 47, 39, 30, 24, 22};

@@ -29,14 +29,6 @@ void hms(char* buf, size_t n, long sec) {
   snprintf_P(buf, n, PSTR("%02ld:%02ld:%02ld"), sec / 3600, (sec / 60) % 60, sec % 60);
 }
 
-void header(Canvas& c, const ScreenState& s, const char* name, const Colors& k) {
-  char buf[8];
-  c.text(name, 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
-  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
-  else snprintf_P(buf, sizeof buf, PSTR("--:--"));
-  c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
-}
-
 void daysLine(Canvas& c, long sec, const Colors& k) {
   char buf[24] = "";
   if (sec >= 86400) snprintf_P(buf, sizeof buf, PSTR("+ %ld %s"), sec / 86400, daysWord(sec / 86400));
@@ -56,6 +48,8 @@ void bigDigits(Canvas& c, long sec, uint16_t col, const Colors& k) {
 
 }  // namespace
 
+using ScreenUtil::header;
+
 void Screen::drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full) {
   const Colors k(t);
   if (full) {
@@ -65,21 +59,21 @@ void Screen::drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, cons
   header(c, s, v.name, k);
   const long rem = v.remaining < 0 ? 0 : v.remaining;
   daysLine(c, rem, k);
-  uint16_t col = k.text;
-  if (!v.active || v.paused) col = k.muted;
-  else if (rem < 60) col = k.warm;
-  bigDigits(c, rem, col, k);
+  // Cyfry: tekst (pauza - przygaszone); ostatnia minuta: pasek i status w kolorze ciepłym.
+  const bool on = v.active && !v.paused;
+  const uint16_t stateCol = !on ? k.muted : rem < 60 ? k.warm : k.accent;
+  bigDigits(c, rem, on ? k.text : k.muted, k);
   if (v.total > 0) {
     long w = (long)BAR_W * (v.total - rem) / v.total;
     if (w < 0) w = 0;
     if (w > BAR_W) w = BAR_W;
-    // pasek: część wykonana w kolorze akcentu, reszta przygaszona
+    // pasek: część wykonana w kolorze stanu, reszta przygaszona
     c.fillRoundRect(BAR_X, BAR_Y, BAR_W, BAR_H, BAR_H / 2, k.bg, k.card);
-    if (w >= BAR_H) c.fillRoundRect(BAR_X, BAR_Y, w, BAR_H, BAR_H / 2, k.accent, k.bg);
+    if (w >= BAR_H) c.fillRoundRect(BAR_X, BAR_Y, w, BAR_H, BAR_H / 2, stateCol, k.bg);
   } else {
     c.fillRect(BAR_X, BAR_Y, BAR_W, BAR_H, k.card);
   }
-  bottom(c, v.status, v.active && !v.paused ? k.accent : k.muted, v.info, k);
+  bottom(c, v.status, stateCol, v.info, k);
 }
 
 void Screen::drawStopwatch(Canvas& c, const ScreenState& s, const StopwatchView& v, const Theme& t, bool full) {

@@ -88,7 +88,9 @@ constexpr Field FIELDS[] PROGMEM = {
     {"pomo_goal", T_INT, 0, &settings.pomoGoal, 0, 24},
     {"pomo_auto", T_BOOL, 0, &settings.pomoAuto, 0, 1},
     {"mail_en", T_BOOL, 0, &settings.mailEn, 0, 1},
+    {"mail_int", T_INT, 0, &settings.mailInterval, 5, 1440},
     {"tasks_en", T_BOOL, 0, &settings.tasksEn, 0, 1},
+    {"tasks_int", T_INT, 0, &settings.tasksInterval, 5, 1440},
     REM_FIELDS(0), REM_FIELDS(1), REM_FIELDS(2), REM_FIELDS(3), REM_FIELDS(4), REM_FIELDS(5),
     {"fx_codes", T_STR, 0, &settings.fxCodes, 0, 23},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
@@ -104,7 +106,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"cal_url", T_STR, 0, &settings.calUrl, 0, 200},     // dla T_STR: max = maks. długość (0 = 64)
     {"cal_token", T_STR, 0, &settings.calToken, 0, 64},
     {"cal_int", T_INT, 0, &settings.calInterval, 5, 1440},
-    {"cal_cycle", T_INT, 0, &settings.calCycle, 0, 120},
+    {"cal_cycle", T_INT, 0, &settings.calCycle, 0, 6},
 };
 
 const size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
@@ -113,6 +115,26 @@ Field fieldAt(size_t i) {
   Field f;
   memcpy_P(&f, &FIELDS[i], sizeof f);
   return f;
+}
+
+// Liczba z kropką lub przecinkiem dziesiętnym (zamiast String::toFloat, które dołącza strtod - ok. 5 KB).
+float toFloat(const String& str) {
+  const char* s = str.c_str();
+  const bool neg = *s == '-';
+  if (*s == '-' || *s == '+') s++;
+  float v = 0, scale = 0;
+  for (; *s; s++) {
+    if (*s >= '0' && *s <= '9') {
+      v = v * 10 + (*s - '0');
+      if (scale) scale *= 10;
+    } else if ((*s == '.' || *s == ',') && !scale) {
+      scale = 1;
+    } else {
+      break;
+    }
+  }
+  if (scale > 1) v /= scale;
+  return neg ? -v : v;
 }
 
 bool find(const String& key, Field& out) {
@@ -165,7 +187,7 @@ bool setValue(const Field& f, String v) {
       break;
     case T_FLOAT:
       if (v.length() == 0) *static_cast<float*>(f.ptr) = NAN;
-      else *static_cast<float*>(f.ptr) = constrain(v.toFloat(), (float)f.min, (float)f.max);
+      else *static_cast<float*>(f.ptr) = constrain(toFloat(v), (float)f.min, (float)f.max);
       break;
     case T_SCHED_AT: static_cast<Schedule*>(f.ptr)->parse(v.c_str()); break;
     case T_SCHED_REP: static_cast<Schedule*>(f.ptr)->repeat = constrain(v.toInt(), f.min, f.max); break;
@@ -230,8 +252,8 @@ void Settings::load() {
   stock = readFile("/city.json");
   if (jsonValue(stock, "ct", v)) city = v;
   stock = readFile("/lon.json");
-  if (jsonValue(stock, "lat", v) && v.toFloat() != 0) lat = v.toFloat();
-  if (jsonValue(stock, "lon", v) && v.toFloat() != 0) lon = v.toFloat();
+  if (jsonValue(stock, "lat", v) && toFloat(v) != 0) lat = toFloat(v);
+  if (jsonValue(stock, "lon", v) && toFloat(v) != 0) lon = toFloat(v);
   tmAt.hour = 17;
   tmAt.repeat = R_WORKDAYS;
 

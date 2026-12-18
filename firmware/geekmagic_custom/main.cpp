@@ -137,7 +137,8 @@ static void handleState() {
   struct tm t;
   localtime_r(&now, &t);
   char clock[24];
-  strftime(clock, sizeof clock, "%Y-%m-%d %H:%M:%S", &t);
+  snprintf_P(clock, sizeof clock, PSTR("%04d-%02d-%02d %02d:%02d:%02d"), t.tm_year + 1900, t.tm_mon + 1, t.tm_mday,
+             t.tm_hour, t.tm_min, t.tm_sec);
   const bool connected = WiFi.status() == WL_CONNECTED;
 
   String j;

@@ -4,7 +4,8 @@
 // Gmail:                                    Powietrze:                         Kursy NBP:
 //   30  Gmail                  14:37          30  Powietrze          14:37       30  Kursy NBP         14:37
 //   48 ╭──────────────────────────────╮       44 ╭──────────────────────────╮    44 ╭──────────────────────────╮
-//   90 │  12   nieprzeczytane         │       98 │ 38   Dobra               │       │ EUR  ╱╲╱‾    4,2615    │
+//   72 │  3   nowe dziś               │
+//   92 │      nieprzeczytane: 120     │       98 │ 38   Dobra               │       │ EUR  ╱╲╱‾    4,2615    │
 //  104 ╰──────────────────────────────╯      118 ╰──────────────────────────╯    86 ╰──────────────────────▲0,12%╯
 //  128  Jan Kowalski                         136  PM2.5  PM10  NO2  O3            ... (do 4 wierszy)
 //  146  Faktura za grudzień                  158   12     20    18   60
@@ -23,12 +24,11 @@ using namespace ScreenUtil;
 
 namespace {
 
-const uint32_t RED = 0xF43F5E, GREEN = 0x34D399;
-
-// Kolor wartości wg krotności normy WHO (24 h): do normy zielony, do 2x żółty, dalej czerwony.
+// Kolor wartości wg krotności normy WHO (24 h), w skali jakości powietrza: do normy jak
+// "dobra", do 2x jak "umiarkowana", dalej jak "zła".
 uint16_t normColor(float v, float norm, const Colors& k) {
   if (v < 0) return k.muted;
-  return rgb565(v <= norm ? GREEN : v <= 2 * norm ? 0xFACC15 : RED);
+  return k.aq(Screen::aqiColor(v <= norm ? 20 : v <= 2 * norm ? 60 : 100));
 }
 
 void plDecimal(char* s) {
@@ -46,21 +46,28 @@ void Screen::drawMail(Canvas& c, const ScreenState& s, const MailData& m, bool c
   if (!full) return;
   char buf[72];
   if (!configured) {
-    centered(c, TR("Połącz skrypt Google", "Connect the Google script"), TR("w panelu: Kalendarz", "in the panel: Calendar"), k);
+    centered(c, TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
     return;
   }
   if (!m.valid) {
     centered(c, TR("Brak danych poczty", "No mail data"), m.error[0] ? m.error : nullptr, k);
     return;
   }
+  // Karta: nowe dziś (duża liczba) i wszystkie nieprzeczytane (drobniej, obok).
   c.fillRoundRect(6, 44, 228, 60, 12, k.card, k.bg);
-  snprintf_P(buf, sizeof buf, PSTR("%d"), m.unread);
-  c.text(buf, 22, 92, FONT_TEMP, m.unread ? k.accent : k.muted, k.card, L_BASE, 0, false);
-  const int x = 30 + c.textWidth(buf, FONT_TEMP);
-  c.text(m.unread == 1 ? TR("nieprzeczytana", "unread") : TR("nieprzeczytane", "unread"), x, 86, FONT_TEXT, k.text, k.card,
-         L_BASE, 0, false);
-  if (!m.unread) {
-    c.text(TR("Skrzynka przeczytana", "Inbox zero"), 120, 160, FONT_TEXT, k.muted, k.bg, C_BASE, 0, false);
+  if (m.today > 99) snprintf_P(buf, sizeof buf, PSTR("99+"));
+  else snprintf_P(buf, sizeof buf, PSTR("%d"), m.today);
+  c.text(buf, 22, 92, FONT_TEMP, m.today ? k.text : k.muted, k.card, L_BASE, 0, false);
+  const int x = 32 + c.textWidth(buf, FONT_TEMP), w = 224 - x;
+  snprintf_P(buf, sizeof buf, PSTR("%s"), m.today == 1 ? TR("nowa dziś", "new today") : TR("nowe dziś", "new today"));
+  fitText(c, buf, FONT_TEXT, w);
+  c.text(buf, x, 72, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
+  snprintf_P(buf, sizeof buf, TRP("nieprzeczytane: %d", "unread: %d"), m.unread);
+  fitText(c, buf, FONT_SMALL, w);
+  c.text(buf, x, 92, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+  if (!m.today) {
+    c.text(m.unread ? TR("Dziś nic nowego", "Nothing new today") : TR("Skrzynka przeczytana", "Inbox zero"), 120, 160,
+           FONT_TEXT, k.muted, k.bg, C_BASE, 0, false);
     return;
   }
   for (int i = 0; i < m.count; i++) {
@@ -86,10 +93,10 @@ void Screen::drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full)
     return;
   }
   // Karta: indeks i kategoria.
-  const uint16_t col = rgb565(aqiColor(w->aqi));
+  const uint16_t col = k.aq(aqiColor(w->aqi));
   c.fillRoundRect(6, 44, 228, 74, 12, k.card, k.bg);
   snprintf_P(buf, sizeof buf, PSTR("%d"), w->aqi);
-  c.text(buf, 22, 100, FONT_TEMP, col, k.card, L_BASE, 0, false);
+  c.text(buf, 22, 100, FONT_TEMP, k.text, k.card, L_BASE, 0, false);
   const int x = 34 + c.textWidth(buf, FONT_TEMP);
   snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
   if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] -= 'a' - 'A';
@@ -120,20 +127,20 @@ void Screen::drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full)
       const int v = w->aqiNext[i];
       if (v < 0) continue;
       const int h = 3 + (v >= 100 ? hmax - 3 : v * (hmax - 3) / 100);
-      c.fillRoundRect(x0 + i * (bw + gap), base - h, bw, h, 3, rgb565(aqiColor(v)), k.bg);
+      c.fillRoundRect(x0 + i * (bw + gap), base - h, bw, h, 3, k.aq(aqiColor(v)), k.bg);
     }
   }
 
   // Porada: wietrzenie teraz / o godzinie z najlepszym powietrzem / smog.
-  uint16_t ac = k.muted;
+  uint16_t ac = k.muted;  // dobra / smog - w kolorze kategorii
   if (w->aqi <= 40) {
     snprintf_P(buf, sizeof buf, TRP("Dobry czas na wietrzenie", "Good time to air the room"));
-    ac = rgb565(GREEN);
+    ac = col;
   } else if (w->aqi > 80) {
     if (w->bestHour >= 0 && w->bestAqi <= 40)
       snprintf_P(buf, sizeof buf, TRP("Smog – wietrz dopiero ok. %d:00", "Smog – air only at about %d:00"), w->bestHour);
     else snprintf_P(buf, sizeof buf, TRP("Smog – nie wietrz, ogranicz wyjścia", "Smog – keep windows shut"));
-    ac = rgb565(RED);
+    ac = col;
   } else if (w->bestHour >= 0 && w->bestAqi <= 40) {
     snprintf_P(buf, sizeof buf, TRP("Wietrz najlepiej ok. %d:00", "Best to air at about %d:00"), w->bestHour);
   } else {
@@ -179,7 +186,8 @@ void Screen::drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const The
     c.text(buf, 224, my + 2, FONT_VALUE, k.text, k.card, R_BASE, 0, false);
     const float pct = it.prev > 0 ? (it.rate - it.prev) / it.prev * 100 : 0;
     const bool up = pct > 0.005f, down = pct < -0.005f;
-    const uint16_t cc = up ? rgb565(GREEN) : down ? rgb565(RED) : k.muted;
+    // Jak strzałki temperatur na ekranie pogody: wzrost = ciepły, spadek = zimny.
+    const uint16_t cc = up ? k.warm : down ? k.cold : k.muted;
     snprintf_P(buf, sizeof buf, PSTR("%.2f%%"), fabsf(pct));
     plDecimal(buf);
     const int tw = c.textWidth(buf, FONT_SMALL);

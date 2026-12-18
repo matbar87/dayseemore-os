@@ -126,7 +126,8 @@ struct MailData {
   static const int MAX = 3;
   bool valid = false;       // skrypt zwrócił dane poczty
   char error[64] = "";      // np. stara wersja skryptu bez Gmaila
-  int unread = 0;           // nieprzeczytane w odebranych
+  int unread = 0;           // nieprzeczytane w odebranych (wszystkie)
+  int today = 0;            // w tym otrzymane dziś (wątki; skrypt liczy do 99)
   int count = 0;
   struct Item {
     char from[32] = "";     // nazwa nadawcy (UTF-8, przycięta)

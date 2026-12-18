@@ -3,6 +3,7 @@
 #include <time.h>
 #include "config.h"
 #include "settings.h"
+#include "schedule.h"
 
 namespace {
 
@@ -125,8 +126,9 @@ void Pomodoro::begin() {
   int n = 0;
   while (f.available() && n <= HIST) {
     const String l = f.readStringUntil('\n');
-    unsigned long k = 0, d = 0, s = 0;
-    if (sscanf(l.c_str(), "%lu %lu %lu", &k, &d, &s) != 3 || k < 20000101 || k > 30000101) continue;
+    long v[3];
+    if (parseInts(l.c_str(), "  ", v, 3) != 3 || v[0] < 20000101 || v[0] > 30000101) continue;
+    const unsigned long k = v[0], d = v[1], s = v[2];
     Day& x = n == 0 ? today : hist[n - 1];
     x.key = k;
     x.done = d;
