@@ -931,7 +931,7 @@ function daysHtml(ds){
     if(!d.valid)return `<div><span class="ic">·</span><b>${lbl}</b><span class="msg">${P('brak danych','no data')}</span></div>`;
     const rain=[d.pop>=0?P('opady ','rain ')+d.pop+'%':'',d.precip>=0.95?Math.round(d.precip)+' mm':d.precip>=0.1?'<1 mm':''].filter(Boolean).join(', ');
     return `<div><span class="ic">${WMO_ICON(d.code)}</span><span><b>${lbl}</b> <span class="msg">${esc(d.desc)}</span></span>`+
-      `<span>min ${Math.round(d.tmin)}° · max ${Math.round(d.tmax)}°${d.tday!=null?P(' · w dzień ',' · daytime ')+Math.round(d.tday)+'°':''}</span>`+
+      `<span>min ${Math.round(d.tmin)}° · max ${Math.round(d.tmax)}°${d.tday!=null?P(' · dzień ',' · day ')+Math.round(d.tday)+'°':''}</span>`+
       `<span class="msg">${esc(rain||P('bez opadów','no rain'))} · ${P('wiatr do','wind up to')} ${Math.round(d.wind)} km/h</span></div>`}).join('');
 }
 const ago=a=>a>=0?P('aktualizacja ','updated ')+(a<90?P('przed chwilą','just now'):Math.round(a/60)+P(' min temu',' min ago')):'';

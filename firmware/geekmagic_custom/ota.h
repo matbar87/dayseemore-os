@@ -5,6 +5,7 @@
 namespace Ota {
   // Rejestruje: GET/POST /update, GET /api/info, GET /backup/flash.bin, GET /backup/fs.bin
   void setup(ESP8266WebServer& server);
+  void sendPage();  // strona aktualizacji (także pod "/", gdy brak panelu); wywołujący sprawdza hasło
   void loop();  // restart po udanej aktualizacji
   bool inProgress();
   void restartSoon();  // restart za ~1,5 s (po wysłaniu odpowiedzi)

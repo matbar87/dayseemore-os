@@ -14,6 +14,7 @@
 #include "screen.h"
 #include "screen_common.h"
 #include "fonts.h"
+#include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -246,21 +247,21 @@ void arrow(Canvas& c, int cx, int cy, int towardsDeg, uint16_t col, uint16_t bg)
 }
 
 // ▼ min ▲ max; draw=false tylko mierzy. Zwraca x za ostatnim znakiem.
-// Mniejsza czcionka ma też ciaśniejsze odstępy i liczby bez "°" (miejsce na szansę opadów).
+// Mniejsza czcionka ma też ciaśniejsze odstępy (miejsce na szansę opadów).
 int minMax(Canvas& c, int x, int base, float tmin, float tmax, const Colors& k, const uint8_t* font = FONT_TEXT,
            bool draw = true) {
   char buf[12];
   const bool big = font == FONT_TEXT;
   const int gap = big ? 12 : 6, tx = big ? 13 : 11;
   // ▼ min
-  snprintf_P(buf, sizeof buf, big ? PSTR("%d" DEG) : PSTR("%d"), roundTemp(tmin));
+  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmin));
   if (draw) {
     c.fillTriangle(x, base - 10, x + 9, base - 10, x + 4, base - 2, k.cold);
     c.text(buf, x + tx, base, font, k.cold, k.card, L_BASE, 0, false);
   }
   x += tx + c.textWidth(buf, font) + gap;
   // ▲ max
-  snprintf_P(buf, sizeof buf, big ? PSTR("%d" DEG) : PSTR("%d"), roundTemp(tmax));
+  snprintf_P(buf, sizeof buf, PSTR("%d" DEG), roundTemp(tmax));
   if (draw) {
     c.fillTriangle(x + 4, base - 11, x, base - 3, x + 9, base - 3, k.warm);
     c.text(buf, x + tx, base, font, k.warm, k.card, L_BASE, 0, false);
@@ -286,16 +287,22 @@ void minMaxPop(Canvas& c, int x, int base, const WeatherData& w, const Colors& k
   char pop[8];
   snprintf_P(pop, sizeof pop, PSTR("%u%%"), (uint8_t)(w.popToday > 100 ? 100 : w.popToday));
   const int maxX = CARD_X + CARD_W - 6;
-  const int popW = 13 + c.textWidth(pop, FONT_SMALL);
+  int popW = 13 + c.textWidth(pop, FONT_SMALL);
   const uint8_t* f = FONT_TEXT;
   int end = minMax(c, x, base, w.tmin, w.tmax, k, f, false);
   if (end + 8 + popW > maxX) {
     f = FONT_SMALL;
     end = minMax(c, x, base, w.tmin, w.tmax, k, f, false);
   }
-  minMax(c, x, base, w.tmin, w.tmax, k, f);
-  if (end + 5 + popW > maxX) return;  // nie mieści się nawet mniejszą czcionką
-  const int px = maxX - popW;         // do prawej krawędzi karty
+  // Przy mrozach (np. -12° -10° 100%): rząd zaczyna się trochę wcześniej, a gdy i to za mało, znika znak "%".
+  int over = end + 5 + popW - maxX;
+  if (over > 8) {
+    pop[strlen(pop) - 1] = 0;
+    popW = 13 + c.textWidth(pop, FONT_SMALL);
+    over = end + 5 + popW - maxX;
+  }
+  minMax(c, over > 0 ? x - over : x, base, w.tmin, w.tmax, k, f);
+  const int px = maxX - popW;  // do prawej krawędzi karty
   umbrella(c, px, base, k.cold, k.card);
   c.text(pop, px + 13, base, FONT_SMALL, k.cold, k.card, L_BASE, 0, false);
 }
@@ -555,14 +562,32 @@ void Screen::drawAirTile(Canvas& c, const ScreenState& s, const Theme& t) {
 //  75 ││ Jutro · Piątek          wiatr 25 km/h││
 //  98 ││ [ikona]  Przelotny deszcz          ││  opis
 // 119 ││          ▼ -3°  ▲ 4°               ││  min / max
-// 136 ││          w dzień 2° · opady 80% 3 mm││
+// 136 ││          dzień 2°  [parasol] 80% 3 mm││
 // 142 │╰────────────────────────────────────╯│
 // 148 │  (pojutrze - tak samo)               │
 // 232 └──────────────────────────────────────┘
 namespace {
 const int FC_Y0 = 58, FC_H = 84, FC_GAP = 6, FC_TX = 80;
 
-void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, const Theme& t, const Colors& k) {
+// Dolny wiersz karty: temperatura w dzień i opady (szansa, suma w mm).
+void dayText(char* buf, size_t n, const DayForecast& f) {
+  buf[0] = 0;
+  if (f.valid && f.hasDay) snprintf_P(buf, n, TRP("dzień %d" DEG, "day %d" DEG), roundTemp(f.tday));
+}
+void rainText(char* buf, size_t n, const DayForecast& f, bool mm) {
+  buf[0] = 0;
+  if (!f.valid) return;
+  if (f.pop >= 0) snprintf_P(buf, n, PSTR("%d%%"), f.pop);
+  else mm = true;  // sama suma opadów
+  const size_t l = strlen(buf);
+  if (!mm) return;
+  if (f.precip >= 0.1f && f.precip < 0.95f) snprintf_P(buf + l, n - l, PSTR(" <1 mm"));
+  else snprintf_P(buf + l, n - l, PSTR(" %d mm"), (int)lroundf(f.precip));
+}
+
+// rainX: wspólne położenie parasola w obu kartach; mm: czy w obu jest miejsce na sumę opadów.
+void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, const Theme& t, const Colors& k, int rainX,
+                  bool mm) {
   char buf[64];
   c.fillRoundRect(CARD_X, y, CARD_W, FC_H, RADIUS + 2, k.card, k.bg);
   c.text(label, CARD_X + 10, y + 17, FONT_SMALL, k.accent, k.card, L_BASE, 0, false);
@@ -588,25 +613,11 @@ void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, con
 
   minMax(c, FC_TX, y + 61, f.tmin, f.tmax, k);
 
-  // Wiersz: "w dzień 2° · opady 80% 3 mm" - skracany stopniowo, aż się zmieści.
-  char mm[12] = "";
-  if (f.precip >= 0.95f) snprintf_P(mm, sizeof mm, PSTR(" %d mm"), (int)lroundf(f.precip));
-  else if (f.precip >= 0.1f) snprintf_P(mm, sizeof mm, PSTR(" <1 mm"));
-  const int td = f.hasDay ? roundTemp(f.tday) : 0;
-  for (int v = 0; v < 4; v++) {
-    const char* day = Lang::pl ? (v < 2 ? "w dzień " : "dzień ") : (v < 2 ? "daytime " : "day ");
-    const char* m = v == 0 || v == 2 ? mm : "";
-    const char* rainWord = Lang::pl ? "opady" : "rain";
-    char rain[32] = "";
-    if (f.pop >= 0) snprintf_P(rain, sizeof rain, PSTR("%s%s%d%%%s"), v < 3 ? rainWord : "", v < 3 ? " " : "", f.pop, m);
-    else if (mm[0]) snprintf_P(rain, sizeof rain, PSTR("%s%s"), rainWord, mm);
-    if (f.hasDay && rain[0]) snprintf_P(buf, sizeof buf, PSTR("%s%d" DEG " · %s"), day, td, rain);
-    else if (f.hasDay) snprintf_P(buf, sizeof buf, PSTR("%s%d" DEG), day, td);
-    else snprintf_P(buf, sizeof buf, PSTR("%s"), rain);
-    if (c.textWidth(buf, FONT_SMALL) <= colW) break;
-  }
-  fitText(c, buf, FONT_SMALL, colW);
+  dayText(buf, sizeof buf, f);
   c.text(buf, FC_TX, y + 78, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+  rainText(buf, sizeof buf, f, mm);
+  umbrella(c, rainX + 1, y + 78, k.cold, k.card);
+  c.text(buf[0] == ' ' ? buf + 1 : buf, rainX + 13, y + 78, FONT_SMALL, k.cold, k.card, L_BASE, 0, false);
 }
 }  // namespace
 
@@ -638,13 +649,28 @@ void Screen::drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool 
     }
     return;
   }
+  // Obie karty pokazują to samo w tych samych miejscach: gdy w jednej brakuje miejsca na mm, nie ma ich w żadnej.
   char label[40];
+  int dayW = 0, rainW = 0;
+  bool mm = true;
+  for (int pass = 0; pass < 2; pass++) {
+    rainW = 0;
+    for (const DayForecast& f : w->days) {
+      dayText(label, sizeof label, f);
+      dayW = std::max(dayW, c.textWidth(label, FONT_SMALL));
+      rainText(label, sizeof label, f, mm);
+      rainW = std::max(rainW, 13 + c.textWidth(label, FONT_SMALL));
+    }
+    if (FC_TX + dayW + 4 + rainW <= CARD_X + CARD_W - 5) break;
+    mm = false;
+  }
+  const int rainX = FC_TX + dayW + std::min(12, CARD_X + CARD_W - 5 - FC_TX - dayW - rainW);
   if (s.timeValid) snprintf_P(label, sizeof label, TRP("Jutro · %s", "Tomorrow · %s"), dayName(s.wday + 1));
   else snprintf_P(label, sizeof label, TRP("Jutro", "Tomorrow"));
-  forecastCard(c, FC_Y0, label, w->days[0], t, k);
+  forecastCard(c, FC_Y0, label, w->days[0], t, k, rainX, mm);
   if (s.timeValid) snprintf_P(label, sizeof label, TRP("Pojutrze · %s", "%s"), dayName(s.wday + 2));
   else snprintf_P(label, sizeof label, TRP("Pojutrze", "Day after tomorrow"));
-  forecastCard(c, FC_Y0 + FC_H + FC_GAP, label, w->days[1], t, k);
+  forecastCard(c, FC_Y0 + FC_H + FC_GAP, label, w->days[1], t, k, rainX, mm);
 }
 
 void Screen::drawAll(Canvas& c, const ScreenState& s, const Theme& t) {

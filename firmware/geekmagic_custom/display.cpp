@@ -1,12 +1,9 @@
 #include "display.h"
 #include "config.h"
 #include "fonts.h"
+#include "st7789.h"
 
-// Pusty system plików zamiast SPIFFS (patrz tools/tft_no_spiffs.h) - nigdy nie jest używany.
-fs::FS TFT_NO_FS{fs::FSImplPtr()};
-
-static TFT_eSPI tft;
-static TftCanvas tftCanvas(tft);
+static TftCanvas tftCanvas;
 static int currentBrightness = -1;
 
 void Display::begin() {
@@ -15,9 +12,9 @@ void Display::begin() {
   digitalWrite(PIN_BACKLIGHT, HIGH);
   analogWriteRange(1023);
   analogWriteFreq(1000);
-  tft.init();
-  tft.setRotation(0);
-  tft.fillScreen(TFT_BLACK);
+  St7789::begin();
+  setGamma(0);
+  tftCanvas.fillRect(0, 0, St7789::W, St7789::H, 0);
 }
 
 void Display::setBrightness(int percent) {
@@ -34,7 +31,7 @@ TftCanvas& Display::canvas() { return tftCanvas; }
 
 // Krzywe gamma ST7789 (rejestry PVGAMCTRL 0xE0 / NVGAMCTRL 0xE1, po 14 bajtów). Ciemne kolory
 // (karty) na części matryc świecą za jasno albo w złym odcieniu - wtedy pomaga inna krzywa.
-// 0: TFT_eSPI (domyślna), 1: wartości fabryczne ST7789, 2: Waveshare, 3: głębsze cienie.
+// 0: domyślna (z TFT_eSPI), 1: wartości fabryczne ST7789, 2: Waveshare, 3: głębsze cienie.
 static const uint8_t GAMMA[4][2][14] PROGMEM = {
     {{0xD0, 0x00, 0x02, 0x07, 0x0A, 0x28, 0x32, 0x44, 0x42, 0x06, 0x0E, 0x12, 0x14, 0x17},
      {0xD0, 0x00, 0x02, 0x07, 0x0A, 0x28, 0x31, 0x54, 0x47, 0x0E, 0x1C, 0x17, 0x1B, 0x1E}},
@@ -49,8 +46,8 @@ static const uint8_t GAMMA[4][2][14] PROGMEM = {
 void Display::setGamma(int mode) {
   mode = constrain(mode, 0, 3);
   for (int n = 0; n < 2; n++) {
-    tft.writecommand(n ? ST7789_NVGAMCTRL : ST7789_PVGAMCTRL);
-    for (int i = 0; i < 14; i++) tft.writedata(pgm_read_byte(&GAMMA[mode][n][i]));
+    St7789::cmd(n ? 0xE1 : 0xE0);
+    for (int i = 0; i < 14; i++) St7789::data(pgm_read_byte(&GAMMA[mode][n][i]));
   }
 }
 

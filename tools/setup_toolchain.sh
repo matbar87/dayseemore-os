@@ -6,7 +6,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${SDK_DIR:-$ROOT/.sdk}"
 CORE_TAG=3.1.2
-TFT_TAG=V2.5.43
 JSON_TAG=v7.4.3
 CLI_VER=1.3.1
 
@@ -14,9 +13,6 @@ mkdir -p "$SDK/hardware/esp8266com" "$SDK/libraries"
 if [ ! -d "$SDK/hardware/esp8266com/esp8266" ]; then
   git clone --depth 1 --branch "$CORE_TAG" https://github.com/esp8266/Arduino.git "$SDK/hardware/esp8266com/esp8266"
   (cd "$SDK/hardware/esp8266com/esp8266" && git submodule update --init --depth 1 && cd tools && python3 get.py)
-fi
-if [ ! -d "$SDK/libraries/TFT_eSPI" ]; then
-  git clone --depth 1 --branch "$TFT_TAG" https://github.com/Bodmer/TFT_eSPI.git "$SDK/libraries/TFT_eSPI"
 fi
 if [ ! -d "$SDK/libraries/ArduinoJson" ]; then
   git clone --depth 1 --branch "$JSON_TAG" https://github.com/bblanchon/ArduinoJson.git "$SDK/libraries/ArduinoJson"

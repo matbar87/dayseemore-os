@@ -285,6 +285,13 @@ int main(int argc, char** argv) {
     f.days[1].tday = 16.3f; f.days[1].pop = 70; f.days[1].precip = 0.4f;
     HostCanvas c2(240, 240); Screen::drawForecast(c2, fs, preset("Jasny"), true);
     c2.writePpm(path("22_prognoza_jasny").c_str());
+    // Mróz i pewne opady: najdłuższe teksty (w obu kartach znika suma mm), brak danych o opadach w jednej z kart.
+    f.days[0].tday = -11.8f; f.days[0].tmin = -15; f.days[0].tmax = -10; f.days[0].pop = 100; f.days[0].precip = 14;
+    HostCanvas c4(240, 240); Screen::drawForecast(c4, fs, preset("Grafit"), true);
+    c4.writePpm(path("22b_prognoza_mroz").c_str());
+    f.tmin = -12; f.tmax = -10; f.popToday = 100; f.temp = -12; f.feels = -18;
+    HostCanvas c5(240, 240); Screen::drawAll(c5, fs, preset("Granat"));
+    c5.writePpm(path("06b_mroz_opady").c_str());
     ScreenState ns = s; ns.wx = nullptr;
     HostCanvas c3(240, 240); Screen::drawForecast(c3, ns, preset("Las"), true);
     c3.writePpm(path("23_prognoza_brak").c_str());

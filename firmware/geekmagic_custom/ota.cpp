@@ -8,6 +8,7 @@
 #include <memory>
 #include "image_check.h"
 #include "lang.h"
+#include "panel_file.h"
 
 // Komunikat w języku ustawień (oba warianty we flash).
 #define LF(p, e) (Lang::pl ? String(F(p)) : String(F(e)))
@@ -229,6 +230,8 @@ void handleInfo() {
   j += F(",\"fs_size\":");     j += (uint32_t)(FS_end - FS_start);
   j += Lang::pl ? F(",\"lang\":\"pl\"") : F(",\"lang\":\"en\"");
   j += F(",\"layout_ok\":");   j += (FS_start == EXPECTED_FS_START && FS_end == EXPECTED_FS_END) ? F("true") : F("false");
+  j += F(",\"panel\":");       j += PanelFile::ok() ? F("true") : F("false");
+  j += F(",\"connected\":");   j += WiFi.status() == WL_CONNECTED ? F("true") : F("false");
   j += F(",\"heap\":");        j += ESP.getFreeHeap();
   j += F(",\"uptime\":");      j += millis() / 1000;
   j += F(",\"reset\":\"");     j += ESP.getResetReason();
@@ -271,12 +274,17 @@ void Ota::restartSoon() {
   restartAt = millis() + 1500;
 }
 
+void Ota::sendPage() {
+  srv->sendHeader(F("Content-Encoding"), F("gzip"));
+  srv->sendHeader(F("Cache-Control"), F("no-cache"));
+  srv->send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(UPDATE_GZ), UPDATE_GZ_LEN);
+}
+
 void Ota::setup(ESP8266WebServer& server) {
   srv = &server;
   server.on(F("/update"), HTTP_GET, []() {
     if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
-    srv->sendHeader(F("Content-Encoding"), F("gzip"));
-    srv->send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(UPDATE_GZ), UPDATE_GZ_LEN);
+    sendPage();
   });
   server.on(F("/update"), HTTP_POST, []() { updating = false; sendResult(); }, handleUpload);
   server.on(F("/api/info"), HTTP_GET, handleInfo);

@@ -1,45 +1,37 @@
-// Canvas na urządzeniu: TFT_eSPI (ekran) albo TFT_eSprite (warstwa w RAM).
+// Canvas na urządzeniu: ekran (st7789) albo warstwa w RAM (bufor RGB565).
 #pragma once
-#include <TFT_eSPI.h>
-#include "canvas.h"
+#include "canvas_raster.h"
 
-class TftCanvas : public Canvas {
+class TftCanvas : public RasterCanvas {
  public:
-  // self != nullptr: ten canvas rysuje do sprite'a (warstwy nakłada się wtedy na sprite, nie na ekran)
-  explicit TftCanvas(TFT_eSPI& g, TFT_eSprite* self = nullptr) : g_(g), self_(self) {}
+  TftCanvas() {}  // ekran
+  ~TftCanvas() override { delete[] px_; }
   void fillRect(int x, int y, int w, int h, uint16_t c) override {
     // Prostokąt sięgający dolnej krawędzi zamalowuje też pas odsłonięty przez przesunięcie.
-    if (dy_ > 0 && y + h >= 240) h += dy_;
-    g_.fillRect(x, y - dy_, w, h, c);
+    if (dy_ > 0 && y + h >= h_) h += dy_;
+    rect(x, y, w, h, c);
   }
-  void fillRoundRect(int x, int y, int w, int h, int r, uint16_t c, uint32_t bg) override {
-    g_.fillSmoothRoundRect(x, y - dy_, w, h, r, c, bg);
-  }
-  void fillCircle(float x, float y, float r, uint16_t c, uint32_t bg) override { g_.drawSpot(x, y - dy_, r, c, bg); }
-  void wideLine(float x0, float y0, float x1, float y1, float w, uint16_t c, uint32_t bg) override {
-    g_.drawWideLine(x0, y0 - dy_, x1, y1 - dy_, w, c, bg);
-  }
-  void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) override {
-    g_.fillTriangle(x0, y0 - dy_, x1, y1 - dy_, x2, y2 - dy_, c);
-  }
-  void text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
-            int padding, bool fill) override;
-  int textWidth(const char* s, const uint8_t* font) override;
-  Canvas* createLayer(int w, int h) override;
+  void rect(int x, int y, int w, int h, uint16_t c) override;
+  Canvas* createLayer(int w, int h) override { return newLayer(w, h); }
   void pushLayer(Canvas* layer, int x, int y) override;
-  void deleteLayer(Canvas* layer) override;
+  void deleteLayer(Canvas* layer) override { delete layer; }
 
-  TFT_eSPI& gfx() { return g_; }
   // Przesunięcie całego obrazu w górę o dy pikseli (obudowa zasłania dolny pas matrycy).
   void setShift(int dy) { dy_ = dy; }
-  TFT_eSprite* sprite();
-  // Samodzielny sprite (zwalniać przez deleteLayer na dowolnym TftCanvas); nullptr, gdy brak RAM.
-  static TftCanvas* newSprite(TFT_eSPI& parent, int w, int h);
+  // Samodzielna warstwa (zwalniać przez deleteLayer na dowolnym canvasie); nullptr, gdy brak RAM.
+  static TftCanvas* newLayer(int w, int h);
+  uint16_t pixel(int x, int y) const { return px_[y * w_ + x]; }  // tylko warstwa
+
+ protected:
+  uint16_t under(int x, int y) const override {
+    return px_ && x >= 0 && y >= 0 && x < w_ && y < h_ ? pixel(x, y) : 0;
+  }
 
  private:
-  TFT_eSPI& g_;
-  TFT_eSprite* self_;
-  int dy_ = 0;  // przesunięcie obrazu w górę (tylko canvas ekranu)
+  TftCanvas(int w, int h, uint16_t* px) : w_(w), h_(h), px_(px) {}
+  int w_ = 240, h_ = 240;
+  uint16_t* px_ = nullptr;  // nullptr = ekran
+  int dy_ = 0;              // przesunięcie obrazu w górę (tylko ekran)
 };
 
 // Canvas przesunięty w pionie: rysuje pas ekranu [dy, dy + wysokość) do sprite'a.

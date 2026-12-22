@@ -10,7 +10,6 @@
 
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
-#include <ESP8266mDNS.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <time.h>
@@ -18,7 +17,9 @@
 #include "calendar.h"
 #include "config.h"
 #include "display.h"
+#include "mdns.h"
 #include "ota.h"
+#include "panel_file.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "stock_fw.h"
@@ -28,7 +29,6 @@
 #include "weather.h"
 #include "web_auth.h"
 #include "web_pages.h"
-#include "web_panel.h"
 #include "pomodoro.h"
 #include "fx.h"
 #include "netstat.h"
@@ -39,7 +39,6 @@ static ESP8266WebServer server(80);
 static DNSServer dns;
 static bool rescueMode = false;
 static bool apMode = false;
-static bool mdnsStarted = false;
 static uint32_t wifiStart = 0;
 static String staSsid, staPass;   // sieć, z którą łączy się STA
 static bool staPaused = false;     // STA wstrzymane, bo ktoś korzysta z awaryjnego AP
@@ -297,7 +296,7 @@ static void handleScreenshot() {
     return;
   }
   const int W = 240, H = 240, STRIP = 16;
-  TftCanvas* strip = TftCanvas::newSprite(Display::canvas().gfx(), W, STRIP);
+  TftCanvas* strip = TftCanvas::newLayer(W, STRIP);
   if (!strip) {
     server.send(503, F("text/plain"), F("za mało pamięci"));
     return;
@@ -330,14 +329,13 @@ static void handleScreenshot() {
     return;  // nagłówek już wysłany; przeglądarka dostanie niepełny obraz
   }
   uint8_t* row = rowBuf.get();
-  TFT_eSprite* spr = strip->sprite();
   for (int y0 = 0; y0 < H && server.client().connected(); y0 += STRIP) {
-    spr->fillSprite(0);
+    strip->rect(0, 0, W, STRIP, 0);
     ShiftedCanvas sc(*strip, y0);
     Ui::render(sc);
     for (int y = 0; y < STRIP; y++) {
       for (int x = 0; x < W; x++) {
-        const uint16_t c = spr->readPixel(x, y);
+        const uint16_t c = strip->pixel(x, y);
         row[2 * x] = c & 0xFF;
         row[2 * x + 1] = c >> 8;
       }
@@ -425,12 +423,11 @@ struct Route {
   void (*fn)();
 };
 constexpr Route ROUTES[] PROGMEM = {
-    // Panel: strona skompresowana gzipem w czasie budowania (tools/make_web.py).
+    // Panel z pamięci plików; bez pasującego pliku: strona z obrazu firmware, która go zainstaluje.
     {"/", HTTP_GET, []() {
         if (!auth()) return;
-        server.sendHeader(F("Content-Encoding"), F("gzip"));
-        server.sendHeader(F("Cache-Control"), F("no-cache"));
-        server.send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(PANEL_GZ), PANEL_GZ_LEN);
+        if (PanelFile::ok()) PanelFile::send(server);
+        else Ota::sendPage();
       }},
     {"/style.css", HTTP_GET, []() { server.send_P(200, PSTR("text/css"), PAGE_CSS); }},
     {"/api/state", HTTP_GET, handleState},
@@ -546,6 +543,7 @@ static void setupWeb() {
   server.addHandler(new RouteTable());
   WebAuth::setup(server);
   Ota::setup(server);
+  PanelFile::setup(server);
   StockFw::setup(server, []() {
     if (!rescueMode) Ui::message(TR("Przywracanie oryginału", "Restoring original"), TR("nie wyłączaj zasilania", "do not unplug"), nullptr);
   });
@@ -601,10 +599,6 @@ void loop() {
     WiFi.mode(WIFI_STA);
     apMode = false;
   }
-  if (connected && !mdnsStarted) {
-    mdnsStarted = MDNS.begin(settings.hostname.c_str());
-    if (mdnsStarted) MDNS.addService("http", "tcp", 80);
-  }
   if (!connected && !apMode && millis() - wifiStart > WIFI_CONNECT_TIMEOUT_MS) startAp();
   // ESP8266 ma jedno radio: gdy STA bez skutku szuka sieci, AP skacze po kanałach i telefon traci
   // połączenie. Gdy ktoś jest podłączony do AP, wstrzymujemy STA - najwyżej na 10 minut (telefon może
@@ -626,7 +620,7 @@ void loop() {
       WiFi.begin(staSsid.c_str(), staPass.c_str());
     }
   }
-  if (mdnsStarted) MDNS.update();
+  Mdns::loop();
 
   if (rescueMode || Ota::inProgress()) return;
   Timers::loop();

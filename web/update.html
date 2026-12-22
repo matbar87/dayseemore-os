@@ -1,6 +1,22 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Dayseemore OS – firmware update</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%237dd3fc' stroke-width='3.2'/%3E%3Ccircle cx='16' cy='16' r='4.4' fill='%23fb923c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css"><style>body.pl .en,body:not(.pl) .pl{display:none}</style></head><body>
+<div id="home" hidden>
+<h1>Dayseemore OS</h1>
+<fieldset id="wf" hidden>
+<p><span class="en"><b>1. Connect the device to your Wi-Fi</b></span><span class="pl"><b>1. Połącz urządzenie z domowym Wi-Fi</b></span></p>
+<input id="ss" list="nets" maxlength="32" autocapitalize="off"><datalist id="nets"></datalist> <button id="sb" onclick="scan()"></button>
+<label><span class="en">Password</span><span class="pl">Hasło</span> <input id="pw" type="password" maxlength="64"></label>
+<button id="wb" onclick="wifi()"></button><pre id="wl"></pre></fieldset>
+<fieldset>
+<p><b><span class="en">Install the control panel</span><span class="pl">Zainstaluj panel sterowania</span></b></p>
+<p class="en">The panel of this version is not on the device yet. Your browser downloads it from the project's GitHub (about 40 KB) and saves it on the device.</p>
+<p class="pl">Panelu tej wersji nie ma jeszcze na urządzeniu. Przeglądarka pobierze go z GitHuba projektu (ok. 40 KB) i zapisze na urządzeniu.</p>
+<button id="gb" onclick="getPanel()"></button>
+<p><span class="en">No internet in this browser? Choose <code>panel.gz</code> of this version:</span><span class="pl">Brak internetu w tej przeglądarce? Wybierz plik <code>panel.gz</code> tej wersji:</span></p>
+<input type="file" id="pf" accept=".gz" onchange="pf.files[0]&&install(async()=>pf.files[0])"><pre id="pl"></pre></fieldset>
+<p><a href="/update"><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span> &rarr;</a></p></div>
+<div id="fw" hidden>
 <h1><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span></h1>
 <p class="en">You can flash: this firmware (a newer version; if it does not fit next to the current one, the page will suggest the route through stock), the <b>stock GeekMagic firmware</b>
 (file <code>FW-Smalltv-Ultra-V9.x.bin</code> from the manufacturer's repository, unpacked from the .zip) or another
@@ -17,7 +33,7 @@ Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</
 <button id="btn" onclick="flash()" disabled></button>
 <progress id="p" max="100" value="0" style="width:100%"></progress>
 <pre id="log"></pre></fieldset>
-<p><a href="/">&larr; <span class="en">Back</span><span class="pl">Powrót</span></a></p>
+<p><a href="/">&larr; <span class="en">Back</span><span class="pl">Powrót</span></a></p></div>
 <script>
 const RET=/*RET*/0;
 let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
@@ -25,8 +41,9 @@ const P=(pl,en)=>LANG==='pl'?pl:en;
 const BTN=()=>P('Wgraj jako firmware','Flash as firmware');
 function lang(l){if(l==='pl'||l==='en')LANG=l;document.body.classList.toggle('pl',LANG==='pl');document.documentElement.lang=LANG;
  document.title='Dayseemore OS – '+P('aktualizacja','firmware update');keep.textContent=P('Zapisz jako kopię oryginału (obecny firmware zostaje)','Save as stock copy (the current firmware stays)');
- if(!ready)btn.textContent=BTN()}
-const L=(m,c)=>{log.innerHTML+=`<span class="${c||''}">${m}</span>\n`};
+ if(!ready)btn.textContent=BTN();sb.textContent=P('Szukaj sieci','Scan networks');wb.textContent=P('Połącz','Connect');gb.textContent=P('Zainstaluj panel','Install the panel')}
+const L=(m,c,o=log)=>{o.innerHTML+=`<span class="${c||''}">${m}</span>\n`};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const kb=v=>(v/1024).toFixed(1)+' KB';
 const u32=(d,o)=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;
 // MD5 (RFC 1321): urządzenie porównuje sumę przed zleceniem kopii obrazu bootloaderowi.
@@ -131,9 +148,34 @@ function flash(){
  const x=new XMLHttpRequest();
  x.open('POST','/update?size='+data.length+'&md5='+sum+(force.checked?'&force=1':''));
  x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
- x.onload=()=>{L(x.responseText,x.status==200?'ok':'bad');if(x.status==200)L(P('Urządzenie się restartuje. Odśwież stronę za ok. 30 s (adres IP może się zmienić).','The device is restarting. Reload the page in about 30 s (the IP address may change).'));else btn.disabled=false};
+ x.onload=()=>{L(x.responseText.replace(/<[^>]*>/g,''),x.status==200?'ok':'bad');if(x.status==200)back();else btn.disabled=false};
  x.onerror=()=>{L(P('Błąd połączenia - jeśli nie było komunikatu OK, firmware nie został zmieniony.','Connection error - unless you saw an OK message, the firmware was not changed.'),'bad');btn.disabled=false};
  btn.disabled=keep.disabled=true;f.disabled=true;x.send(fd);
 }
-lang();fetch('/api/info').then(r=>r.json()).then(i=>lang(i.lang)).catch(()=>{});
+// Po wgraniu: poczekaj na restart i otwórz stronę główną (panel albo jego instalacja).
+async function back(){L(P('Urządzenie się restartuje, strona otworzy się sama za ok. pół minuty…','The device is restarting; the page will open by itself in about half a minute…'));
+ await wait(12000);
+ for(let i=0;i<40;i++){try{await fetch('/api/info',{signal:AbortSignal.timeout(3000)});location.href='/';return}catch(e){}await wait(2000)}
+ L(P('Brak odpowiedzi. Sprawdź adres IP na ekranie urządzenia.','No answer. Check the IP address on the device screen.'),'warn')}
+// ---- instalacja panelu i Wi-Fi ----
+const REPO='https://raw.githubusercontent.com/matbar87/dayseemore-os/';
+let I={};
+const E=e=>P('Błąd: ','Error: ')+e.message;
+async function put(blob){const fd=new FormData();fd.append('panel',blob,'panel.gz');
+ const r=await(await fetch('/api/panel',{method:'POST',body:fd})).json();if(!r.ok)throw new Error(r.error)}
+async function install(get){pl.innerHTML='';gb.disabled=true;L(P('Instaluję panel…','Installing the panel…'),'',pl);
+ try{await put(await get());L('OK','ok',pl);location.reload()}catch(e){L(E(e),'bad',pl);gb.disabled=false}}
+// Wydanie tej wersji, a gdy go nie ma - gałąź główna (urządzenie przyjmie tylko plik pasujący do firmware).
+const getPanel=()=>install(async()=>{let err;for(const v of['v'+I.version,'main'])try{const r=await fetch(REPO+v+'/release/panel.gz');
+  if(!r.ok)throw new Error('GitHub '+r.status);const b=await r.blob();if(v!=='main'){await put(b);return b}return b}catch(e){err=e}
+ throw err});
+async function scan(){sb.disabled=true;for(let i=0;i<15;i++){const r=await(await fetch('/api/scan')).json();
+  if(!r.scanning){nets.innerHTML='';r.networks.forEach(n=>{const o=document.createElement('option');o.value=n.ssid;nets.append(o)});
+   L(r.networks.map(n=>n.ssid.replace(/</g,'&lt;')).join(', ')||P('Brak sieci','No networks'),'',wl);break}await wait(1000)}sb.disabled=false}
+async function wifi(){if(!ss.value)return;wb.disabled=true;
+ try{const r=await fetch('/api/settings',{method:'POST',body:new URLSearchParams({ssid:ss.value,pass:pw.value})});if(!r.ok)throw new Error(r.status);
+  L(P('Zapisano. Urządzenie łączy się z siecią; połącz się z nią także i otwórz adres pokazany na ekranie urządzenia.','Saved. The device is joining the network; join it too and open the address shown on the device screen.'),'ok',wl)}
+ catch(e){L(E(e),'bad',wl);wb.disabled=false}}
+const main=location.pathname!=='/update';home.hidden=!main;fw.hidden=main;
+lang();fetch('/api/info').then(r=>r.json()).then(i=>{I=i;lang(i.lang);if(main){wf.hidden=i.connected;if(i.connected)getPanel()}}).catch(()=>{});
 </script></body></html>

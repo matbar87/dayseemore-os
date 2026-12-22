@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
-"""Pakuje strony WWW (web/panel.html, web/update.html) do nagłówków C z danymi gzip w PROGMEM.
+"""Pakuje strony WWW gzipem (urządzenie wysyła je z nagłówkiem Content-Encoding: gzip).
 
-Strona jest wysyłana przez urządzenie z nagłówkiem Content-Encoding: gzip - oszczędza to flash
-(~4x mniej) i czas przesyłania. Uruchamiane automatycznie przez build.sh.
+  web/update.html -> web_update.h: strona aktualizacji i instalacji panelu, w obrazie firmware (PROGMEM);
+  web/panel.html  -> build/panel.gz: panel, zapisywany w pamięci plików urządzenia. Do firmware trafia tylko
+                     jego rozmiar i MD5 (web_panel.h), po których urządzenie poznaje pasujący plik.
+Uruchamiane automatycznie przez build.sh.
 """
-import gzip
+import hashlib
 import json
 import pathlib
 import re
 import sys
+
+# Zopfli jest obowiązkowe: daje mniejsze pliki niż gzip -9 (po rozpakowaniu te same), a limit obrazu jest ciasny.
+# Dawniej brak modułu po cichu włączał gzip -9 i obraz potrafił przekroczyć limit.
+try:
+    import zopfli.gzip
+except ImportError:
+    sys.exit("BŁĄD: brak modułu zopfli. Zainstaluj go: python3 -m pip install zopfli==0.2.3.post1")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FW = ROOT / "firmware" / "geekmagic_custom"
@@ -22,13 +31,7 @@ def minify(html: str) -> str:
 
 
 def compress(raw: bytes) -> bytes:
-    # Zopfli daje ok. 4% mniejszy gzip niż zlib -9 (to samo rozpakowanie w przeglądarce).
-    try:
-        import zopfli.gzip
-        return zopfli.gzip.compress(raw, numiterations=30)
-    except ImportError:
-        print("uwaga: brak modułu zopfli (pip install zopfli) - zwykły gzip -9", file=sys.stderr)
-        return gzip.compress(raw, compresslevel=9, mtime=0)
+    return zopfli.gzip.compress(raw, numiterations=30)
 
 
 def write(name: str, var: str, src: str, html: str) -> None:
@@ -48,6 +51,24 @@ def write(name: str, var: str, src: str, html: str) -> None:
     print(f"{name}: {len(raw)} B -> {len(gz)} B gzip")
 
 
+def write_panel(html: str) -> None:
+    raw = minify(html).encode("utf-8")
+    gz = compress(raw)
+    out = ROOT / "build" / "panel.gz"
+    out.parent.mkdir(exist_ok=True)
+    out.write_bytes(gz)
+    md5 = ",".join(f"0x{b:02x}" for b in hashlib.md5(gz).digest())
+    (FW / "web_panel.h").write_text(
+        "// WYGENEROWANE przez tools/make_web.py z web/panel.html - nie edytować ręcznie.\n"
+        "// Rozmiar i MD5 pliku panel.gz, który pasuje do tego firmware (patrz panel_file.h).\n"
+        "#pragma once\n#include <Arduino.h>\n\n"
+        f"static const size_t PANEL_GZ_LEN = {len(gz)};\n"
+        f"static const uint8_t PANEL_MD5[16] PROGMEM = {{{md5}}};\n",
+        encoding="utf-8",
+    )
+    print(f"panel.gz: {len(raw)} B -> {len(gz)} B gzip")
+
+
 def main() -> int:
     html = (ROOT / "web" / "panel.html").read_text(encoding="utf-8")
     # Skrypt Apps Script dla kalendarza: wstawiany do panelu, który podstawia w nim token.
@@ -59,7 +80,7 @@ def main() -> int:
     script = "\n".join(re.sub(r"\s+// [^'\"]*$", "", l) for i, l in enumerate(lines) if keep(i, l)) + "\n"
     js = json.dumps(script, ensure_ascii=False).replace("</", "<\\/")
     html = html.replace('/*APPS_SCRIPT*/""', js)
-    write("web_panel.h", "PANEL_GZ", "panel.html", html)
+    write_panel(html)
     # Strona aktualizacji: zapas na powrót do oryginału z config.h (jedno źródło prawdy).
     cfg = (FW / "config.h").read_text(encoding="utf-8")
     ret = re.search(r"#define\s+RETURN_PATH_BYTES\s+(\d+)", cfg).group(1)

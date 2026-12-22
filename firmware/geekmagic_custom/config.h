@@ -6,7 +6,9 @@
 
 // --- Sprzęt (potwierdzone w konfiguracji ESPHome dla "geekmagic-ultra") ---
 // Wyświetlacz ST7789V 240x240, SPI sprzętowe, bez linii CS, SPI mode 3.
-// Piny ekranu są ustawiane flagami kompilacji TFT_eSPI w build.sh (TFT_MOSI=13, TFT_SCLK=14, TFT_DC=0, TFT_RST=2).
+// MOSI=13 i SCLK=14 to stałe piny sprzętowego SPI (st7789.cpp).
+#define PIN_LCD_DC    0
+#define PIN_LCD_RST   2
 #define PIN_BACKLIGHT 5      // PWM, aktywny stanem NISKIM (inverted)
 
 // --- Układ pamięci flash: MUSI być identyczny jak w firmware producenta (eagle.flash.4m3m.ld) ---

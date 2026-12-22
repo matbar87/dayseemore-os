@@ -1,10 +1,10 @@
 // Minimalny interfejs rysowania używany przez kod ekranu (screen.cpp).
-// Implementacje: canvas_tft.cpp (urządzenie, TFT_eSPI) i tools/sim/host_canvas.cpp (symulator na PC),
+// Implementacje: canvas_tft.cpp (urządzenie) i tools/sim/host_canvas.cpp (symulator na PC),
 // dzięki czemu ten sam kod układu ekranu można obejrzeć jako PNG przed wgraniem.
 #pragma once
 #include <stdint.h>
 
-// Wartości jak w TFT_eSPI.
+// Punkt zaczepienia tekstu.
 enum TextDatum : uint8_t {
   TL = 0, TC = 1, TR = 2, ML = 3, MC = 4, MR = 5, BL = 6, BC = 7, BR = 8,
   L_BASE = 9, C_BASE = 10, R_BASE = 11
@@ -40,7 +40,7 @@ static inline uint16_t rgb565(uint32_t rgb) {
   return ((rgb >> 8) & 0xF800) | ((rgb >> 5) & 0x07E0) | ((rgb >> 3) & 0x001F);
 }
 
-// Mieszanie jak TFT_eSPI::alphaBlend (alpha 0..255: 255 = fg).
+// Mieszanie kolorów (alpha 0..255: 255 = fg).
 static inline uint16_t blend565(uint8_t alpha, uint16_t fg, uint16_t bg) {
   uint32_t rxb = bg & 0xF81F;
   rxb += ((fg & 0xF81F) - rxb) * (alpha >> 2) >> 6;

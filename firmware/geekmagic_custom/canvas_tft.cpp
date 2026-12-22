@@ -1,60 +1,51 @@
 #include "canvas_tft.h"
-#include "font_render.h"
+#include <new>
+#include "st7789.h"
 
 namespace {
-// Warstwa = sprite + własny Canvas (każdy obiekt TFT_eSPI ma osobny stan czcionki).
-struct Layer : public TftCanvas {
-  TFT_eSprite spr;
-  explicit Layer(TFT_eSPI* parent) : TftCanvas(spr, &spr), spr(parent) {}
-};
+// Przycięcie odcinka [a, a+n) do [0, max); zwraca, ile pominięto na początku.
+int clip(int& a, int& n, int max) {
+  const int skip = a < 0 ? -a : 0;
+  a += skip;
+  n -= skip;
+  if (a + n > max) n = max - a;
+  return skip;
+}
 }  // namespace
 
-namespace {
-// Tekst rysowany własnym rendererem (font_render.cpp): czcionki skompresowane w PROGMEM,
-// bez ładowania tablic na stertę (TFT_eSPI loadFont potrzebował 1-2 KB RAM).
-struct TftSink : FontRender::Sink {
-  TFT_eSPI& g;
-  int dy;
-  TftSink(TFT_eSPI& t, int shift) : g(t), dy(shift) {}
-  void hline(int x, int y, int w, uint16_t c) override { g.drawFastHLine(x, y - dy, w, c); }
-  void rect(int x, int y, int w, int h, uint16_t c) override { g.fillRect(x, y - dy, w, h, c); }
-};
-}  // namespace
-
-void TftCanvas::text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
-                     int padding, bool fill) {
-  TftSink sink(g_, dy_);
-  FontRender::draw(sink, s, x, y, font, fg, bg, datum, padding, fill);
+void TftCanvas::rect(int x, int y, int w, int h, uint16_t c) {
+  y -= dy_;
+  clip(x, w, w_);
+  clip(y, h, h_);
+  if (w <= 0 || h <= 0) return;
+  if (!px_) {
+    St7789::window(x, y, w, h);
+    St7789::fill(c, (uint32_t)w * h);
+    return;
+  }
+  for (uint16_t* row = px_ + y * w_ + x; h--; row += w_)
+    for (int i = 0; i < w; i++) row[i] = c;
 }
 
-int TftCanvas::textWidth(const char* s, const uint8_t* font) { return FontRender::textWidth(font, s); }
-
-Canvas* TftCanvas::createLayer(int w, int h) {
-  Layer* l = new Layer(&g_);
-  l->spr.setColorDepth(16);
-  if (!l->spr.createSprite(w, h)) {  // za mało RAM: rysowanie pominie warstwę
-    delete l;
-    return nullptr;
-  }
-  return l;
+TftCanvas* TftCanvas::newLayer(int w, int h) {
+  uint16_t* px = new (std::nothrow) uint16_t[w * h]();
+  if (!px) return nullptr;  // za mało RAM: rysowanie pominie warstwę
+  TftCanvas* t = new (std::nothrow) TftCanvas(w, h, px);
+  if (!t) delete[] px;
+  return t;
 }
 
 void TftCanvas::pushLayer(Canvas* layer, int x, int y) {
   if (!layer) return;
-  TFT_eSprite& spr = static_cast<Layer*>(layer)->spr;
-  if (self_) spr.pushToSprite(self_, x, y);
-  else spr.pushSprite(x, y - dy_);
+  const TftCanvas& l = *static_cast<TftCanvas*>(layer);
+  int w = l.w_, h = l.h_;
+  y -= dy_;
+  const int sx = clip(x, w, w_), sy = clip(y, h, h_);
+  if (w <= 0 || h <= 0) return;
+  if (!px_) St7789::window(x, y, w, h);
+  for (int j = 0; j < h; j++) {
+    const uint16_t* row = l.px_ + (sy + j) * l.w_ + sx;
+    if (px_) memcpy(px_ + (y + j) * w_ + x, row, w * 2);
+    else St7789::push(row, w);
+  }
 }
-
-void TftCanvas::deleteLayer(Canvas* layer) {
-  if (!layer) return;
-  Layer* l = static_cast<Layer*>(layer);
-  l->spr.deleteSprite();
-  delete l;
-}
-
-TftCanvas* TftCanvas::newSprite(TFT_eSPI& parent, int w, int h) {
-  return static_cast<TftCanvas*>(TftCanvas(parent).createLayer(w, h));
-}
-
-TFT_eSprite* TftCanvas::sprite() { return self_; }
