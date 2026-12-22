@@ -195,3 +195,45 @@ struct NetData {
   int lost = 0;             // strat w historii
   long upSec = 0;           // od kiedy internet działa bez przerwy (s), -1 = nie działa
 };
+
+// Własna karta: treść przychodzi z zewnątrz (skrypt Google, POST /api/card, MQTT).
+struct CardData {
+  static const int BARS = 24;
+  char id[16] = "";
+  char title[32] = "";
+  char value[20] = "";
+  char unit[16] = "";
+  char text[96] = "";
+  uint8_t n = 0;            // liczba słupków wykresu (0 = bez wykresu)
+  uint8_t bar[BARS] = {};   // wysokości 0-255
+  int8_t mark = -1;         // wyróżniony słupek (np. bieżąca godzina), -1 = brak
+  uint32_t warm = 0;        // bity słupków powyżej progu ostrzegawczego
+};
+
+// Powiadomienie na cały ekran.
+struct NoticeView {
+  const char* title = "";
+  const char* text = "";
+  const char* from = "";    // skąd przyszło
+  bool high = false;        // ważne: kolor ostrzegawczy zamiast akcentu
+  long ago = 0;             // sekundy od nadejścia
+  long left = 0;            // sekundy do zniknięcia
+};
+
+// Opady co 15 minut (Open-Meteo): kwadrans i zaczyna się o start + i * 900.
+struct RainData {
+  static const int N = 12;
+  bool valid = false;
+  long long start = 0;      // epoch (s)
+  uint8_t mm10[N] = {};     // opad w kwadransie, 0,1 mm
+  uint16_t snow = 0;        // bity kwadransów, w których pada głównie śnieg
+};
+struct RainView {
+  static const int BARS = 8;  // 2 godziny
+  bool valid = false;
+  uint8_t mm10[BARS] = {};
+  int startMin = -1;        // za ile minut zacznie padać (0 = pada teraz, -1 = bez opadów)
+  int endMin = -1;          // za ile minut przestanie
+  bool open = false;        // nie przestanie w znanym okresie (endMin = jego koniec)
+  bool snow = false;
+};

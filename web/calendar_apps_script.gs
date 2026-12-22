@@ -1,4 +1,4 @@
-// Dayseemore OS – most do usług Google (Apps Script): kalendarz, opcjonalnie poczta i zadania.
+// Dayseemore OS – most do usług Google (Apps Script): kalendarz, opcjonalnie poczta, zadania i własne karty.
 // Wklej do nowego projektu na https://script.google.com i wdróż jako aplikację internetową:
 //   Wdróż → Nowe wdrożenie → Aplikacja internetowa, „Wykonaj jako: Ja”, „Kto ma dostęp: Każdy”.
 // Skrypt działa na Twoim koncie; urządzenie dostaje wyłącznie dzisiejsze wydarzenia
@@ -18,6 +18,7 @@ function autoryzuj() {
   //TASKS{
   Tasks.Tasklists.list({ maxResults: 1 });
   //}TASKS
+  if (typeof karty === 'function') karty();
   Logger.log('OK – uprawnienia nadane. Teraz: Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa.');
 }
 
@@ -52,7 +53,19 @@ function doGet(e) {
   //TASKS{
   if (p.tasks) res.tasks = tasks();
   //}TASKS
+  if (p.cards) res.cards = cards();
   return out(res);
+}
+
+// Własne karty: funkcja karty() w osobnym pliku projektu (panel → Karty pokazuje przykład),
+// dzięki czemu wklejenie nowej wersji tego skryptu jej nie nadpisze.
+function cards() {
+  if (typeof karty !== 'function') return { error: 'brak funkcji karty() / no karty() function' };
+  try {
+    return karty();
+  } catch (x) {
+    return { error: String(x.message || x).slice(0, 60) };
+  }
 }
 
 function events(p, props) {

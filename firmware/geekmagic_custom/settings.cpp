@@ -52,6 +52,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"night_from", T_INT, 0, &settings.nightFrom, 0, 1439},
     {"night_to", T_INT, 0, &settings.nightTo, 0, 1439},
     {"night_brt", T_INT, 0, &settings.nightBrightness, 0, 100},
+    {"night_clock", T_BOOL, 0, &settings.nightClock, 0, 1},
     {"show_ip", T_BOOL, 0, &settings.showIp, 0, 1},
     {"city", T_STR, 0, &settings.city, 0, 0},
     {"lat", T_FLOAT, 0, &settings.lat, -90, 90},
@@ -80,7 +81,9 @@ constexpr Field FIELDS[] PROGMEM = {
     SCR_FIELDS(11),
     SCR_FIELDS(12),
     SCR_FIELDS(13),
-    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 40},
+    SCR_FIELDS(14),
+    SCR_FIELDS(15),
+    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 48},
     {"pomo_work", T_INT, 0, &settings.pomoWork, 1, 180},
     {"pomo_break", T_INT, 0, &settings.pomoBreak, 1, 60},
     {"pomo_long", T_INT, 0, &settings.pomoLong, 1, 90},
@@ -91,6 +94,13 @@ constexpr Field FIELDS[] PROGMEM = {
     {"mail_int", T_INT, 0, &settings.mailInterval, 5, 1440},
     {"tasks_en", T_BOOL, 0, &settings.tasksEn, 0, 1},
     {"tasks_int", T_INT, 0, &settings.tasksInterval, 5, 1440},
+    {"cards_en", T_BOOL, 0, &settings.cardsEn, 0, 1},
+    {"cards_int", T_INT, 0, &settings.cardsInterval, 5, 1440},
+    {"rain_only", T_BOOL, 0, &settings.rainOnly, 0, 1},
+    {"mqtt_host", T_STR, 0, &settings.mqttHost, 0, 0},
+    {"mqtt_port", T_INT, 0, &settings.mqttPort, 1, 65535},
+    {"mqtt_user", T_STR, 0, &settings.mqttUser, 0, 0},
+    {"mqtt_pass", T_STR, F_SECRET, &settings.mqttPass, 0, 0},
     REM_FIELDS(0), REM_FIELDS(1), REM_FIELDS(2), REM_FIELDS(3), REM_FIELDS(4), REM_FIELDS(5),
     {"fx_codes", T_STR, 0, &settings.fxCodes, 0, 23},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
@@ -301,7 +311,7 @@ static bool writeConfig(const String& content) {
 
 bool Settings::save() const {
   String out;
-  out.reserve(2800);
+  out.reserve(3200);
   for (size_t i = 0; i < FIELD_COUNT; i++) {
     const Field fld = fieldAt(i);
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
@@ -317,7 +327,7 @@ bool Settings::save() const {
 }
 
 void Settings::toJson(String& out) const {
-  out.reserve(2700);
+  out.reserve(3200);
   out = "{";
   bool first = true;
   for (size_t i = 0; i < FIELD_COUNT; i++) {
@@ -334,6 +344,8 @@ void Settings::toJson(String& out) const {
   out += pass.length() ? "true" : "false";
   out += F(",\"fresh\":");
   out += fresh ? "true" : "false";
+  out += F(",\"has_mqtt\":");
+  out += mqttPass.length() ? "true" : "false";
   out += F(",\"has_admin\":");
   out += adminPass.length() ? "true" : "false";
   out += '}';

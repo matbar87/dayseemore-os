@@ -132,4 +132,9 @@ void RasterCanvas::text(const char* s, int x, int y, const uint8_t* font, uint16
   FontRender::draw(sink, s, x, y, font, fg, bg, datum, padding, fill);
 }
 
+void RasterCanvas::textScaled(const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg, uint16_t bg) {
+  RasterSink sink(*this);
+  FontRender::drawScaled(sink, s, x, base, font, pct, fg, bg);
+}
+
 int RasterCanvas::textWidth(const char* s, const uint8_t* font) { return FontRender::textWidth(font, s); }

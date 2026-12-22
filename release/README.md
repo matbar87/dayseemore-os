@@ -6,13 +6,15 @@
 
 | File | What it is | When to use it |
 |---|---|---|
-| **`dayseemore-os-v0.6.3.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` of the **stock** firmware |
-| `SHA256SUMS.txt` | SHA-256 checksum of the file above | to check the download (`sha256sum -c SHA256SUMS.txt`) |
+| **`dayseemore-os-v0.7.0.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` |
+| `panel.gz` | web panel of this version, kept in the device's file system | the browser installs it by itself; by hand only when the browser has no internet |
+| `latest.json` | version, size and MD5 | read by the panel when it checks for updates |
+| `SHA256SUMS.txt` | SHA-256 checksums of the files above | to check the download (`sha256sum -c SHA256SUMS.txt`) |
 | `check_image.txt` | report of `tools/check_image.py` (must end with `WYNIK: BEZPIECZNY` = safe) | for information |
 | *(not in this repository)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | original GeekMagic firmware 9.0.50 – download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) and unpack it | **going back to stock** and the **stock copy on the device** (one-click restore) |
 
 Install Dayseemore OS from the **`.bin.gz`** file – the stock `/update` page only accepts files up to 536 KB, and the raw
-Dayseemore OS `.bin` (670 KB) is too big.
+Dayseemore OS `.bin` (601 KB) is too big.
 
 The original firmware belongs to GeekMagic and is not redistributed here. Get it from the vendor's repository
 ([folder `Ultra-V9.0.50`](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)), unpack `FW-Smalltv-Ultra-V9.0.50.bin` from the `.zip` and use that file –
@@ -24,17 +26,21 @@ the Dayseemore OS `/update` page compresses it by itself when needed. Expected S
 
 1. Find the device's IP address (the stock firmware shows it on screen; your router's client list also has it).
 2. Open `http://<device IP>/update` in a browser (the stock firmware's update page).
-3. Choose **`dayseemore-os-v0.6.3.bin.gz`** and start the update. Do not unplug the device – after about
+3. Choose **`dayseemore-os-v0.7.0.bin.gz`** and start the update. Do not unplug the device – after about
    a minute it restarts into Dayseemore OS.
-4. Open `http://<device IP>/` (or `http://geekmagic.local/`). If the device does not join your Wi-Fi,
+4. Open `http://<device IP>/` (or `http://geekmagic.local/`). The browser downloads the panel from GitHub and stores it on
+   the device; without internet in the browser point it to the `panel.gz` file. If the device does not join your Wi-Fi,
    connect your phone to the `GeekMagic-Setup` network and open http://192.168.4.1.
 5. **Add the stock copy to the device** (section C) – this gives you the one-click way back.
 6. Recommended: download the backups `http://<device IP>/backup/flash.bin` and `/backup/fs.bin` and keep them.
 
 ## B. Updating to a newer version (the device runs Dayseemore OS)
 
-A new version is too big to install over the running one, so the update goes through the stock firmware
-(the `/update` page tells you the same):
+**Since version 0.7.0** one step is enough: panel → **Device** → **Software** → **Check for updates** → **Update**
+(or the `.bin.gz` file by hand at `http://<device IP>/update`). The browser then stores the matching panel by itself.
+
+**From version 0.6.3 or older** the new version does not fit next to the running one, so this one time go through the
+stock firmware (the `/update` page tells you the same):
 
 1. Panel → **Device** → **Return to the stock firmware** → **Restore stock**
    (requires the stock copy on the device – section C). Without the copy: open `http://<device IP>/update`

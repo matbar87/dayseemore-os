@@ -315,6 +315,14 @@ void cardMessage(Canvas& c, const char* l1, const char* l2, const char* l3, cons
 
 }  // namespace
 
+void ScreenUtil::weatherIcon(Canvas& c, int x, int y, int code, bool day, const Theme& t, uint32_t bg) {
+  Canvas* layer = c.createLayer(ICON_S, ICON_S);  // kształty się nakładają: składanie poza ekranem
+  if (!layer) return;
+  drawIcon(*layer, code, day, t, bg);
+  c.pushLayer(layer, x, y);
+  c.deleteLayer(layer);
+}
+
 // ---------------------------------------------------------------- API
 
 namespace {
@@ -448,13 +456,8 @@ void Screen::drawWeather(Canvas& c, const ScreenState& s, const Theme& t) {
   char buf[48], buf2[16];
 
   // Ikona (na warstwie: nakładające się kształty wygładzone bez obwódek)
-  Canvas* layer = c.createLayer(ICON_S, ICON_S);
-  if (layer) {
-    if (w) drawIcon(*layer, w->code, w->isDay, t, t.bg);
-    else layer->fillRect(0, 0, ICON_S, ICON_S, k.bg);
-    c.pushLayer(layer, ICON_X, ICON_Y);
-    c.deleteLayer(layer);
-  }
+  if (w) weatherIcon(c, ICON_X, ICON_Y, w->code, w->isDay, t, t.bg);
+  else c.fillRect(ICON_X, ICON_Y, ICON_S, ICON_S, k.bg);
 
   // Karta główna
   c.fillRoundRect(CARD_X, CARD_Y, CARD_W, CARD_H, RADIUS + 2, k.card, k.bg);
@@ -598,12 +601,7 @@ void forecastCard(Canvas& c, int y, const char* label, const DayForecast& f, con
   snprintf_P(buf, sizeof buf, TRP("wiatr %d km/h", "wind %d km/h"), (int)lroundf(f.windMax));
   c.text(buf, CARD_X + CARD_W - 10, y + 17, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
 
-  Canvas* layer = c.createLayer(ICON_S, ICON_S);
-  if (layer) {
-    drawIcon(*layer, f.code, true, t, t.card);
-    c.pushLayer(layer, CARD_X + 6, y + FC_H - ICON_S - 1);
-    c.deleteLayer(layer);
-  }
+  weatherIcon(c, CARD_X + 6, y + FC_H - ICON_S - 1, f.code, true, t, t.card);
 
   const int colW = CARD_X + CARD_W - 8 - FC_TX;
   snprintf_P(buf, sizeof buf, PSTR("%s"), Screen::weatherDescription(f.code));

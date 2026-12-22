@@ -13,6 +13,7 @@ class RasterCanvas : public Canvas {
   void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) override;
   void text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
             int padding, bool fill) override;
+  void textScaled(const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg, uint16_t bg) override;
   int textWidth(const char* s, const uint8_t* font) override;
 
   // Zamalowanie prostokąta; przycięcie do krawędzi powierzchni należy do implementacji.

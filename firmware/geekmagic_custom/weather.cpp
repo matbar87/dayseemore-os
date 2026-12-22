@@ -1,9 +1,8 @@
 #include "weather.h"
 #include "lang.h"
-#include <ArduinoJson.h>
-#include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
 #include <time.h>
+#include "http_json.h"
 #include "screen.h"
 #include "settings.h"
 #include "pstr.h"
@@ -26,25 +25,6 @@ int isoMinutes(const char* s) {
   return atoi(t + 1) * 60 + atoi(t + 4);
 }
 
-// GET + parsowanie z filtrem (ograniczenie zużycia RAM). Zwraca pusty String przy sukcesie.
-String fetch(const String& url, JsonDocument& doc, const JsonDocument& filter) {
-  WiFiClient client;
-  HTTPClient http;
-  http.setTimeout(8000);
-  http.useHTTP10(true);  // bez "chunked" - można parsować prosto ze strumienia
-  if (!http.begin(client, url)) return Lang::pl ? String(F("nie można połączyć")) : String(F("cannot connect"));
-  const int code = http.GET();
-  String e;
-  if (code != HTTP_CODE_OK) {
-    e = code < 0 ? HTTPClient::errorToString(code) : String(F("HTTP ")) + code;
-  } else {
-    DeserializationError de = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-    if (de) e = String(F("JSON: ")) + de.c_str();
-  }
-  http.end();
-  return e;
-}
-
 void update() {
   char ll[48];
   snprintf_P(ll, sizeof ll, PSTR("latitude=%.4f&longitude=%.4f"), settings.lat, settings.lon);
@@ -62,7 +42,7 @@ void update() {
   filter["hourly"]["temperature_2m"] = true;
   filter["hourly"]["precipitation_probability"] = true;
   JsonDocument doc;
-  String e = fetch(url, doc, filter);
+  String e = httpJson(url, doc, filter);
   if (e.length()) {
     err = (Lang::pl ? String(F("pogoda: ")) : String(F("weather: "))) + e;
     changed = true;
@@ -129,7 +109,7 @@ void update() {
   JsonDocument f2;
   f2["current"] = true;
   f2["hourly"]["european_aqi"] = true;
-  if (fetch(url, doc, f2).length() == 0 && !doc["current"]["european_aqi"].isNull()) {
+  if (httpJson(url, doc, f2).length() == 0 && !doc["current"]["european_aqi"].isNull()) {
     JsonObject ac = doc["current"];
     n.aqi = ac["european_aqi"].as<int>();
     n.pm25 = ac["pm2_5"] | -1.0f;

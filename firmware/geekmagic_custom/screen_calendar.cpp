@@ -73,22 +73,7 @@ void ScreenUtil::wrap2(Canvas& c, const char* title, const uint8_t* font, int ma
   fitText(c, l2, font, maxW);
 }
 
-namespace {
-
-const int CARD_X = 6, CARD_Y = 64, CARD_W = 228, CARD_H = 104;
-const int TX = 26, TW = CARD_X + CARD_W - 12 - TX;  // kolumna tekstu w karcie
-const int ROW0 = 190, ROW_H = 22;
-
-void hhmm(char* buf, size_t n, long long t) {
-  time_t tt = (time_t)t;
-  struct tm a;
-  localtime_r(&tt, &a);
-  snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
-}
-
-// Zawijanie po słowach do maks. maxLines linii (każda do n bajtów); nadmiar w ostatniej linii
-// kończy się kropką. Zwraca liczbę linii.
-int wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (*out)[64], int maxLines) {
+int ScreenUtil::wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (*out)[64], int maxLines) {
   int lines = 0;
   const char* p = text;
   while (*p && lines < maxLines) {
@@ -116,6 +101,19 @@ int wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (
     p += best;
   }
   return lines;
+}
+
+namespace {
+
+const int CARD_X = 6, CARD_Y = 64, CARD_W = 228, CARD_H = 104;
+const int TX = 26, TW = CARD_X + CARD_W - 12 - TX;  // kolumna tekstu w karcie
+const int ROW0 = 190, ROW_H = 22;
+
+void hhmm(char* buf, size_t n, long long t) {
+  time_t tt = (time_t)t;
+  struct tm a;
+  localtime_r(&tt, &a);
+  snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
 }
 
 // Komunikat w karcie: tytuł, opis (zawijany, do 3 linii) i opcjonalna linia w kolorze akcentu.

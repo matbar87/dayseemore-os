@@ -135,7 +135,7 @@ void Screen::drawReminders(Canvas& c, const ScreenState& s, const ReminderView& 
       c.text(when, 228, y, FONT_SMALL, r.pending ? k.warm : k.muted, k.bg, R_BASE, 0, false);
     }
   }
-  if (a.pending) c.text(TR("potwierdź w panelu lub aplikacji", "confirm in the panel or app"), 120, 234, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+  if (a.pending) c.text(TR("potwierdź w panelu", "confirm in the panel"), 120, 234, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
 }
 
 void Screen::drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool full) {

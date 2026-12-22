@@ -1,5 +1,7 @@
 #include "font_render.h"
 #include <Arduino.h>  // pgm_read_byte
+#include <memory>
+#include <new>
 
 namespace {
 
@@ -217,5 +219,41 @@ void FontRender::draw(Sink& out, const char* s, int x, int y, const uint8_t* fon
       }
     }
     cx += adv;
+  }
+}
+
+void FontRender::drawScaled(Sink& out, const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg,
+                            uint16_t bg) {
+  const Font f(font);
+  Runs runs(out);
+  const int step = 25600 / pct;  // krok po glifie na piksel ekranu, w 1/256
+  int pos = x * 100;
+  while (*s) {
+    const int code = decodeUtf8(s);
+    Glyph g;
+    if (code == 0x20 || !f.find(code, g)) {
+      pos += f.space * pct;
+      continue;
+    }
+    std::unique_ptr<uint8_t[]> a(new (std::nothrow) uint8_t[g.w * g.h]);
+    if (!a) return;
+    Rle r(g.data);
+    for (int i = 0; i < g.w * g.h; i++) a[i] = r.next();
+    // Krycie 0-15 w punkcie glifu; poza nim 0.
+    auto at = [&](int i, int j) { return i < 0 || j < 0 || i >= g.w || j >= g.h ? 0 : a[j * g.w + i]; };
+    const int left = (pos + g.dx * pct) / 100, top = base - g.dy * pct / 100;
+    for (int j = -1; j <= g.h * pct / 100 + 1; j++) {
+      runs.y = top + j;
+      const int sy = (2 * j + 1) * step / 2 - 128, y0 = sy >> 8, fy = sy & 255;
+      for (int i = -1; i <= g.w * pct / 100 + 1; i++) {
+        const int sx = (2 * i + 1) * step / 2 - 128, x0 = sx >> 8, fx = sx & 255;
+        const int v = ((at(x0, y0) * (256 - fx) + at(x0 + 1, y0) * fx) * (256 - fy) +
+                       (at(x0, y0 + 1) * (256 - fx) + at(x0 + 1, y0 + 1) * fx) * fy) >> 12;  // 0-240
+        if (v < 8) runs.flush();
+        else runs.px(left + i, v >= 232 ? fg : blend565(v, fg, bg));
+      }
+      runs.flush();
+    }
+    pos += g.adv * pct;
   }
 }

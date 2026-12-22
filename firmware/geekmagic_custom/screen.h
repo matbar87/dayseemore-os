@@ -43,6 +43,14 @@ namespace Screen {
   void drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool full);
   // Status internetu: stan, ping (router, 1.1.1.1), straty, sygnał, historia.
   void drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Theme& t, bool full);
+  // Własna karta (nullptr = brak kart); full=false: tylko nagłówek z zegarem.
+  void drawCard(Canvas& c, const ScreenState& s, const CardData* d, const Theme& t, bool full);
+  // Powiadomienie; full=false: nagłówek, wiek i czas do zniknięcia.
+  void drawNotice(Canvas& c, const ScreenState& s, const NoticeView& v, const Theme& t, bool full);
+  // Opady na 2 godziny: kiedy zacznie i przestanie, słupki co 15 minut.
+  void drawRain(Canvas& c, const ScreenState& s, const RainView& v, const Theme& t, bool full);
+  // Zegar nocny: duże ciemnoczerwone cyfry i temperatura na zewnątrz.
+  void drawNight(Canvas& c, const ScreenState& s);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
   // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).

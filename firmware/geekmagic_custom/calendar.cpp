@@ -8,6 +8,8 @@
 #include "google_roots.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "cards.h"
+#include "text_util.h"
 #include "pstr.h"
 
 namespace {
@@ -16,10 +18,11 @@ CalendarData cal;
 MailData mailData;
 TasksData tasksData;
 bool changed = true;
-// Części odpowiedzi skryptu z osobnym odświeżaniem: kalendarz, Gmail, zadania.
-enum { P_CAL, P_MAIL, P_TASKS, P_COUNT };
-bool force[P_COUNT] = {true, true, true};
-uint32_t lastAttemptMs[P_COUNT] = {0, 0, 0}, lastOkMs = 0;
+// Części odpowiedzi skryptu z osobnym odświeżaniem: kalendarz, Gmail, zadania, własne karty.
+enum { P_CAL, P_MAIL, P_TASKS, P_CARDS, P_COUNT };
+bool force[P_COUNT] = {true, true, true, true};
+uint32_t lastAttemptMs[P_COUNT] = {}, lastOkMs = 0;
+char cardsError[64] = "";
 bool failed[P_COUNT];  // ostatnie pobieranie części nie doszło do skutku (ponów po 2 min)
 bool everOk = false;
 int lastYday = -1;
@@ -52,26 +55,6 @@ String urlEncode(const String& s) {
     }
   }
   return o;
-}
-
-void jsonEsc(String& out, const char* p) {
-  out += '"';
-  for (; *p; p++) {
-    if (*p == '"' || *p == '\\') out += '\\';
-    if ((uint8_t)*p >= 0x20) out += *p;
-  }
-  out += '"';
-}
-
-// Kopia napisu UTF-8 przycięta do n-1 bajtów bez rozcinania znaku wielobajtowego.
-void utf8Copy(char* dst, size_t n, const char* src) {
-  size_t len = strlen(src);
-  if (len >= n) {
-    len = n - 1;
-    while (len > 0 && ((uint8_t)src[len] & 0xC0) == 0x80) len--;
-  }
-  memcpy(dst, src, len);
-  dst[len] = 0;
 }
 
 void setError(const String& e) {
@@ -144,6 +127,7 @@ Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err
     filter["mail"]["m"][0]["f"] = true;
     filter["mail"]["m"][0]["s"] = true;
     filter["tasks"] = true;  // mała struktura - bez filtrowania pól
+    filter["cards"] = true;
     DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
     if (de) err = String(Lang::pl ? F("odpowiedź nie jest JSON-em (") : F("response is not JSON (")) + de.c_str() +
                   (Lang::pl ? F(") - sprawdź adres /exec") : F(") - check the /exec URL"));
@@ -196,7 +180,7 @@ uint32_t parseColor(const char* s) {
   return strtoul(s + 1, nullptr, 16) & 0xFFFFFF;
 }
 
-void update(bool wantCal, bool wantMail, bool wantTasks) {
+void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
   // Lokalna doba (wg strefy urządzenia) - skrypt zwraca wydarzenia z tego zakresu.
   const time_t now = time(nullptr);
   struct tm t;
@@ -215,22 +199,26 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
   if (!wantCal) q += F("&ev=0");  // tylko poczta / zadania (starsza wersja skryptu i tak zwróci wydarzenia)
   if (wantMail) q += F("&mail=1");
   if (wantTasks) q += F("&tasks=1");
+  if (wantCards) q += F("&cards=1");
   JsonDocument doc;
   String err;
   if (!request(q, nullptr, &doc, err)) {
     // Błąd połączenia: dotychczasowe dane poczty i zadań zostają, ponowienie za 2 min.
     if (wantCal) setError(err);
-    if (wantMail) utf8Copy(mailData.error, sizeof mailData.error, err.c_str());
-    if (wantTasks) utf8Copy(tasksData.error, sizeof tasksData.error, err.c_str());
+    if (wantMail) TextUtil::copy(mailData.error, sizeof mailData.error, err.c_str());
+    if (wantTasks) TextUtil::copy(tasksData.error, sizeof tasksData.error, err.c_str());
+    if (wantCards) TextUtil::copy(cardsError, sizeof cardsError, err.c_str());
     failed[P_CAL] |= wantCal;
     failed[P_MAIL] |= wantMail;
     failed[P_TASKS] |= wantTasks;
+    failed[P_CARDS] |= wantCards;
     changed = true;
     return;
   }
   if (wantCal) failed[P_CAL] = false;
   if (wantMail) failed[P_MAIL] = false;
   if (wantTasks) failed[P_TASKS] = false;
+  if (wantCards) failed[P_CARDS] = false;
   SafeBoot::riskSucceeded();
   everOk = true;
   lastOkMs = millis();
@@ -244,7 +232,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
   for (JsonObject e : doc["events"].as<JsonArray>()) {
     if (cal.count >= CalendarData::MAX) break;
     CalEvent& x = cal.ev[cal.count++];
-    utf8Copy(x.title, sizeof x.title, e["t"] | "");
+    TextUtil::copy(x.title, sizeof x.title, e["t"] | "");
     x.start = e["s"] | 0LL;
     x.end = e["e"] | 0LL;
     x.allDay = (e["a"] | 0) != 0;
@@ -258,7 +246,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
     mailData.valid = false;
     mailData.error[0] = 0;
     if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
-    else if (!m["error"].isNull()) utf8Copy(mailData.error, sizeof mailData.error, m["error"] | "?");
+    else if (!m["error"].isNull()) TextUtil::copy(mailData.error, sizeof mailData.error, m["error"] | "?");
     else {
       mailData.valid = true;
       mailData.unread = m["n"] | 0;
@@ -266,8 +254,8 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
       for (JsonObject x : m["m"].as<JsonArray>()) {
         if (mailData.count >= MailData::MAX) break;
         MailData::Item& it = mailData.m[mailData.count++];
-        utf8Copy(it.from, sizeof it.from, x["f"] | "");
-        utf8Copy(it.subj, sizeof it.subj, x["s"] | "");
+        TextUtil::copy(it.from, sizeof it.from, x["f"] | "");
+        TextUtil::copy(it.subj, sizeof it.subj, x["s"] | "");
       }
     }
   }
@@ -279,7 +267,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
     td.count = 0;
     td.error[0] = 0;
     if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
-    else if (!tk["error"].isNull()) utf8Copy(td.error, sizeof td.error, tk["error"] | "?");
+    else if (!tk["error"].isNull()) TextUtil::copy(td.error, sizeof td.error, tk["error"] | "?");
     else {
       td.valid = true;
       td.open = tk["n"] | 0;
@@ -288,11 +276,21 @@ void update(bool wantCal, bool wantMail, bool wantTasks) {
       for (JsonObject x : tk["i"].as<JsonArray>()) {
         if (td.count >= TasksData::MAX) break;
         TasksData::Item& it = td.items[td.count++];
-        utf8Copy(it.title, sizeof it.title, x["t"] | "");
+        TextUtil::copy(it.title, sizeof it.title, x["t"] | "");
         it.overdue = (x["o"] | 0) != 0;
       }
-      utf8Copy(td.nextTitle, sizeof td.nextTitle, tk["nx"]["t"] | "");
+      TextUtil::copy(td.nextTitle, sizeof td.nextTitle, tk["nx"]["t"] | "");
       td.nextDue = tk["nx"]["d"] | 0LL;
+    }
+  }
+  if (wantCards) {
+    JsonVariantConst cd = doc["cards"];
+    if (cd.is<JsonArrayConst>()) {
+      Cards::fromScript(cd);
+      cardsError[0] = 0;
+    } else {
+      TextUtil::copy(cardsError, sizeof cardsError,
+                     cd["error"] | TR("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
     }
   }
 }
@@ -346,7 +344,7 @@ void Calendar::loop() {
   if (crashDelayMs) {
     if (millis() < crashDelayMs) return;
     crashDelayMs = 0;
-    force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
+    for (bool& f : force) f = true;
   }
   if (WiFi.status() != WL_CONNECTED) return;
   const time_t now = time(nullptr);
@@ -355,27 +353,28 @@ void Calendar::loop() {
   localtime_r(&now, &t);
   if (t.tm_yday != lastYday) {  // nowa doba: nowe wydarzenia i zadania na dziś, licznik poczty od zera
     lastYday = t.tm_yday;
-    force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
+    for (bool& f : force) f = true;
   }
   const bool c = due(P_CAL, settings.calInterval);
   const bool m = settings.mailEn && due(P_MAIL, settings.mailInterval);
   const bool k = settings.tasksEn && due(P_TASKS, settings.tasksInterval);
-  if (!c && !m && !k) return;
-  const bool want[P_COUNT] = {c, m, k};
+  const bool w = settings.cardsEn && due(P_CARDS, settings.cardsInterval);
+  if (!c && !m && !k && !w) return;
+  const bool want[P_COUNT] = {c, m, k, w};
   for (int p = 0; p < P_COUNT; p++)
     if (want[p]) {
       force[p] = false;
       lastAttemptMs[p] = millis();
     }
   if (c) cal.error[0] = 0;
-  update(c, m, k);
+  update(c, m, k, w);
 }
 
 void Calendar::refreshNow() {
   pausedAfterCrash = false;
   crashDelayMs = 0;
   crashChecked = true;
-  force[P_CAL] = force[P_MAIL] = force[P_TASKS] = true;
+  for (bool& f : force) f = true;
   cal.error[0] = 0;
   changed = true;
 }
@@ -431,17 +430,21 @@ void Calendar::toJson(String& out) {
   out += F(",\"t\":");
   out += mailData.today;
   out += F(",\"error\":");
-  jsonEsc(out, mailData.error);
+  TextUtil::jsonEsc(out, mailData.error);
   out += F(",\"m\":[");
   for (int i = 0; i < mailData.count; i++) {
     if (i) out += ',';
     out += F("{\"f\":");
-    jsonEsc(out, mailData.m[i].from);
+    TextUtil::jsonEsc(out, mailData.m[i].from);
     out += F(",\"s\":");
-    jsonEsc(out, mailData.m[i].subj);
+    TextUtil::jsonEsc(out, mailData.m[i].subj);
     out += '}';
   }
-  out += F("]},\"tasks\":{\"on\":");
+  out += F("]},\"cards\":{\"on\":");
+  out += settings.cardsEn ? "true" : "false";
+  out += F(",\"error\":");
+  TextUtil::jsonEsc(out, cardsError);
+  out += F("},\"tasks\":{\"on\":");
   const TasksData& td = tasksData;
   out += settings.tasksEn ? "true" : "false";
   out += F(",\"valid\":");
@@ -453,16 +456,16 @@ void Calendar::toJson(String& out) {
   out += F(",\"td\":");
   out += td.today;
   out += F(",\"error\":");
-  jsonEsc(out, td.error);
+  TextUtil::jsonEsc(out, td.error);
   out += F(",\"nx\":");
-  jsonEsc(out, td.nextTitle);
+  TextUtil::jsonEsc(out, td.nextTitle);
   out += F(",\"nd\":");
   out += (long)td.nextDue;
   out += F(",\"i\":[");
   for (int i = 0; i < td.count; i++) {
     if (i) out += ',';
     out += F("{\"t\":");
-    jsonEsc(out, td.items[i].title);
+    TextUtil::jsonEsc(out, td.items[i].title);
     out += F(",\"o\":");
     out += td.items[i].overdue ? '1' : '0';
     out += '}';

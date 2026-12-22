@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.6.3. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.7.0. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.6.3.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.7.0.bin.gz` and follow [release/README.md](release/README.md).
 
 ![Screen previews](docs/img/podglad_ekranow.png)
 
@@ -42,8 +42,14 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 * **detailed air quality**: PM2.5, PM10, NO₂, O₃, a 12 h AQI forecast and the best time to air the room,
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
   chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
-* **consistent colors**: all screens use the selected theme's palette (separate colors only for alarms
-  and the air-quality scale),
+* **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
+  an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
+* **notifications** from a phone, a script or Home Assistant: a short full-screen message with a duration and priority,
+* **MQTT** with Home Assistant discovery (optional): screen, brightness, rotation, notifications, timer and Pomodoro,
+* **rain for 2 hours**: when it will start and stop, from 15-minute precipitation; in the rotation only when expected,
+* **night clock** (optional): big dark-red digits and the outside temperature instead of the rotation at night,
+* **consistent colors**: all screens use the selected theme's palette (separate colors only for alarms,
+  the air-quality scale and the night clock),
 * **day of year**: day number, year progress, days left, ISO week,
 * **internet status**: ping (ICMP) to the router and 1.1.1.1 every 20 s, losses, Wi-Fi signal, 10-minute history,
 * switching screens from the panel and automatic rotation (time per screen, custom order,
@@ -56,6 +62,7 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
   and in a file, color test (dark greys and card colors) with a choice of the panel's gamma curve (when dark
   cards glow too much or get a tint),
+* **update from the panel**: the panel checks the version on GitHub and installs it with one click,
 * `/update`: firmware upload validated in the browser and on the device (including the inside of `.gz` files:
   image header and unpacked size) with an MD5 checked before the copy is scheduled.
   It recognises the GeekMagic stock firmware, compresses images that are too big, and blocks images that
@@ -70,13 +77,13 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 ## Ready-made firmware
 
 The current version lives in **[release/](release/)**: `dayseemore-os-v<version>.bin.gz` (the file to upload),
-SHA-256 checksums and the `check_image.py` report. The stock firmware is not included (it is GeekMagic's) –
+`panel.gz` (the web panel), `latest.json` (for updates from the panel), SHA-256 checksums and the `check_image.py` report. The stock firmware is not included (it is GeekMagic's) –
 the guide says where to get it, and `tools/get_stock.sh` downloads and verifies it.
 Installation guide (which file, how to flash it, how to add the stock copy): **[release/README.md](release/README.md)**.
 
 The workflow `.github/workflows/firmware.yml` runs the tests and the build **only** on a push to `main`, a `v*`
 tag or a manual run (working branches build nothing). On `main` it publishes the release
-**Releases → `v<version>`** with `geekmagic_custom.bin.gz` (the same bytes as the file in `release/`),
+**Releases → `v<version>`** with `geekmagic_custom.bin.gz` (the same bytes as the file in `release/`), `panel.gz`,
 SHA-256 checksums and the `check_image.py` report.
 
 ## Building
@@ -86,8 +93,8 @@ SHA-256 checksums and the `check_image.py` report.
 ```
 
 On the first run `tools/setup_toolchain.sh` downloads into `.sdk/` from GitHub: Arduino ESP8266 core 3.1.2
-(the same version the vendor uses), TFT_eSPI 2.5.43, ArduinoJson 7.4.3 and arduino-cli. You also need `ctags`
-(e.g. `apt install universal-ctags`). The output goes to `build/geekmagic_custom.bin` and `.bin.gz`,
+(the same version the vendor uses), ArduinoJson 7.4.3 and arduino-cli. You also need `ctags`
+(e.g. `apt install universal-ctags`) and `zopfli` (`python3 -m pip install zopfli==0.2.3.post1`; the build fails without it). The output goes to `build/geekmagic_custom.bin` and `.bin.gz`,
 and the automatic check `tools/check_image.py` runs at the end.
 
 The build is reproducible. To refresh `release/` after a build:
@@ -103,27 +110,35 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.6.3.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.7.0.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
    (or your own `build/geekmagic_custom.bin.gz`).
-   The raw `.bin` (≈670 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈490 KB) fits.
+   The raw `.bin` (≈601 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈421 KB) fits.
 3. After the restart open `http://<IP>/` (or `http://geekmagic.local/`).
    If the device does not join your Wi-Fi, connect to the `GeekMagic-Setup` network.
+   On the first visit the browser downloads the panel from GitHub and stores it on the device (a few seconds). Without
+   internet in the browser, point it to the `release/panel.gz` file.
 4. **Download the backups right away**: `/backup/flash.bin` and `/backup/fs.bin`.
 
 ## Going back to stock
 
 Download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), unpack `FW-Smalltv-Ultra-V9.0.50.bin` and upload it at `http://<IP>/update`
 (or store it on the device and restore with one click: panel → Device → Return to the stock firmware).
-The page gzips it by itself, because while this firmware runs only ≈377 KB is free for an update, and the raw stock image is 505 KB.
+The page gzips it by itself, because while this firmware runs only ≈446 KB is free for an update, and the raw stock image is 505 KB.
 You can also upload a ready `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
 ## Updating this firmware to a newer version
 
-The firmware with the calendar (HTTPS) is ≈670 KB, so its `.bin.gz` (≈490 KB) **does not fit next to the running
-copy** (≈377 KB free). The `/update` page detects this and guides you through the safe two-step path:
+Since version 0.7.0 a new version fits next to the running one and installs **directly**:
+
+* panel → **Device → Software → Check for updates → Update** (file from GitHub, MD5 checked on the device),
+* or manually: `http://<IP>/update` and the file `release/dayseemore-os-v<version>.bin.gz`.
+
+After the update the browser stores the matching panel on the device by itself.
+
+**From version 0.6.3 or older** (≈670 KB, only ≈377 KB free) the first update still takes two steps:
 
 1. panel → Device → **Restore original** (the copy stored on the device earlier), or upload
    the original `FW-Smalltv-Ultra-V9.0.50.bin` at `/update`,
@@ -144,23 +159,27 @@ firmware/geekmagic_custom/   firmware code:
   main.cpp                     Wi-Fi, web server and panel API
   screen*.cpp                  screen layouts - shared with the simulator
   ui.cpp                       screen choice and rotation, refresh, alarm, night mode
-  weather.cpp                  Open-Meteo: forecast and air quality
+  weather.cpp, rain.cpp        Open-Meteo: forecast, air quality, rain for 2 hours
+  cards.cpp, notify.cpp        custom cards and notifications
+  mqtt.cpp                     MQTT and Home Assistant discovery
   calendar.cpp, fx.cpp         Google (calendar, Gmail, Tasks via Apps Script), NBP exchange rates
   timers.cpp, schedule.cpp     timer, stopwatch, dates with repetition
   settings.cpp                 settings (/custom/config.txt), themes in themes.h
   ota.cpp, safe_boot.cpp       safe update, rescue mode, backups
-web/panel.html, update.html  web panel and /update page (gzipped into web_panel.h / web_update.h by tools/make_web.py)
+  st7789.cpp, mdns.cpp         own display driver and .local name (smaller than the libraries)
+web/panel.html               web panel -> build/panel.gz, kept in the device's file system (not in the firmware image)
+web/update.html              /update page and panel installer, inside the firmware image (web_update.h; tools/make_web.py)
 web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token and the enabled services)
 fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit alpha) with Polish characters (fonts.cpp),
                              drawn by font_render.cpp (shared with the simulator)
-tools/sim/                   PC screen simulator (render.sh -> docs/img/)
+tools/sim/                   PC screen simulator (render.sh -> docs/img/) and tests (test.sh)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/setup_toolchain.sh     build environment setup
 build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
 tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
-docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup); Polish versions: *-PL.md
+docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT); Polish versions: *-PL.md
 ```
 
 ## Licence and disclaimer

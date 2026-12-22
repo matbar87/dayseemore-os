@@ -7,7 +7,7 @@
 
 enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_NEXT = 5, SCR_POMO = 6,
                     SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_TASKS = 10, SCR_REMIND = 11, SCR_DAY = 12,
-                    SCR_NET = 13, SCR_COUNT = 14 };
+                    SCR_NET = 13, SCR_CARD = 14, SCR_RAIN = 15, SCR_COUNT = 16 };
 
 // Smart Reminder: przypomnienie z terminem i cyklicznością (także "co N dni").
 struct Reminder {
@@ -29,6 +29,7 @@ struct Settings {
   int shiftY = 8;            // przesunięcie obrazu w górę (px): obudowa zasłania dół matrycy
   bool nightEn = false;
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
+  bool nightClock = false;    // w godzinach nocnych zamiast rotacji: duży ciemnoczerwony zegar
   bool showIp = true;         // IP na zmianę z datą
   // Pogoda
   String city;
@@ -39,8 +40,8 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false, true, true};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10, 10, 10};
   // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
   // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
   int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};
@@ -78,6 +79,14 @@ struct Settings {
   // Google Tasks: zadania na dziś, przeterminowane, najbliższy termin - z tego samego skryptu.
   bool tasksEn = false;
   int tasksInterval = 30;     // minuty
+  // Własne karty ze skryptu Google (funkcja karty() użytkownika).
+  bool cardsEn = false;
+  int cardsInterval = 15;     // minuty
+  // Ekran deszczu: w rotacji tylko wtedy, gdy pada albo zacznie w ciągu 2 godzin.
+  bool rainOnly = true;
+  // MQTT (Home Assistant): pusty adres brokera = wyłączone.
+  String mqttHost, mqttUser, mqttPass;
+  int mqttPort = 1883;
   Reminder rem[REMINDER_COUNT];
   // Kursy NBP: do 4 kodów walut z tabeli A (np. EUR,USD,CHF) i/lub GOLD (cena złota).
   String fxCodes = "EUR,GBP,USD,GOLD";  // kursy w złotych (para z PLN)

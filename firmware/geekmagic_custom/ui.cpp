@@ -2,11 +2,14 @@
 #include <ESP8266WiFi.h>
 #include <time.h>
 #include "calendar.h"
+#include "cards.h"
 #include "config.h"
 #include "display.h"
 #include "fx.h"
 #include "netstat.h"
+#include "notify.h"
 #include "pomodoro.h"
+#include "rain.h"
 #include "reminders.h"
 #include "screen.h"
 #include "timers.h"
@@ -21,6 +24,9 @@ uint32_t testUntilMs = 0;  // plansza testu kolorów do tej chwili (0 = brak)
 int calPage = 0;  // która pozycja kalendarza jest w karcie
 uint32_t calPageMs = 0;
 uint32_t shownSinceMs = 0;
+int cardPage = 0;  // która własna karta jest na ekranie
+bool held = false;  // ekran wybrany ręcznie (albo przez przypomnienie): zegar nocny czeka minutę
+bool nightShown = false, noticeShown = false;
 
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
 int lastMinute = -1;
@@ -94,13 +100,27 @@ bool eligible(int id) {
   if (id == SCR_TASKS) return settings.tasksEn && Calendar::configured() && Calendar::tasks().valid;
   if (id == SCR_REMIND) return Reminders::upcoming(12L * 3600);
   if (id == SCR_DAY) return time(nullptr) > 1600000000;
+  if (id == SCR_CARD) return Cards::count() > 0;
+  if (id == SCR_RAIN) {
+    RainView v;
+    Rain::view(v);
+    return v.valid && (v.startMin >= 0 || !settings.rainOnly);
+  }
   if (id == SCR_NET) return WiFi.status() == WL_CONNECTED;
   return true;
 }
 
 void rotate() {
-  if (!settings.rotation) return;
   if (millis() - shownSinceMs < (uint32_t)settings.scrSeconds[cur] * 1000UL) return;
+  if (cur == SCR_CARD && Cards::count() > 1) {  // własne karty: każda przez pełny czas ekranu
+    cardPage = (cardPage + 1) % Cards::count();
+    needFull = true;
+    if (cardPage || !settings.rotation) {
+      shownSinceMs = millis();
+      return;
+    }
+  }
+  if (!settings.rotation) return;
   int8_t order[SCR_COUNT];
   settings.screenOrder(order);
   int pos = 0;
@@ -111,6 +131,7 @@ void rotate() {
     if (eligible(id)) {
       if (id != cur) {
         cur = id;
+        cardPage = 0;
         needFull = true;
       }
       break;
@@ -119,19 +140,39 @@ void rotate() {
   shownSinceMs = millis();
 }
 
-int nightAdjusted() {
-  if (!settings.nightEn) return settings.brightness;
+int nightAdjusted() { return Ui::night() ? settings.nightBrightness : settings.brightness; }
+
+// Zegar nocny zastępuje rotację; ustępuje ręcznie wybranemu ekranowi (na minutę), Pomodoro
+// i minutnikowi ustawionemu ręcznie. Alarm i powiadomienia mają pierwszeństwo wcześniej, w Ui::loop().
+bool nightClock() {
+  if (held && millis() - shownSinceMs >= 60000UL) held = false;
+  return settings.nightClock && !held && Ui::night() && !Pomodoro::active() && !(settings.tmMode == 0 && Timers::timerActive());
+}
+
+// Ekran niezależny od rotacji: własna karta (z bieżącej strony) albo deszcz.
+void drawExtra(Canvas& c, const ScreenState& s, const Theme& th, bool full) {
+  if (cur == SCR_CARD) {
+    if (cardPage >= Cards::count()) cardPage = 0;
+    Screen::drawCard(c, s, Cards::at(cardPage), th, full);
+  } else {
+    RainView v;
+    Rain::view(v);
+    Screen::drawRain(c, s, v, th, full);
+  }
+}
+
+}  // namespace
+
+bool Ui::night() {
+  if (!settings.nightEn) return false;
   const time_t now = time(nullptr);
-  if (now < 1600000000) return settings.brightness;
+  if (now < 1600000000) return false;
   struct tm t;
   localtime_r(&now, &t);
   const int m = t.tm_hour * 60 + t.tm_min;
   const int a = settings.nightFrom, b = settings.nightTo;
-  const bool night = a <= b ? (m >= a && m < b) : (m >= a || m < b);  // np. 22:00-6:00 przez północ
-  return night ? settings.nightBrightness : settings.brightness;
+  return a <= b ? (m >= a && m < b) : (m >= a || m < b);  // np. 22:00-6:00 przez północ
 }
-
-}  // namespace
 
 void Ui::begin() {
   cur = SCR_WEATHER;
@@ -151,6 +192,8 @@ int Ui::current() { return cur; }
 void Ui::show(int screen) {
   if (screen < 0 || screen >= SCR_COUNT) return;
   cur = screen;
+  cardPage = 0;
+  held = true;
   needFull = true;
   shownSinceMs = millis();
 }
@@ -187,6 +230,14 @@ void Ui::render(Canvas& c) {
     TimerView v;
     Timers::timerView(v);
     Screen::drawAlarm(c, v, th, true);
+  } else if (noticeShown && Notify::active()) {
+    NoticeView v;
+    Notify::view(v);
+    Screen::drawNotice(c, s, v, th, true);
+  } else if (nightShown) {
+    Screen::drawNight(c, s);
+  } else if (cur == SCR_CARD || cur == SCR_RAIN) {
+    drawExtra(c, s, th, true);
   } else if (cur == SCR_TIMER) {
     TimerView v;
     Timers::timerView(v);
@@ -274,6 +325,30 @@ void Ui::loop() {
     needFull = true;
   }
 
+  // --- Powiadomienie: przejmuje ekran na zadany czas ---
+  if (Notify::active()) {
+    static uint32_t seen = 0, sec = 0;
+    NoticeView v;
+    Notify::view(v);
+    const bool full = needFull || !noticeShown || seen != Notify::changes();
+    if (full || sec != (uint32_t)v.left) {
+      noticeShown = true;
+      seen = Notify::changes();
+      sec = v.left;
+      ScreenState s;
+      buildState(s);
+      Screen::drawNotice(c, s, v, th, full);
+    }
+    needFull = false;
+    Display::setBrightness(v.high ? 100 : nightAdjusted());
+    return;
+  }
+  if (noticeShown) {
+    noticeShown = false;
+    needFull = true;
+    shownSinceMs = millis();
+  }
+
   // --- Jasność ---
   if (previewPct >= 0 && (int32_t)(millis() - previewUntilMs) < 0) Display::setBrightness(previewPct);
   else {
@@ -294,14 +369,46 @@ void Ui::loop() {
     show(SCR_REMIND);
   }
 
-  rotate();
+  const bool night = nightClock();
+  if (night != nightShown) {
+    nightShown = night;
+    needFull = true;
+    shownSinceMs = millis();
+  }
+  if (!night) rotate();
 
   ScreenState s;
   buildState(s);
+  if (night) {
+    static int key = -1;
+    const int k = s.hour * 60 + s.minute + (s.wx->valid ? (int)lroundf(s.wx->temp) * 1440 : 0);
+    if (needFull || k != key) Screen::drawNight(c, s);
+    key = k;
+    needFull = false;
+    return;
+  }
   const int net = netState();
   if (net != lastNet) {
     lastNet = net;
     needFull = true;
+  }
+
+  if (cur == SCR_CARD || cur == SCR_RAIN) {
+    static uint32_t lastKey = 0;
+    uint32_t key = Cards::changes();
+    if (cur == SCR_RAIN) {  // całość dopiero, gdy zmieni się treść (czasy podawane są co 5 minut)
+      RainView v;
+      Rain::view(v);
+      key = v.valid + 2 * ((v.startMin + 2) / 5) + 100 * ((v.endMin + 2) / 5);
+      for (uint8_t m : v.mm10) key = key * 31 + m;
+    }
+    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
+    const bool full = needFull || key != lastKey;
+    if (full || minuteKey != lastMinute) drawExtra(c, s, th, full);
+    lastKey = key;
+    lastMinute = minuteKey;
+    needFull = false;
+    return;
   }
 
   if (cur == SCR_WEATHER) {

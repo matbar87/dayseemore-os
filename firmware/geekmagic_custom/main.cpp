@@ -14,12 +14,18 @@
 #include <LittleFS.h>
 #include <time.h>
 
+#include "actions.h"
 #include "calendar.h"
+#include "cards.h"
 #include "config.h"
 #include "display.h"
+#include "http_json.h"
 #include "mdns.h"
+#include "mqtt.h"
+#include "notify.h"
 #include "ota.h"
 #include "panel_file.h"
+#include "rain.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "stock_fw.h"
@@ -188,6 +194,15 @@ static void handleState() {
   j += F(",\"net\":");
   NetStat::toJson(part);
   j += part;
+  j += F(",\"cards\":");
+  Cards::toJson(part);
+  j += part;
+  j += F(",\"rain\":");
+  Rain::toJson(part);
+  j += part;
+  j += F(",\"mqtt\":");
+  Mqtt::toJson(part);
+  j += part;
   j += '}';
   sendJson(j);
 }
@@ -204,7 +219,7 @@ static void handleSettingsPost() {
   if (!auth()) return;
   const float lat0 = settings.lat, lon0 = settings.lon;
   const String tz0 = settings.tz;
-  bool needRestart = false, timersChanged = false, calChanged = false;
+  bool needRestart = false, timersChanged = false, calChanged = false, mqttChanged = false;
   String unknown;
   for (int i = 0; i < server.args(); i++) {
     const String k = server.argName(i);
@@ -215,7 +230,8 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
-    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en") calChanged = true;
+    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en" || k == "cards_en") calChanged = true;
+    if (k.startsWith("mqtt_") || k == "hostname") mqttChanged = true;
     if (k == "fx_codes") Fx::refreshNow();
   }
   const bool save = !server.hasArg("nosave");
@@ -226,9 +242,13 @@ static void handleSettingsPost() {
   if (save) SafeBoot::rememberAdmin(settings.adminPass);
   if (timersChanged) Timers::onSettingsChanged();
   if (calChanged) Calendar::refreshNow();
+  if (mqttChanged) Mqtt::restart();
   const bool moved = !(settings.lat == lat0 || (isnan(settings.lat) && isnan(lat0))) ||
                      !(settings.lon == lon0 || (isnan(settings.lon) && isnan(lon0)));
-  if (moved) Weather::refreshNow(true);
+  if (moved) {
+    Weather::refreshNow(true);
+    Rain::refreshNow();
+  }
   if (settings.tz != tz0) applyTz();
   Ui::redraw();
 
@@ -346,59 +366,29 @@ static void handleScreenshot() {
   Display::canvas().deleteLayer(strip);
 }
 
-static void handleTimer() {
+// /api/timer, /api/stopwatch, /api/pomodoro: polecenie w polu "a".
+static void handleAction() {
   if (!auth()) return;
-  const String a = server.arg("a");
-  if (a == "start") {
-    Timers::timerStart();
-    Ui::show(SCR_TIMER);
-  } else if (a == "pause") {
-    Timers::timerPause();
-  } else if (a == "reset") {
-    Timers::timerReset();
-  } else if (a == "dismiss") {
-    Timers::dismissAlarm();
-  } else {
-    server.send(400, F("text/plain"), F("a=start|pause|reset|dismiss"));
-    return;
-  }
-  sendOk();
+  if (Actions::run(server.uri().c_str() + 5, server.arg("a"))) return sendOk();
+  server.send(400, F("text/plain"), F("a=start|pause|reset|dismiss|skip"));
 }
 
-static void handleStopwatch() {
-  if (!auth()) return;
-  const String a = server.arg("a");
-  if (a == "start") {
-    Timers::swStart();
-    Ui::show(SCR_STOPWATCH);
-  } else if (a == "pause") {
-    Timers::swPause();
-  } else if (a == "reset") {
-    Timers::swReset();
-  } else {
-    server.send(400, F("text/plain"), F("a=start|pause|reset"));
+// Treść zapytania: JSON albo zwykły formularz (pola jako napisy).
+static void bodyTo(JsonDocument& doc) {
+  if (server.hasArg("plain") && server.arg("plain").startsWith("{")) {
+    parseJson(server.arg("plain").c_str(), doc);
     return;
   }
-  sendOk();
+  for (int i = 0; i < server.args(); i++)
+    if (server.argName(i) != "plain") doc[server.argName(i)] = server.arg(i);
 }
 
-static void handlePomodoro() {
-  if (!auth()) return;
-  const String a = server.arg("a");
-  if (a == "start") {
-    Pomodoro::start();
-    Ui::show(SCR_POMO);
-  } else if (a == "pause") {
-    Pomodoro::pause();
-  } else if (a == "reset") {
-    Pomodoro::reset();
-  } else if (a == "skip") {
-    Pomodoro::skip();
-  } else {
-    server.send(400, F("text/plain"), F("a=start|pause|reset|skip"));
-    return;
-  }
-  sendOk();
+static void sendResult(const char* err) {
+  if (!err) return sendOk();
+  String j = F("{\"ok\":false,\"error\":");
+  jsonStr(j, err);
+  j += '}';
+  server.send(400, F("application/json"), j);
 }
 
 // Panel -> urządzenie -> skrypt Apps Script (token zna tylko urządzenie i panel).
@@ -476,9 +466,25 @@ constexpr Route ROUTES[] PROGMEM = {
         Calendar::refreshNow();
         sendOk();
       }},
-    {"/api/timer", HTTP_POST, handleTimer},
-    {"/api/stopwatch", HTTP_POST, handleStopwatch},
-    {"/api/pomodoro", HTTP_POST, handlePomodoro},
+    {"/api/timer", HTTP_POST, handleAction},
+    {"/api/stopwatch", HTTP_POST, handleAction},
+    {"/api/pomodoro", HTTP_POST, handleAction},
+    {"/api/card", HTTP_POST, []() {
+        if (!auth()) return;
+        JsonDocument d;
+        bodyTo(d);
+        sendResult(Cards::put(d.as<JsonVariantConst>()));
+      }},
+    {"/api/notify", HTTP_POST, []() {
+        if (!auth()) return;
+        if (server.arg("a") == "dismiss") {
+          Notify::dismiss();
+          return sendOk();
+        }
+        JsonDocument d;
+        bodyTo(d);
+        sendResult(Notify::push(d.as<JsonVariantConst>()));
+      }},
     {"/api/reminder", HTTP_POST, []() {
        if (!auth()) return;
        const String i = server.arg("i");
@@ -628,6 +634,10 @@ void loop() {
   Weather::loop();
   Calendar::loop();
   Fx::loop();
+  Rain::loop();
+  Cards::loop();
+  Notify::loop();
+  Mqtt::loop();
   Reminders::loop();
   NetStat::loop();
   Ui::loop();

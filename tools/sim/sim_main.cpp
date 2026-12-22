@@ -11,6 +11,8 @@
 #include "themes.h"
 #include "schedule.h"
 #include "lang.h"
+#include "rain_calc.h"
+#include <initializer_list>
 
 static Theme preset(const char* name) {
   // SIM_THEME=Nazwa: wszystkie scenariusze w jednym motywie (audyt kolorów).
@@ -360,5 +362,55 @@ int main(int argc, char** argv) {
     }
   sheet.writePpm(path("10_ikony").c_str());
   printf("%s\n", path("10_ikony").c_str());
+  // Własne karty, powiadomienia, deszcz na 2 godziny, zegar nocny
+  {
+    CardData d;
+    snprintf(d.title, sizeof d.title, "Prąd teraz"); snprintf(d.value, sizeof d.value, "42");
+    snprintf(d.unit, sizeof d.unit, "gr/kWh"); snprintf(d.text, sizeof d.text, "najtaniej do 16:00");
+    const int h[24] = {22, 20, 18, 17, 17, 20, 34, 48, 52, 44, 34, 24, 18, 14, 16, 24, 38, 58, 66, 60, 48, 38, 30, 26};
+    d.n = 24; d.mark = 14;
+    for (int i = 0; i < 24; i++) { d.bar[i] = h[i] * 255 / 66; if (h[i] > 45) d.warm |= 1u << i; }
+    auto card = [&](const char* n, const CardData* cd, const char* th) {
+      HostCanvas c(240, 240); Screen::drawCard(c, s, cd, preset(th), true); c.writePpm(path(n).c_str());
+    };
+    card("60_karta_wykres", &d, "Granat");
+    card("60b_karta_wykres_jasny", &d, "Jasny");
+    CardData b;
+    snprintf(b.title, sizeof b.title, "Temperatura w salonie"); snprintf(b.value, sizeof b.value, "21,5"); snprintf(b.unit, sizeof b.unit, "°C");
+    snprintf(b.text, sizeof b.text, "wilgotność 48%%, okno otwarte od 20 minut");
+    card("61_karta_bez_wykresu", &b, "Jasny");
+    CardData g;
+    snprintf(g.title, sizeof g.title, "Garaż"); snprintf(g.value, sizeof g.value, "Otwarty"); snprintf(g.text, sizeof g.text, "od 12 minut");
+    card("62_karta_slowo", &g, "Las");
+    d.n = 7; d.mark = 6; d.warm = 0; d.text[0] = 0; snprintf(d.title, sizeof d.title, "Kroki"); snprintf(d.value, sizeof d.value, "8 421"); d.unit[0] = 0;
+    card("63_karta_7_slupkow", &d, "Bursztyn");
+    card("64_karta_brak", nullptr, "Zmierzch");
+
+    NoticeView v; v.title = "Pralka"; v.text = "Pranie gotowe"; v.from = "Home Assistant"; v.left = 30;
+    auto note = [&](const char* n, const char* th) {
+      HostCanvas c(240, 240); Screen::drawNotice(c, s, v, preset(th), true); c.writePpm(path(n).c_str());
+    };
+    note("65_powiadomienie", "Granat");
+    v.high = true; v.title = "Czujnik dymu"; v.text = "Wykryto dym w kuchni. Sprawdź kuchenkę i otwórz okno, zanim włączy się alarm."; v.ago = 130; v.left = 170;
+    note("66_powiadomienie_wazne", "Jasny");
+    v.high = false; v.title = ""; v.text = "Kolacja za 10 minut"; v.from = "telefon"; v.ago = 0; v.left = 12;
+    note("67_powiadomienie_krotkie", "Grafit");
+
+    RainData r; r.valid = true; r.start = 1000000;
+    auto rain = [&](const char* n, const char* th, int now, std::initializer_list<int> mm, int snow) {
+      int i = 0; for (int x : mm) r.mm10[i++] = x;
+      for (; i < RainData::N; i++) r.mm10[i] = 0;
+      r.snow = snow;
+      RainView rv; RainCalc::view(r, 1000000 + now, rv);
+      HostCanvas c(240, 240); Screen::drawRain(c, s, rv, preset(th), true); c.writePpm(path(n).c_str());
+    };
+    rain("68_deszcz", "Granat", 300, {0, 0, 4, 9, 7, 2, 0, 0}, 0);
+    rain("69_deszcz_pada", "Las", 420, {12, 26, 18, 5, 1, 0, 0, 3}, 0);
+    rain("70_snieg", "Jasny", 60, {0, 2, 3, 4, 4, 5, 6, 4, 3, 2, 2, 1}, 0xFFF);
+    rain("71_bez_opadow", "Zmierzch", 60, {}, 0);
+
+    ScreenState n = s; n.hour = 2; n.minute = 14;
+    HostCanvas c(240, 240); Screen::drawNight(c, n); c.writePpm(path("72_zegar_nocny").c_str());
+  }
   return 0;
 }

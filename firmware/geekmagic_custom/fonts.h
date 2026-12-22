@@ -5,7 +5,7 @@
 
 // Barlow-SemiBold.ttf 60px, 12 glifów, ascent 42, descent 0, 2776 B
 extern const uint8_t FONT_CLOCK[];
-// Barlow-Medium.ttf 48px, 13 glifów, ascent 39, descent 0, 2184 B
+// Barlow-Medium.ttf 48px, 17 glifów, ascent 39, descent 4, 2676 B
 extern const uint8_t FONT_TEMP[];
 // Barlow-Medium.ttf 22px, 16 glifów, ascent 16, descent 2, 1087 B
 extern const uint8_t FONT_VALUE[];

@@ -26,4 +26,7 @@ int textWidth(const uint8_t* font, const char* s);
 void draw(Sink& out, const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg, TextDatum datum,
           int padding, bool fill);
 
+// Tekst powiększony (pct %), wygładzony interpolacją; x = lewa krawędź, base = linia bazowa.
+void drawScaled(Sink& out, const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg, uint16_t bg);
+
 }  // namespace FontRender

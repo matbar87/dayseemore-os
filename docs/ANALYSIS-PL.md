@@ -100,8 +100,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.3.0 (pogoda, minutnik, stoper, kalendarz z HTTPS, panel) | ≈656 000 (`.gz`: ≈453 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.3.0 | 389 120 → oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Nasz firmware 0.7.0 | ≈601 000 (`.gz`: ≈421 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.7.0 | 446 464 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -111,12 +111,13 @@ Wnioski:
 * Firmware większy niż 671 744 B byłby **drogą w jedną stronę**: nie zmieściłby się już spakowany oryginał.
   Strona `/update`, samo urządzenie (także dla `.gz`: rozmiar ze stopki gzip) i `tools/check_image.py` **blokują** takie obrazy.
 * Aktualizacja „sam na siebie” wymaga `.gz nowej wersji ≤ 1 MB − rozmiar bieżącej`, czyli w praktyce firmware
-  ≤ ~620 KB. Wersja 0.3.0 (656 KB) tego nie spełnia, więc nowsze wersje wgrywa się **przez oryginał**:
-  przywrócenie oryginału z kopii w urządzeniu, potem `/update` oryginału. Strona `/update` prowadzi przez to.
-* Wersja 0.3.0 ma ≈656 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
-  Do granicy drogi powrotu zostaje ~15 KB. Największe pozycje: BearSSL dla HTTPS kalendarza (~90 KB), czcionki
-  z polskimi znakami (55 KB), mDNS (28 KB), panel WWW (16 KB po gzip). SPIFFS (26 KB), dołączany przez TFT_eSPI,
-  został wycięty (`tools/tft_no_spiffs.h`), lwIP w wariancie bez dodatków (`lm2n`, −10 KB).
+  ≤ ~610 KB. Wersje do 0.6.3 (≈670 KB) tego nie spełniały i szły **przez oryginał**; wersja 0.7.0 mieści się z zapasem ~25 KB.
+  Zmieściła się dzięki temu, że panel WWW (≈41 KB po gzip) przeniósł się do pamięci plików, a TFT_eSPI, ESP8266mDNS
+  i krzywe eliptyczne w TLS (skrypty Google używają RSA) zastąpił własny, mniejszy kod albo nic.
+* Panel w pamięci plików jest sprawdzany (rozmiar i MD5 zapisane w firmware). Gdy go nie ma albo jest z innej wersji,
+  pod adresem `/` działa mała strona z obrazu firmware, która go pobiera. Aktualizacja nigdy nie zależy od panelu.
+* **Z oryginału wgrywamy wyłącznie `.bin.gz`** (surowy `.bin` przekracza 536 576 B). Największe pozycje w obrazie:
+  BearSSL dla HTTPS i czcionki z polskimi znakami. lwIP w wariancie bez dodatków (`lm2n`, −10 KB).
 
 ## 6. Ryzyka i zabezpieczenia
 
@@ -166,10 +167,12 @@ i `/backup/fs.bin` i zachowaj je.
 ## 9. Stan prac i co trzeba sprawdzić na urządzeniu
 
 Gotowe i sprawdzone w tym środowisku:
-* kompilacja (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3): ≈656 000 B,
+* kompilacja (Arduino ESP8266 core 3.1.2, ArduinoJson 7.4.3): ≈601 000 B,
 * układ ekranów: ten sam kod rysujący (`screen.cpp`, `screen_tools.cpp`) skompilowany na PC w symulatorze
   (`tools/sim/`) – podglądy w `docs/img/`,
-* terminy z cyklicznością (`schedule.cpp`): testy jednostkowe z przejściem czas letni/zimowy,
+* terminy z cyklicznością (`schedule.cpp`), mDNS, pakiety MQTT i wyliczanie deszczu: testy jednostkowe (`tools/sim/test.sh`),
+* karty, powiadomienia, deszcz, MQTT (prawdziwy broker Mosquitto): właściwy kod firmware uruchomiony na PC w emulatorze
+  rdzenia ESP8266,
 * panel WWW w Chromium na atrapie API (zapis ustawień, motywy, wyszukiwanie miejscowości, skan Wi-Fi),
 * bootloader i nagłówek identyczne z oryginałem; budżet OTA w obie strony z zapasem,
 * logika strony `/update` w Chromium na atrapie urządzenia: przepuszcza oryginał (rozpoznany jako
@@ -178,8 +181,8 @@ Gotowe i sprawdzone w tym środowisku:
 * gzip z przeglądarki i `gzip -9` rozpakowują się kodem `uzlib` bootloadera bajt w bajt.
 
 Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruchomieniu z podpiętym UART-em:
-* kolory i orientacja ekranu (`TFT_RGB_ORDER`, `TFT_INVERSION_ON`, `setRotation`). W razie problemu
-  wystarczy poprawić flagi w `build.sh`,
+* wersja 0.7.0: nowy sterownik ekranu (`st7789.cpp`, te same rejestry co wcześniej), nazwa `.local`, MQTT z Home Assistant,
+* kolory i orientacja ekranu (rejestry w `st7789.cpp`),
 * polaryzacja podświetlenia,
 * faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),
 * stabilność przy WiFi + serwerze WWW + ekranie (RAM), zwłaszcza zrzut ekranu dla panelu (2 sprite'y, ~16 KB),
@@ -189,6 +192,6 @@ Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruc
 ## 10. Kierunki rozwoju
 
 Na szkielecie można budować własne „ekrany”: zegar, pogoda (np. open-meteo bez klucza API), wyświetlanie
-zdjęć/GIF-ów z istniejącego albumu w LittleFS, liczniki, powiadomienia, MQTT/Home Assistant,
-REST API do wysyłania tekstu/obrazów. Ograniczeniem jest RAM (~40 KB wolnej sterty w trakcie pracy).
+zdjęć/GIF-ów z istniejącego albumu w LittleFS, liczniki, REST API do wysyłania obrazów.
+Treści bez zmiany firmware: [własne karty i powiadomienia](INTEGRATIONS-PL.md). Ograniczeniem jest RAM (~40 KB wolnej sterty w trakcie pracy).
 Pełny bufor ramki 240×240×16 bit (115 KB) się nie zmieści, dlatego rysujemy bezpośrednio albo małymi sprite'ami.

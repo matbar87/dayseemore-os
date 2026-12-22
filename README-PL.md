@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.6.3. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.7.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.6.3.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.7.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -42,8 +42,15 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
-* **spójne kolory**: wszystkie ekrany korzystają z palety wybranego motywu (osobny kolor tylko dla alarmów
-  i skali jakości powietrza),
+* **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
+  albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
+* **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
+* **MQTT** z automatycznym wykrywaniem w Home Assistant (opcjonalnie): ekran, jasność, rotacja, powiadomienia,
+  minutnik i Pomodoro,
+* **deszcz na 2 godziny**: kiedy zacznie i przestanie padać, z opadów co 15 minut; w rotacji tylko, gdy się na to zanosi,
+* **zegar nocny** (opcjonalnie): w godzinach nocnych duże, ciemnoczerwone cyfry i temperatura na dworze zamiast rotacji,
+* **spójne kolory**: wszystkie ekrany korzystają z palety wybranego motywu (osobne kolory mają tylko alarmy,
+  skala jakości powietrza i zegar nocny),
 * **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
 * **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,
@@ -56,6 +63,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
   test kolorów (ciemne szarości i kolory kart) z wyborem krzywej gamma matrycy (gdy ciemne karty świecą
   za mocno albo wpadają w barwę),
+* **aktualizacja z panelu**: panel sprawdza wersję na GitHubie i wgrywa ją jednym kliknięciem,
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
@@ -73,14 +81,14 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 ```
 
 Przy pierwszym uruchomieniu `tools/setup_toolchain.sh` pobierze do `.sdk/` z GitHuba: Arduino ESP8266 core 3.1.2
-(ta sama wersja co u producenta), TFT_eSPI 2.5.43, ArduinoJson 7.4.3 i arduino-cli. Potrzebny jest też `ctags`
-(np. `apt install universal-ctags`). Wynik trafia do `build/geekmagic_custom.bin` i `.bin.gz`,
+(ta sama wersja co u producenta), ArduinoJson 7.4.3 i arduino-cli. Potrzebne są też `ctags`
+(np. `apt install universal-ctags`) i pakiet `zopfli` (`python3 -m pip install zopfli==0.2.3.post1`; bez niego build się nie uda). Wynik trafia do `build/geekmagic_custom.bin` i `.bin.gz`,
 a na końcu uruchamia się automatyczna kontrola `tools/check_image.py`.
 
 ### Gotowy plik w repozytorium
 
 Aktualna wersja leży w katalogu **[release/](release/)** – `dayseemore-os-v<wersja>.bin.gz` (do wgrania),
-sumy SHA-256 i wynik `check_image.py`. Oryginału tu nie ma (należy do GeekMagic) – instrukcja mówi, skąd go
+`panel.gz` (panel WWW), `latest.json` (dla aktualizacji z panelu), sumy SHA-256 i wynik `check_image.py`. Oryginału tu nie ma (należy do GeekMagic) – instrukcja mówi, skąd go
 pobrać, a `tools/get_stock.sh` pobiera go i sprawdza.
 Instrukcja instalacji (który plik, jak wgrać, jak dodać kopię oryginału): **[release/README-PL.md](release/README-PL.md)**.
 Po buildzie katalog odświeża `tools/update_release.sh` (kopiuje tylko obraz „BEZPIECZNY”).
@@ -89,7 +97,7 @@ Po buildzie katalog odświeża `tools/update_release.sh` (kopiuje tylko obraz �
 
 Workflow `.github/workflows/firmware.yml` uruchamia testy i build **tylko** po pushu na `main`, tagu `v*`
 albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` publikuje wydanie
-**Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), sumami SHA-256 i wynikiem `check_image.py`.
+**Releases → `v<wersja>`** z plikiem `geekmagic_custom.bin.gz` (do wgrania), `panel.gz`, sumami SHA-256 i wynikiem `check_image.py`.
 
 ## Pierwsze wgranie (z oryginalnego firmware)
 
@@ -101,22 +109,30 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`release/dayseemore-os-v<wersja>.bin.gz`**
    (albo własny `build/geekmagic_custom.bin.gz`).
-   Surowy `.bin` (≈670 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈490 KB) się mieści.
+   Surowy `.bin` (≈601 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈421 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
    Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
+   Przy pierwszym wejściu przeglądarka pobiera panel z GitHuba i zapisuje go na urządzeniu (kilka sekund). Bez internetu
+   w przeglądarce wskaż plik `release/panel.gz` ręcznie.
 4. **Od razu pobierz kopie** `/backup/flash.bin` i `/backup/fs.bin`.
 
 ## Powrót do oryginału
 
 Pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` i wgraj go przez `http://<IP>/update`
 (albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
-Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈377 KB, a surowy oryginał ma 505 KB.
+Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈446 KB, a surowy oryginał ma 505 KB.
 Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
 ## Aktualizacja tego firmware do nowszej wersji
 
-Wersja z kalendarzem (HTTPS) ma ≈670 KB, więc jej `.bin.gz` (≈490 KB) **nie mieści się obok działającej
-kopii** (wolne ≈377 KB). Strona `/update` to wykryje i poprowadzi przez bezpieczną drogę w dwóch krokach:
+Od wersji 0.7.0 nowa wersja mieści się obok działającej i wgrywa się **bezpośrednio**:
+
+* panel → **Urządzenie → Oprogramowanie → Sprawdź aktualizację → Zaktualizuj** (plik z GitHuba, suma MD5 sprawdzana na urządzeniu),
+* albo ręcznie: `http://<IP>/update` i plik `release/dayseemore-os-v<wersja>.bin.gz`.
+
+Po aktualizacji przeglądarka sama zapisuje na urządzeniu pasujący panel.
+
+**Z wersji 0.6.3 lub starszej** (≈670 KB, wolne tylko ≈377 KB) pierwsza aktualizacja idzie jeszcze w dwóch krokach:
 
 1. panel → Urządzenie → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
    oryginalny `FW-Smalltv-Ultra-V9.0.50.bin` przez `/update`,
@@ -127,7 +143,7 @@ Ustawienia (`/custom/config.txt`) i kopia oryginału zwykle zostają w pamięci 
 i gdy urządzenie zgłosi puste ustawienia, proponuje ich przywrócenie jednym kliknięciem (m.in. adres i token
 kalendarza – skryptu Apps Script nie trzeba wtedy zmieniać). Plik z ustawieniami można też pobrać i wczytać
 w panelu → Urządzenie → Kopia ustawień. `build.sh` wypisuje, czy
-dana wersja zaktualizuje się bezpośrednio, czy wymaga tej drogi.
+dana wersja zaktualizuje się bezpośrednio, czy wymaga drogi przez oryginał.
 Szczegóły i procedura awaryjna przez UART: [docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md#7-powrót-do-oryginalnego-firmware).
 
 ## Struktura
@@ -137,21 +153,25 @@ firmware/geekmagic_custom/   kod firmware:
   main.cpp                     Wi-Fi, serwer WWW i API panelu
   screen.cpp, screen_tools.cpp układ ekranów (pogoda / minutnik, stoper, alarm) - wspólny z symulatorem
   ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny
-  weather.cpp                  Open-Meteo: prognoza i jakość powietrza
+  weather.cpp, rain.cpp        Open-Meteo: prognoza, jakość powietrza, deszcz na 2 godziny
+  cards.cpp, notify.cpp        własne karty i powiadomienia
+  mqtt.cpp                     MQTT i wykrywanie w Home Assistant
   timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
   settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
   ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
-web/panel.html, update.html  panel WWW i strona /update (pakowane gzipem do web_panel.h / web_update.h przez tools/make_web.py)
+  st7789.cpp, mdns.cpp         własny sterownik ekranu i nazwa .local (mniejsze niż biblioteki)
+web/panel.html               panel WWW -> build/panel.gz, trzymany w pamięci plików urządzenia (nie w obrazie firmware)
+web/update.html              strona /update i instalacja panelu, w obrazie firmware (web_update.h; tools/make_web.py)
 fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
                              rysowany przez font_render.cpp (wspólny z symulatorem)
-tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/)
+tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/) i testy (test.sh)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
 tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
-docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google); wersje polskie: *-PL.md
+docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT); wersje polskie: *-PL.md
 ```
 
 ## Licencja i zastrzeżenia

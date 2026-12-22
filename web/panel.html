@@ -156,9 +156,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#gmail" data-v="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Gmail</a>
     <a href="#zadania" data-v="zadania"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Zadania</a>
     <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
+    <a href="#karty" data-v="karty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16v-3M11 16V9M15 16v-5M19 16v-2"/></svg>Własne karty</a>
+    <a href="#powiadomienia" data-v="powiadomienia"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Powiadomienia</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
-    <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie</a>
+    <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie<span class="dot" id="dotUp" hidden></span></a>
   </div>
   <div class="mini"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div><div class="cap" id="shotCap">podgląd ekranu</div></div>
 </nav>
@@ -219,6 +221,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </select>
     <div class="btns"><button class="pri" data-save="city,lat,lon,wx_int">Zapisz</button><span class="msg"></span></div>
     <p class="note">Dane: Open-Meteo (prognoza i jakość powietrza CAMS). Jednostki: °C, km/h, hPa.</p>
+  </div>
+  <div class="card">
+    <h2>Deszcz na 2 godziny</h2>
+    <div id="rnNow"></div>
+    <label class="check"><input type="checkbox" id="rain_only">Pokazuj w rotacji tylko wtedy, gdy pada albo zacznie w ciągu 2 godzin</label>
+    <div class="btns"><button class="pri" data-save="rain_only">Zapisz</button><button data-show="15">Pokaż na ekranie</button><span class="msg"></span></div>
+    <p class="note">Prognoza co 15 minut z Open-Meteo. W Europie Środkowej pochodzi z modelu o takiej dokładności, gdzie indziej jest wyliczana z danych godzinowych.</p>
   </div>
 </section>
 
@@ -433,6 +442,61 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
+<!-- ============ WŁASNE KARTY ============ -->
+<section class="view" id="v-karty" hidden>
+  <p class="lead">Własne ekrany: tytuł, duża wartość, opis i wykres. Treść podaje Twój skrypt Google albo dowolny program zapytaniem HTTP – bez zmiany firmware. Najwyżej 6 kart; każda ma swój czas na ekranie.</p>
+  <div class="card">
+    <h2>Na urządzeniu <small id="cdSt"></small></h2>
+    <div id="cdList" class="evs"></div>
+    <div class="btns"><button data-show="14">Pokaż na ekranie</button><button id="cdTest">Wyślij przykładową kartę</button><span class="msg"></span></div>
+    <p class="note">Karty są tylko w pamięci RAM – po restarcie przychodzą od nowa. Karta, której nikt nie odświeży przez dobę, znika.</p>
+  </div>
+  <div class="card">
+    <h2>Ze skryptu Google</h2>
+    <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+    <label class="check"><input type="checkbox" id="cards_en">Pobieraj karty ze skryptu Google</label>
+    <label>Odświeżanie</label>
+    <select id="cards_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
+    <div class="btns"><button class="pri" data-save="cards_en,cards_int">Zapisz</button><button data-gref>Odśwież teraz</button><span class="msg"></span></div>
+    <p class="note">W projekcie Apps Script dodaj drugi plik (Pliki + → Skrypt) i wklej do niego swoją funkcję <b>karty()</b>. Potem uruchom <b>autoryzuj</b> i wdróż nową wersję: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
+    <pre class="code" id="cdScript"></pre>
+  </div>
+  <div class="card">
+    <h2>Zapytaniem HTTP</h2>
+    <p class="note" style="margin-top:0">Wyślij POST na adres urządzenia (JSON albo zwykły formularz). Karta o tym samym <b>id</b> jest zastępowana w całości.</p>
+    <pre class="code" id="cdHttp"></pre>
+    <div class="kv" id="cdFields"></div>
+  </div>
+</section>
+
+<!-- ============ POWIADOMIENIA ============ -->
+<section class="view" id="v-powiadomienia" hidden>
+  <p class="lead">Krótki komunikat na cały ekran na zadany czas – z telefonu, skryptu albo Home Assistant.</p>
+  <div class="card">
+    <h2>Wyślij teraz</h2>
+    <div class="row"><div><label>Tytuł</label><input id="ntTitle" maxlength="39"></div><div><label>Od kogo</label><input id="ntFrom" maxlength="27"></div></div>
+    <label>Treść</label><input id="ntText" maxlength="150">
+    <div class="row"><div><label>Na ile sekund</label><input type="number" id="ntTime" min="3" max="3600" value="30"></div>
+      <div><label>Ważność</label><select id="ntPrio"><option value="low">Niska (nie pokazuj w nocy)</option><option value="normal" selected>Zwykła</option><option value="high">Wysoka (pełna jasność)</option></select></div></div>
+    <div class="btns"><button class="pri" id="ntSend">Wyślij</button><button id="ntClose">Zamknij bieżące</button><span class="msg"></span></div>
+  </div>
+  <div class="card">
+    <h2>Z innego urządzenia</h2>
+    <p class="note" style="margin-top:0">Telefon (np. Skróty na iPhonie), skrypt albo Home Assistant wysyła POST w sieci domowej. Gdy panel ma hasło, trzeba podać użytkownika „admin” i to hasło.</p>
+    <pre class="code" id="ntHttp"></pre>
+    <details><summary>Home Assistant bez MQTT</summary><pre class="code" id="ntHa"></pre></details>
+  </div>
+  <div class="card">
+    <h2>MQTT (Home Assistant) <small id="mqSt"></small></h2>
+    <p class="note" style="margin-top:0">Dwustronne połączenie przez brokera w sieci domowej (np. dodatek Mosquitto). Home Assistant sam pokaże urządzenie: wybór ekranu, jasność, rotację, powiadomienia, minutnik i Pomodoro. Puste pole brokera wyłącza MQTT.</p>
+    <div class="row"><div><label>Broker (adres IP albo nazwa)</label><input id="mqtt_host" maxlength="64" spellcheck="false" autocapitalize="off"></div><div><label>Port</label><input type="number" id="mqtt_port" min="1" max="65535"></div></div>
+    <div class="row"><div><label>Użytkownik</label><input id="mqtt_user" maxlength="64" autocomplete="off" autocapitalize="off"></div><div><label>Hasło</label><input id="mqtt_pass" type="password" autocomplete="new-password"></div></div>
+    <div class="btns"><button class="pri" data-save="mqtt_host,mqtt_port,mqtt_user,mqtt_pass">Zapisz</button><span class="msg"></span></div>
+    <p class="note">Połączenie nie jest szyfrowane, dlatego broker powinien być w Twojej sieci domowej.</p>
+    <details><summary>Tematy MQTT</summary><pre class="code" id="mqTopics"></pre></details>
+  </div>
+</section>
+
 <!-- ============ EKRANY ============ -->
 <section class="view" id="v-ekrany" hidden>
   <p class="lead">Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.</p>
@@ -444,7 +508,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
     <input type="hidden" id="scr_order">
     <p class="note">Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.</p>
-    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
+    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, kursy – gdy wybrano waluty, własne karty – gdy jakieś są, a deszcz – gdy się na niego zanosi. Alarm minutnika, powiadomienie i koniec fazy Pomodoro zawsze przejmują ekran.</p>
     <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
@@ -478,7 +542,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <div><label>Do</label><input type="time" id="night_to"></div>
       <div><label>Jasność nocna <span id="brtNightV"></span></label><input type="range" min="0" max="100" id="night_brt"></div>
     </div>
-    <div class="btns"><button class="pri" data-save="brightness,night_en,night_from,night_to,night_brt">Zapisz</button><span class="msg"></span></div>
+    <label class="check" id="nightClk"><input type="checkbox" id="night_clock">W nocy zamiast ekranów pokazuj duży, ciemnoczerwony zegar</label>
+    <div class="btns"><button class="pri" data-save="brightness,night_en,night_from,night_to,night_brt,night_clock">Zapisz</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Zgodność kolorów</h2>
@@ -553,8 +618,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Oprogramowanie</h2>
     <div class="kv" id="fwInfo"></div>
+    <p class="msg" id="upSt"></p><progress id="upBar" max="100" value="0" style="width:100%" hidden></progress>
+    <div class="btns"><button class="pri" id="upGo" hidden></button><button id="upCheck">Sprawdź aktualizację</button><span class="msg"></span></div>
     <div class="btns">
-      <a href="/update"><button class="pri">Aktualizacja / powrót do oryginału</button></a>
+      <a href="/update"><button>Ręczna aktualizacja / powrót do oryginału</button></a>
       <a href="/backup/flash.bin"><button>Kopia flash (4 MB)</button></a>
       <a href="/backup/fs.bin"><button>Kopia plików</button></a>
     </div>
@@ -588,9 +655,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet'];
-const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu'];
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',karty:'Własne karty',powiadomienia:'Powiadomienia',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet','Własna karta','Deszcz'];
+const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu','Własne karty','Deszcz (2 godziny)'];
 // Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
 (()=>{let h='<span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>',keys=['rot','scr_order'];
   SCRL.forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
@@ -670,9 +737,25 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
 Object.assign(EN,{'Po włączeniu zaktualizuj skrypt Google – instrukcja:':'After turning this on, update the Google script – how:','Urządzenie → Konto Google':'Device → Google account'});
 Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
-Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
+Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, kursy – gdy wybrano waluty, własne karty – gdy jakieś są, a deszcz – gdy się na niego zanosi. Alarm minutnika, powiadomienie i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, rates only when currencies are chosen, custom cards only when there are any, and rain only when it is expected. A timer alarm, a notification and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
 Object.assign(EN,{"Dzisiejsze wydarzenia z wybranych kalendarzy Google.": "Today’s events from the chosen Google calendars.", "Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", "Nieprzeczytane wiadomości z dziś w Odebranych: liczba oraz nadawca i temat trzech najnowszych. Treść wiadomości nigdy nie trafia do urządzenia.": "Unread messages received today in the Inbox: the count plus the sender and subject of the three newest. Message bodies never reach the device.", "Pokazuj nowe wiadomości z Gmaila": "Show new Gmail messages", "Google Tasks: zadania na dziś, zaległe, liczba otwartych i najbliższy termin.": "Google Tasks: tasks due today, overdue, the number of open tasks and the next due date.", "Pokazuj zadania z Google Tasks": "Show tasks from Google Tasks", "Konto Google": "Google account", "Kalendarz, Gmail i Zadania działają przez mały skrypt (Apps Script) na Twoim koncie Google. Skrypt tylko odczytuje dane i odpowiada wyłącznie temu, kto zna token.": "Calendar, Gmail and Tasks work through a small script (Apps Script) in your Google account. The script only reads data and answers only whoever knows the token.", "Usuń przykładowy kod i wklej skrypt (przycisk": "Delete the sample code and paste the script (the", "). Token jest już w nim wpisany. Zapisz (ikona dyskietki).": "button). The token is already in it. Save (disk icon).", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp (ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt:": "and allow access (the “app not verified” warning is about your own script:", "Po zmianie tokenu albo włączeniu Gmaila lub Zadań: wklej nową wersję skryptu, uruchom": "After changing the token or turning on Gmail or Tasks: paste the new script version, run", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", "„Kto ma dostęp: Każdy” oznacza, że adres /exec może wywołać każdy, kto go zna – ale bez tokenu skrypt odpowiada tylko „zły token”. Adres i token są długie i losowe; zna je tylko urządzenie i ten panel (chroniony hasłem). Skrypt zwraca wyłącznie dzisiejsze wydarzenia, liczbę nowych wiadomości z nadawcą i tematem oraz zadania – nigdy treści wiadomości. Google wymaga dla Gmaila szerokiego uprawnienia do poczty, ale kod tylko czyta, a zmienić go możesz tylko Ty. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.": "“Who has access: Anyone” means anyone who knows the /exec address can call it – but without the token the script only answers “zły token” (wrong token). The address and the token are long and random; only the device and this password-protected panel know them. The script returns only today’s events, the number of new messages with sender and subject, and tasks – never message bodies. Google requires a broad mail permission for Gmail, but the code only reads, and only you can change it. Revoke access at myaccount.google.com → Security → Third-party apps & services.", "Średnie kursy walut NBP (tabela A) w złotych – ile kosztuje 1 jednostka waluty, np. 1 EUR = 4,26 zł – oraz cena 1 g złota; wykres z ostatnich 30 notowań. NBP publikuje kursy raz dziennie w dni robocze ok. 12:00, więc urządzenie pobiera je po starcie oraz o 12:20 i 13:20.": "National Bank of Poland average rates (table A) in Polish złoty – the price of 1 unit, e.g. 1 EUR = 4.26 PLN – and the price of 1 g of gold; the chart shows the last 30 quotes. NBP publishes rates once a day on working days at about 12:00, so the device fetches them after start-up and at 12:20 and 13:20.", "Waluty w parze z PLN – do 4 kodów, np. EUR,GBP,USD,GOLD (GOLD = złoto, cena 1 g w zł)": "Currencies against PLN – up to 4 codes, e.g. EUR,GBP,USD,GOLD (GOLD = gold, price of 1 g in PLN)"});
+Object.assign(EN,{"Własne karty":"Custom cards","Powiadomienia":"Notifications","Własna karta":"Custom card","Deszcz (2 godziny)":"Rain (2 hours)","Deszcz":"Rain",
+"Własne ekrany: tytuł, duża wartość, opis i wykres. Treść podaje Twój skrypt Google albo dowolny program zapytaniem HTTP – bez zmiany firmware. Najwyżej 6 kart; każda ma swój czas na ekranie.":"Your own screens: a title, a big value, a description and a chart. The content comes from your Google script or from any program over HTTP – without changing the firmware. Up to 6 cards; each gets its own time on screen.",
+"Na urządzeniu":"On the device","Wyślij przykładową kartę":"Send a sample card",
+"Karty są tylko w pamięci RAM – po restarcie przychodzą od nowa. Karta, której nikt nie odświeży przez dobę, znika.":"Cards live only in RAM – after a restart they arrive again. A card nobody refreshes for a day disappears.",
+"Ze skryptu Google":"From the Google script","Pobieraj karty ze skryptu Google":"Fetch cards from the Google script",
+"W projekcie Apps Script dodaj drugi plik (Pliki + → Skrypt) i wklej do niego swoją funkcję":"In the Apps Script project add a second file (Files + → Script) and paste your function","karty()":"karty()",". Potem uruchom":" into it. Then run","i wdróż nową wersję:":"and deploy a new version:",
+"Zapytaniem HTTP":"Over HTTP","Wyślij POST na adres urządzenia (JSON albo zwykły formularz). Karta o tym samym":"Send a POST to the device address (JSON or a plain form). A card with the same","jest zastępowana w całości.":"is replaced as a whole.",
+"Krótki komunikat na cały ekran na zadany czas – z telefonu, skryptu albo Home Assistant.":"A short full-screen message for a set time – from a phone, a script or Home Assistant.",
+"Wyślij teraz":"Send now","Tytuł":"Title","Od kogo":"From","Treść":"Message","Na ile sekund":"For how many seconds","Ważność":"Priority","Niska (nie pokazuj w nocy)":"Low (not shown at night)","Zwykła":"Normal","Wysoka (pełna jasność)":"High (full brightness)","Wyślij":"Send","Zamknij bieżące":"Close the current one",
+"Z innego urządzenia":"From another device","Telefon (np. Skróty na iPhonie), skrypt albo Home Assistant wysyła POST w sieci domowej. Gdy panel ma hasło, trzeba podać użytkownika „admin” i to hasło.":"A phone (e.g. Shortcuts on iPhone), a script or Home Assistant sends a POST in the home network. If the panel has a password, use the user “admin” and that password.",
+"Home Assistant bez MQTT":"Home Assistant without MQTT",
+"Dwustronne połączenie przez brokera w sieci domowej (np. dodatek Mosquitto). Home Assistant sam pokaże urządzenie: wybór ekranu, jasność, rotację, powiadomienia, minutnik i Pomodoro. Puste pole brokera wyłącza MQTT.":"A two-way connection through a broker in the home network (e.g. the Mosquitto add-on). Home Assistant shows the device by itself: screen choice, brightness, rotation, notifications, timer and Pomodoro. An empty broker field turns MQTT off.",
+"Broker (adres IP albo nazwa)":"Broker (IP address or name)","Użytkownik":"User","Połączenie nie jest szyfrowane, dlatego broker powinien być w Twojej sieci domowej.":"The connection is not encrypted, so the broker should be in your home network.","Tematy MQTT":"MQTT topics",
+"Deszcz na 2 godziny":"Rain for 2 hours","Pokazuj w rotacji tylko wtedy, gdy pada albo zacznie w ciągu 2 godzin":"Show in the rotation only when it rains or will start within 2 hours",
+"Prognoza co 15 minut z Open-Meteo. W Europie Środkowej pochodzi z modelu o takiej dokładności, gdzie indziej jest wyliczana z danych godzinowych.":"A 15-minute forecast from Open-Meteo. In Central Europe it comes from a model of that resolution, elsewhere it is interpolated from hourly data.",
+"W nocy zamiast ekranów pokazuj duży, ciemnoczerwony zegar":"At night show a big dark-red clock instead of the screens","Sprawdź aktualizację":"Check for updates","Ręczna aktualizacja / powrót do oryginału":"Manual update / return to stock"});
 function i18n(){
   document.documentElement.lang=LANG;updFill();
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
@@ -734,13 +817,14 @@ function fill(){
   const d=+S.tm_dur;$('tmH').value=Math.floor(d/3600);$('tmM').value=Math.floor(d/60)%60;$('tmS').value=d%60;
   const known=[...$('tzSel').options].some(o=>o.value===S.tz);
   $('tzSel').value=known?S.tz:'custom';$('tzBox').hidden=known;
-  $('pass').value='';$('admin').value='';
+  $('pass').value='';$('admin').value='';$('mqtt_pass').value='';
+  $('mqtt_pass').placeholder=S.has_mqtt?P('(bez zmian)','(unchanged)'):P('(brak)','(none)');
   $('pass').placeholder=S.has_pass?P('(bez zmian)','(unchanged)'):P('(brak)','(none)');
   $('admin').placeholder=S.has_admin?P('(ustawione – bez zmian)','(set – unchanged)'):P('(brak hasła)','(no password)');
   $('brtQuick').value=S.brightness;
   if(!$('cal_token').value)$('cal_token').value=genToken();
   showScript();
-  scrOrderFill();modes();marks();presetMarks();
+  scrOrderFill();modes();marks();presetMarks();extraHelp();
 }
 // Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
 function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCR.length);
@@ -760,7 +844,7 @@ function modes(){
   $$('[data-tm=start],[data-tm=pause],[data-tm=reset]').forEach(b=>b.hidden=S.tm_mode!=='0');
   $$('[data-sw]').forEach(b=>b.hidden=S.sw_mode==='1');
   for(let i=0;i<6;i++){$('rm'+i+'_n').style.visibility=$('rm'+i+'_rep').value==='6'?'':'hidden'}
-  $('nightBox').style.opacity=$('night_en').checked?1:.45;
+  $('nightClk').style.opacity=$('nightBox').style.opacity=$('night_en').checked?1:.45;
 }
 function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
 
@@ -872,7 +956,7 @@ function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').valu
 function showScript(){$('calScript').textContent=scriptText();
   $('gSvc').textContent=P('Skrypt obejmuje: ','The script covers: ')+[tr('Kalendarz'),$('mail_en').checked&&'Gmail',$('tasks_en').checked&&tr('Zadania')].filter(Boolean).join(', ')+'.'}
 // Instrukcja aktualizacji skryptu po włączeniu Gmaila / Zadań (w ich widokach).
-function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Aktualizacja skryptu – po zmianie tokenu albo włączeniu Gmaila lub Zadań (bez zakładania nowego projektu):','Updating the script – after changing the token or turning on Gmail or Tasks (no new project needed):')+'</b></p><ol class="steps"><li>'+
+function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Aktualizacja skryptu – po zmianie tokenu albo włączeniu Gmaila, Zadań lub własnych kart (bez zakładania nowego projektu):','Updating the script – after changing the token or turning on Gmail, Tasks or custom cards (no new project needed):')+'</b></p><ol class="steps"><li>'+
   P('Zapisz ustawienia, potem ','Save the settings, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w edytorze Apps Script w miejsce starego (Ctrl+A, Ctrl+V), zapisz.','and paste it over the old one in the Apps Script editor (Ctrl+A, Ctrl+V), save.')+'</li>'+
   '<li>'+P('Gdy włączone są Zadania i usługi jeszcze nie ma: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','If Tasks are on and the service is not added yet: on the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>'+
   '<li>'+P('U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp. Bez tego Google nie zapyta o nowe uprawnienia (komunikat „Nie masz uprawnień…”).','At the top choose the function <b>autoryzuj</b> → <b>Run</b> and allow access. Without it Google does not ask for the new permissions (“You do not have permission…”).')+'</li><li>'+
@@ -1019,6 +1103,12 @@ function render(){
     $('fxList').innerHTML=(fx.error?`<p class="msg bad">${esc(fx.error)}</p>`:'')+(rows||'<span class="msg">'+(S.fx_codes?P('Pobieranie…','Loading…'):P('Wpisz kody walut poniżej.','Enter currency codes below.'))+'</span>');
     $('ovFx').innerHTML=rows;$('ovFxBox').hidden=!fx.valid;
     const d=fx.items.find(i=>i.d);$('fxAgo').textContent=(d?P('notowanie ','quote of ')+d.d+' · ':'')+ago(fx.ago)}
+  // własne karty, deszcz, MQTT
+  const cd=n.cards;if(cd){const ce=c.cards&&c.cards.on&&c.cards.error;
+    $('cdList').innerHTML=(ce?`<p class="msg bad">${esc(ce)}</p>`:'')+(cd.map((x,i)=>`<div class="ev"><b>${esc((x.value+' '+x.unit).trim()||'–')}</b><span>${esc(x.title||x.text||x.id)}${x.script?' <span class="msg">'+P('skrypt','script')+'</span>':''}</span><button data-cd="${i}" style="margin-left:auto">${P('Usuń','Remove')}</button></div>`).join('')||'<span class="msg">'+P('Brak kart.','No cards.')+'</span>');
+    $('cdSt').textContent=cd.length?cd.length+' / 6':''}
+  if(n.rain)$('rnNow').textContent=rainText(n.rain);
+  const mq=n.mqtt;if(mq){$('mqSt').textContent=!mq.on?P('wyłączone','off'):mq.connected?P('połączono','connected')+(mq.error?' · '+mq.error:''):mq.error||P('łączenie…','connecting…');$('mqSt').className=mq.connected?'ok':mq.on&&mq.error?'bad':''}
 }
 let pmSeq=null,rmSeq=null;
 const dt=u=>{const d=new Date(u*1000),t=new Date();return (d.toDateString()===t.toDateString()?'':d.toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -1069,11 +1159,67 @@ $('bkImportBtn').onclick=()=>$('bkImport').click();
 $('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
   try{d=JSON.parse(await f.text());if(!d||typeof d!=='object')throw 0}catch(_){flash($('bkImportBtn'),P('To nie jest plik ustawień','This is not a settings file'),'bad');return}
   await bkApply(d,$('bkImportBtn'))};
-async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024).toFixed(0)+' KB';
+// ---- własne karty, powiadomienia, MQTT ----
+const CARD_EX=()=>({id:'prad',title:P('Prąd teraz','Power price'),value:'42',unit:'gr/kWh',text:P('najtaniej do 16:00','cheapest until 16:00'),chart:[22,20,18,17,17,20,34,48,52,44,34,24,18,14,16,24,38,58,66,60,48,38,30,26],mark:14,warn:45});
+async function postJson(path,o){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+  if(!r.ok){let e='HTTP '+r.status;try{e=(await r.json()).error||e}catch(x){}throw new Error(e)}}
+async function send(b,path,o,ok){b.disabled=true;try{await postJson(path,o);flash(b,ok,'ok');poll();setTimeout(shot,500)}catch(e){flash(b,P('Błąd: ','Error: ')+e.message,'bad')}b.disabled=false}
+$('cdTest').onclick=async e=>{await send(e.target,'/api/card',CARD_EX(),P('Wysłano','Sent'));await api('/api/screen',{id:14});poll()};
+$('cdList').onclick=async e=>{const b=e.target.closest('[data-cd]');if(!b)return;await postJson('/api/card',{id:st.cards[+b.dataset.cd].id,remove:true});poll()};
+$('ntSend').onclick=e=>send(e.target,'/api/notify',{title:$('ntTitle').value,message:$('ntText').value||(!$('ntTitle').value?P('Test powiadomienia','Notification test'):''),from:$('ntFrom').value||P('panel','panel'),time:+$('ntTime').value||30,priority:$('ntPrio').value},P('Wysłano','Sent'));
+$('ntClose').onclick=async()=>{await api('/api/notify',{a:'dismiss'});setTimeout(shot,300)};
+function extraHelp(){const h='http://'+location.host,o=JSON.stringify(Object.assign(CARD_EX(),{chart:[22,20,18],mark:2}));
+  $('cdHttp').textContent=`curl -X POST ${h}/api/card -H "Content-Type: application/json" -d '${o}'\n\ncurl -X POST ${h}/api/card -d id=prad -d remove=1`;
+  $('cdFields').innerHTML=[['title, value, unit, text',P('teksty; value to duża wartość','texts; value is the big one')],['chart',P('liczby na wykres (na ekranie do 24 słupków)','numbers for the chart (up to 24 bars on screen)')],['mark',P('numer wyróżnionego słupka, od 0','index of the highlighted bar, from 0')],['warn',P('od tej wartości słupki są w kolorze ostrzegawczym','bars from this value up use the warning colour')],['min',P('podstawa wykresu (domyślnie 0)','base of the chart (0 by default)')],['ttl',P('ważność w sekundach (domyślnie doba)','lifetime in seconds (a day by default)')]].map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('');
+  $('cdScript').textContent=P(`// Karty.gs – każda pozycja listy to osobny ekran.\nfunction karty() {\n  const teraz = new Date(), koniec = new Date(teraz.getFullYear() + 1, 0, 1);\n  return [\n    { id: 'rok', title: 'Nowy Rok', value: Math.ceil((koniec - teraz) / 86400000), unit: 'dni', text: 'do końca roku' }\n    // , { id: 'prad', title: 'Prąd teraz', value: '42', unit: 'gr/kWh', chart: [22, 20, 18], mark: 2, warn: 45 }\n  ];\n}`,`// Cards.gs – every list item is a separate screen. The function must be named karty.\nfunction karty() {\n  const now = new Date(), end = new Date(now.getFullYear() + 1, 0, 1);\n  return [\n    { id: 'year', title: 'New Year', value: Math.ceil((end - now) / 86400000), unit: 'days', text: 'until the end of the year' }\n    // , { id: 'power', title: 'Power price', value: '42', unit: 'c/kWh', chart: [22, 20, 18], mark: 2, warn: 45 }\n  ];\n}`);
+  $('ntHttp').textContent=`curl -X POST ${h}/api/notify -d "title=${P('Pralka','Washing machine')}" -d "message=${P('Pranie gotowe','Laundry is done')}" -d time=30\n\n# title, message, from, time (3-3600 s), priority: low | normal | high`;
+  $('ntHa').textContent=`# configuration.yaml\nrest_command:\n  smalltv_notify:\n    url: ${h}/api/notify\n    method: post\n    content_type: application/json\n    payload: '{"title":{{ title|tojson }},"message":{{ message|tojson }},"from":"Home Assistant"}'`;
+  const b=st&&st.mqtt?st.mqtt.base:'dayseemore/geekmagic';
+  $('mqTopics').textContent=[['status','online / offline'],['state',P('stan w JSON','state as JSON')],['set/screen','weather, timer, calendar, card, rain…'],['set/brightness','0-100'],['set/rotation','ON / OFF'],['set/notify',P('tekst albo JSON jak wyżej','text or JSON as above')],['set/card',P('JSON jak w zakładce Własne karty','JSON as in the Custom cards tab')],['set/timer','start, pause, reset, dismiss'],['set/stopwatch','start, pause, reset'],['set/pomodoro','start, pause, reset, skip']].map(([a,c])=>b+'/'+a+'  – '+c).join('\n')}
+const dur=m=>{m=Math.max(5,Math.round(m/5)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+function rainText(r){if(!r.valid)return r.error?P('Błąd: ','Error: ')+r.error:P('brak danych','no data');
+  if(r.start<0)return P('Bez opadów przez najbliższe 2 godziny.','No rain for the next 2 hours.');
+  const len=(r.open?P('co najmniej ','at least '):P('ok. ','about '))+dur(r.end-r.start),w=r.snow?P('śnieg','snow'):P('deszcz','rain');
+  return r.start?P('Za ok. ','In about ')+dur(r.start)+': '+w+', '+len+'.':P('Teraz pada: ','Falling now: ')+w+P(', jeszcze ',', for ')+len+P('.',' more.')}
+
+// ---- aktualizacja z GitHuba ----
+const REL='https://raw.githubusercontent.com/matbar87/dayseemore-os/main/release/';
+let INFO=null,NEW=null;
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false};
+function upShow(){const n=NEW&&INFO&&newer(NEW.version,INFO.version),fits=n&&NEW.size<=INFO.ota_free;
+  $('upGo').hidden=!fits;$('dotUp').hidden=!n;if(n)$('upGo').textContent=P('Zaktualizuj do ','Update to ')+NEW.version;
+  $('upSt').innerHTML=!NEW?'':n?P('Dostępna wersja ','Version available: ')+`<b>${esc(NEW.version)}</b>`+(fits?'':P(' – nie zmieści się obok obecnej; wgraj ją przez oryginalny firmware (Aktualizacja / powrót do oryginału).',' – it does not fit next to the current one; flash it through the stock firmware (Update / return to stock).')):P('Masz najnowszą wersję.','You have the latest version.')}
+// Raz na 6 godzin (pamiętane w przeglądarce) albo po kliknięciu.
+async function upCheck(btn){try{let c=null;try{c=JSON.parse(localStorage.getItem('gmLatest'))}catch(e){}
+    if(btn||!c||Date.now()-c.t>216e5){const r=await fetch(REL+'latest.json',{cache:'no-store'});if(!r.ok)throw new Error('GitHub '+r.status);
+      c={t:Date.now(),d:await r.json()};try{localStorage.setItem('gmLatest',JSON.stringify(c))}catch(e){}}
+    NEW=c.d;upShow();if(btn)flash(btn,P('Sprawdzono','Checked'),'ok')}
+  catch(e){if(btn)flash(btn,P('Nie udało się sprawdzić: ','Could not check: ')+e.message,'bad')}}
+$('upCheck').onclick=e=>upCheck(e.target);
+$('upGo').onclick=async e=>{const b=e.target,say=(t,c)=>{$('upSt').textContent=t;$('upSt').className='msg '+(c||'')};
+  if(!confirm(P('Zaktualizować firmware do wersji ','Update the firmware to version ')+NEW.version+'?\n\n'+P('Ustawienia zostają. Nie odłączaj zasilania przez ok. minutę.','Settings are kept. Do not unplug the device for about a minute.')))return;
+  b.disabled=$('upCheck').disabled=true;const bar=$('upBar');
+  try{say(P('Pobieram z GitHuba…','Downloading from GitHub…'));
+    const r=await fetch(REL+NEW.file,{cache:'no-store'});if(!r.ok)throw new Error('GitHub '+r.status);const blob=await r.blob();
+    if(blob.size!==NEW.size)throw new Error(P('niepełny plik – spróbuj za kilka minut','incomplete file – try again in a few minutes'));
+    say(P('Wysyłam na urządzenie…','Sending to the device…'));bar.hidden=false;clearTimeout(pollT);clearTimeout(shotT);
+    // Sumę MD5 z latest.json sprawdza urządzenie, zanim cokolwiek podmieni.
+    await new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append('firmware',blob,NEW.file);
+      x.open('POST','/update?size='+NEW.size+'&md5='+NEW.md5);x.upload.onprogress=p=>bar.value=p.loaded/p.total*100;
+      x.onload=()=>x.status===200?ok():no(new Error(x.responseText.replace(/<[^>]*>/g,'')));x.onerror=()=>no(new Error(P('przerwane połączenie','connection lost')));x.send(fd)});
+    say(P('Zapisano. Urządzenie się restartuje, panel wróci sam za ok. pół minuty…','Written. The device is restarting; the panel will come back in about half a minute…'),'ok');
+    try{localStorage.removeItem('gmLatest')}catch(e){}
+    await new Promise(r=>setTimeout(r,12000));
+    for(let i=0;i<40;i++){try{const v=await(await fetch('/api/info',{signal:AbortSignal.timeout(3000)})).json();if(v.version!==INFO.version){location.href='/';return}}catch(e){}await new Promise(r=>setTimeout(r,2000))}
+    say(P('Urządzenie nie wróciło z nową wersją. Sprawdź jego ekran.','The device did not come back with the new version. Check its screen.'),'bad')}
+  catch(x){say(P('Nie zaktualizowano: ','Not updated: ')+x.message+' '+P('Obecny firmware działa dalej.','The current firmware keeps running.'),'bad');poll();shot()}
+  bar.hidden=true;b.disabled=$('upCheck').disabled=false};
+
+async function loadInfo(){try{const i=INFO=await api('/api/info');upShow();const kb=v=>(v/1024).toFixed(0)+' KB';
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}
 i18n();
 route();
-(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();loadStock();setTimeout(shot,300)})();
+(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo().then(()=>upCheck());loadStock();setTimeout(shot,300)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
 </script>
 </body>

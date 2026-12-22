@@ -1,7 +1,6 @@
 #include "fx.h"
-#include <ArduinoJson.h>
-#include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
+#include "http_json.h"
 #include "lang.h"
 #include "settings.h"
 #include "pstr.h"
@@ -46,23 +45,6 @@ bool fetchOne(const char* code, FxItem& it, String& err) {
   char url[96];
   if (gold) snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/cenyzlota/last/%d/?format=json"), FxItem::HIST);
   else snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/exchangerates/rates/A/%s/last/%d/?format=json"), code, FxItem::HIST);
-  WiFiClient client;
-  HTTPClient http;
-  http.setTimeout(8000);
-  http.useHTTP10(true);
-  err = code;
-  err += F(": ");
-  if (!http.begin(client, url)) {
-    err += F("URL");
-    return false;
-  }
-  const int c = http.GET();
-  if (c != HTTP_CODE_OK) {
-    err += c < 0 ? HTTPClient::errorToString(c) : String(F("HTTP ")) + c;
-    if (c == 404) err += Lang::pl ? F(" (nieznany kod?)") : F(" (unknown code?)");
-    http.end();
-    return false;
-  }
   JsonDocument filter;
   if (gold) {
     filter[0]["data"] = true;
@@ -72,11 +54,12 @@ bool fetchOne(const char* code, FxItem& it, String& err) {
     filter["rates"][0]["mid"] = true;
   }
   JsonDocument doc;
-  const DeserializationError de = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-  http.end();
-  if (de) {
-    err += F("JSON ");
-    err += de.c_str();
+  const String e = httpJson(url, doc, filter);
+  if (e.length()) {
+    err = code;
+    err += F(": ");
+    err += e;
+    if (e.endsWith(F(" 404"))) err += Lang::pl ? F(" (nieznany kod?)") : F(" (unknown code?)");
     return false;
   }
   JsonArray a = gold ? doc.as<JsonArray>() : doc["rates"].as<JsonArray>();
@@ -91,7 +74,8 @@ bool fetchOne(const char* code, FxItem& it, String& err) {
     date = o[gold ? "data" : "effectiveDate"] | "";
   }
   if (!n) {
-    err += Lang::pl ? F("brak notowań") : F("no quotes");
+    err = code;
+    err += Lang::pl ? F(": brak notowań") : F(": no quotes");
     return false;
   }
   strcpy(it.code, code);

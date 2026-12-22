@@ -100,8 +100,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.6.1 | 670 096 (`.gz`: 489 483) |
-| Free for OTA while our firmware 0.6.1 runs | 376 832 → stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.7.0 | ≈601 000 (`.gz`: ≈421 000) |
+| Free for OTA while our firmware 0.7.0 runs | 446 464 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -111,12 +111,13 @@ Conclusions:
 * Firmware bigger than 671 744 B would be a **one-way street**: the packed stock image would no longer fit.
   The `/update` page, the device itself (also for `.gz`: size from the gzip trailer) and `tools/check_image.py` **block** such images.
 * Updating "over itself" requires `.gz of the new version ≤ 1 MB − current size`, i.e. in practice firmware
-  ≤ ~620 KB. Current versions (≈670 KB) do not meet that, so newer versions are installed **through the stock
-  firmware**: restore stock from the copy on the device, then the stock `/update`. The `/update` page guides you.
-* Our firmware is installed from the stock firmware **only as `.bin.gz`** (the raw `.bin` exceeds 536 576 B).
-  The biggest items: BearSSL for HTTPS (~90 KB), fonts with Polish characters, mDNS (28 KB), the web panel
-  (gzip). SPIFFS (26 KB), pulled in by TFT_eSPI, was cut out (`tools/tft_no_spiffs.h`), lwIP is the variant
-  without extras (`lm2n`, −10 KB).
+  ≤ ~610 KB. Versions up to 0.6.3 (≈670 KB) did not meet that and went **through the stock firmware**; version 0.7.0 fits
+  with a ~25 KB margin. That is because the web panel (≈41 KB gzipped) moved to the file system, and TFT_eSPI, ESP8266mDNS
+  and elliptic curves in TLS (Google scripts use RSA) were replaced by smaller code of our own or by nothing.
+* The panel in the file system is checked (size and MD5 stored in the firmware). When it is missing or from another version,
+  a small page inside the firmware image answers at `/` and downloads it. Updating never depends on the panel.
+* **From the stock firmware only the `.bin.gz` can be installed** (the raw `.bin` exceeds 536 576 B). The biggest items in the
+  image: BearSSL for HTTPS and the fonts with Polish characters. lwIP is the variant without extras (`lm2n`, −10 KB).
 
 ## 6. Risks and safeguards
 
@@ -167,10 +168,12 @@ and `/backup/fs.bin` and keep them.
 ## 9. Status and what had to be checked on the device
 
 Done and verified in the build environment:
-* compilation (Arduino ESP8266 core 3.1.2, TFT_eSPI 2.5.43, ArduinoJson 7.4.3),
+* compilation (Arduino ESP8266 core 3.1.2, ArduinoJson 7.4.3),
 * screen layouts: the same drawing code (`screen*.cpp`) compiled on a PC in the simulator
   (`tools/sim/`) – previews in `docs/img/`,
-* dates with repetition (`schedule.cpp`): unit tests including the DST change,
+* dates with repetition (`schedule.cpp`), mDNS, MQTT packets and the rain calculation: unit tests (`tools/sim/test.sh`),
+* cards, notifications, rain, MQTT (a real Mosquitto broker): the actual firmware code running on a PC in the ESP8266 core
+  emulator,
 * the web panel in Chromium against a mock API (saving settings, themes, city search, Wi-Fi scan),
 * bootloader and header identical to stock; OTA budget in both directions with a margin,
 * the `/update` page logic in Chromium against a mock device: lets through the stock image (recognised as
@@ -179,8 +182,8 @@ Done and verified in the build environment:
 * gzip from the browser and `gzip -9` unpack with the bootloader's `uzlib` code byte for byte.
 
 Originally not verifiable without the device (to check at the first start, ideally with UART attached):
-* display colors and orientation (`TFT_RGB_ORDER`, `TFT_INVERSION_ON`, `setRotation`). If wrong,
-  only the flags in `build.sh` need fixing,
+* version 0.7.0: the new display driver (`st7789.cpp`, same registers as before), the `.local` name, MQTT with Home Assistant,
+* display colors and orientation (registers in `st7789.cpp`),
 * backlight polarity,
 * the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),
 * stability with Wi-Fi + web server + display (RAM), especially the screenshot for the panel (2 sprites, ~16 KB),
@@ -190,6 +193,6 @@ Originally not verifiable without the device (to check at the first start, ideal
 ## 10. Directions
 
 On this base you can build your own "screens": clock, weather (e.g. Open-Meteo without an API key), showing
-photos/GIFs from the existing album in LittleFS, counters, notifications, MQTT/Home Assistant,
-a REST API for sending text/images. RAM is the limit (~40 KB of free heap while running).
+photos/GIFs from the existing album in LittleFS, counters, a REST API for sending images.
+Content without changing the firmware: [custom cards and notifications](INTEGRATIONS.md). RAM is the limit (~40 KB of free heap while running).
 A full 240×240×16-bit frame buffer (115 KB) does not fit, so we draw directly or with small sprites.

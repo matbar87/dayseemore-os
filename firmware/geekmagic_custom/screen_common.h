@@ -10,7 +10,8 @@
 //    cold = przerwa / spadek, muted = nieaktywne (pauza, oczekiwanie);
 //  - alert (jedyny kolor spoza motywu) tylko dla prawdziwych problemów: brak sieci, straty,
 //    zaległe zadania, przypomnienie czeka na potwierdzenie;
-//  - poza zasadami: skala jakości powietrza (EAQI), ikony pogody, kolory wydarzeń z Google.
+//  - poza zasadami: skala jakości powietrza (EAQI), ikony pogody, kolory wydarzeń z Google
+//    i zegar nocny (ciemna czerwień na czerni).
 struct Colors {
   uint16_t bg, card, text, muted, accent, cold, warm, alert;
   bool light;  // jasne tło (motyw "Jasny")
@@ -36,6 +37,11 @@ void fitText(Canvas& c, char* s, const uint8_t* font, int maxW);
 void dayHhmm(char* buf, size_t n, long long t, long long now);
 // Zawijanie tytułu do 2 linii (po słowach); nadmiar kończy się kropką. l1, l2: bufory n bajtów.
 void wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1, char* l2, size_t n);
+// Zawijanie po słowach do maks. maxLines linii (każda do 64 bajtów); nadmiar w ostatniej linii
+// kończy się kropką. Zwraca liczbę linii.
+int wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (*out)[64], int maxLines);
+// Ikona pogody 64x64 (kod WMO) na tle bg.
+void weatherIcon(Canvas& c, int x, int y, int code, bool day, const Theme& t, uint32_t bg);
 // Nagłówek ekranu: nazwa po lewej, zegar po prawej (y 30).
 void header(Canvas& c, const ScreenState& s, const char* name, const Colors& k);
 // Pasek postępu 0..1000 (‰), wysokość 6, na tle karty.

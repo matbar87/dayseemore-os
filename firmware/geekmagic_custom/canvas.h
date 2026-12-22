@@ -28,6 +28,8 @@ class Canvas {
   // fill=false: rysowane są tylko litery (tekst na świeżo zamalowanym kafelku; pola mogą na siebie zachodzić).
   virtual void text(const char* s, int x, int y, const uint8_t* font, uint16_t fg, uint16_t bg,
                     TextDatum datum, int padding = 0, bool fill = true) = 0;
+  // Tekst powiększony (pct = 100-250 %) od x, na tle bg; do dużych cyfr zegara nocnego bez osobnej czcionki.
+  virtual void textScaled(const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg, uint16_t bg) = 0;
   virtual int textWidth(const char* s, const uint8_t* font) = 0;
 
   // Warstwa pozaekranowa (na urządzeniu: sprite 16 bit) - do ikon z nakładającymi się kształtami.

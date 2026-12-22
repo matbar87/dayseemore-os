@@ -54,6 +54,9 @@ class ShiftedCanvas : public Canvas {
             int padding, bool fill) override {
     in_.text(s, x, y - dy_, font, fg, bg, datum, padding, fill);
   }
+  void textScaled(const char* s, int x, int base, const uint8_t* font, int pct, uint16_t fg, uint16_t bg) override {
+    in_.textScaled(s, x, base - dy_, font, pct, fg, bg);
+  }
   int textWidth(const char* s, const uint8_t* font) override { return in_.textWidth(s, font); }
   Canvas* createLayer(int w, int h) override { return in_.createLayer(w, h); }
   void pushLayer(Canvas* layer, int x, int y) override { in_.pushLayer(layer, x, y - dy_); }
