@@ -25,7 +25,8 @@ int calPage = 0;  // która pozycja kalendarza jest w karcie
 uint32_t calPageMs = 0;
 uint32_t shownSinceMs = 0;
 int cardPage = 0;  // która własna karta jest na ekranie
-bool held = false;  // ekran wybrany ręcznie (albo przez przypomnienie): zegar nocny czeka minutę
+bool held = false;  // ekran wybrany ręcznie (albo przez przypomnienie): zegar nocny czeka minutę...
+uint32_t heldMs = 0;  // ...od tej chwili (shownSinceMs przesuwa się przy każdej zmianie ekranu)
 bool nightShown = false, noticeShown = false;
 
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
@@ -145,7 +146,7 @@ int nightAdjusted() { return Ui::night() ? settings.nightBrightness : settings.b
 // Zegar nocny zastępuje rotację; ustępuje ręcznie wybranemu ekranowi (na minutę), Pomodoro
 // i minutnikowi ustawionemu ręcznie. Alarm i powiadomienia mają pierwszeństwo wcześniej, w Ui::loop().
 bool nightClock() {
-  if (held && millis() - shownSinceMs >= 60000UL) held = false;
+  if (held && millis() - heldMs >= 60000UL) held = false;
   return settings.nightClock && !held && Ui::night() && !Pomodoro::active() && !(settings.tmMode == 0 && Timers::timerActive());
 }
 
@@ -195,7 +196,7 @@ void Ui::show(int screen) {
   cardPage = 0;
   held = true;
   needFull = true;
-  shownSinceMs = millis();
+  shownSinceMs = heldMs = millis();
 }
 
 void Ui::redraw() { needFull = true; }

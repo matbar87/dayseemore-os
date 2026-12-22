@@ -233,6 +233,7 @@ static void handleSettingsPost() {
     if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en" || k == "cards_en") calChanged = true;
     if (k.startsWith("mqtt_") || k == "hostname") mqttChanged = true;
     if (k == "fx_codes") Fx::refreshNow();
+    if (k == "cards_en" && !settings.cardsEn) Cards::fromScript(JsonVariantConst());  // znikają od razu
   }
   const bool save = !server.hasArg("nosave");
   if (save && !settings.save()) {
@@ -374,13 +375,11 @@ static void handleAction() {
 }
 
 // Treść zapytania: JSON albo zwykły formularz (pola jako napisy).
-static void bodyTo(JsonDocument& doc) {
-  if (server.hasArg("plain") && server.arg("plain").startsWith("{")) {
-    parseJson(server.arg("plain").c_str(), doc);
-    return;
-  }
+static bool bodyTo(JsonDocument& doc) {
+  if (server.hasArg("plain") && server.arg("plain").startsWith("{")) return parseJson(server.arg("plain").c_str(), doc);
   for (int i = 0; i < server.args(); i++)
     if (server.argName(i) != "plain") doc[server.argName(i)] = server.arg(i);
+  return true;
 }
 
 static void sendResult(const char* err) {
@@ -472,8 +471,7 @@ constexpr Route ROUTES[] PROGMEM = {
     {"/api/card", HTTP_POST, []() {
         if (!auth()) return;
         JsonDocument d;
-        bodyTo(d);
-        sendResult(Cards::put(d.as<JsonVariantConst>()));
+        sendResult(bodyTo(d) ? Cards::put(d.as<JsonVariantConst>()) : TR("błąd w JSON", "invalid JSON"));
       }},
     {"/api/notify", HTTP_POST, []() {
         if (!auth()) return;
@@ -482,8 +480,7 @@ constexpr Route ROUTES[] PROGMEM = {
           return sendOk();
         }
         JsonDocument d;
-        bodyTo(d);
-        sendResult(Notify::push(d.as<JsonVariantConst>()));
+        sendResult(bodyTo(d) ? Notify::push(d.as<JsonVariantConst>()) : TR("błąd w JSON", "invalid JSON"));
       }},
     {"/api/reminder", HTTP_POST, []() {
        if (!auth()) return;

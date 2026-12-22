@@ -4,4 +4,5 @@
 
 namespace Mdns {
   void loop();
+  void restart();  // po zamknięciu wszystkich gniazd UDP (aktualizacja): otwórz od nowa
 }

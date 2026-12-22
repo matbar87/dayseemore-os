@@ -1,2 +1,2 @@
-db5348e0e68f61db53fc8cd52e763344942b8b4e3fe3557bfd74bfd40b9b4436  dayseemore-os-v0.7.0.bin.gz
-0ccaabd48142e0a34f83ec74fcf6acace438c94e2e8f54c087e56d71dbcaa922  panel.gz
+91eb68b518e98a4976af29f01908b273c00cc4ee56d683e3086a56da65b166cb  dayseemore-os-v0.7.0.bin.gz
+e3acebc524a764d807a6a2a718f157be185aae383e6a6c718af3e1b763d33f2a  panel.gz

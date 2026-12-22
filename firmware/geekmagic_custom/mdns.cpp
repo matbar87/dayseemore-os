@@ -22,6 +22,8 @@ void sendTo(IPAddress ip, uint16_t port, const uint8_t* d, size_t n) {
 }
 }  // namespace
 
+void Mdns::restart() { boundIp = 0; }
+
 void Mdns::loop() {
   const uint32_t ip = WiFi.status() == WL_CONNECTED ? (uint32_t)WiFi.localIP() : 0;
   if (ip != boundIp) {

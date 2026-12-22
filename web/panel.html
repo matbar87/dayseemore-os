@@ -1190,13 +1190,17 @@ function upShow(){const n=NEW&&INFO&&newer(NEW.version,INFO.version),fits=n&&NEW
   $('upGo').hidden=!fits;$('dotUp').hidden=!n;if(n)$('upGo').textContent=P('Zaktualizuj do ','Update to ')+NEW.version;
   $('upSt').innerHTML=!NEW?'':n?P('Dostępna wersja ','Version available: ')+`<b>${esc(NEW.version)}</b>`+(fits?'':P(' – nie zmieści się obok obecnej; wgraj ją przez oryginalny firmware (Aktualizacja / powrót do oryginału).',' – it does not fit next to the current one; flash it through the stock firmware (Update / return to stock).')):P('Masz najnowszą wersję.','You have the latest version.')}
 // Raz na 6 godzin (pamiętane w przeglądarce) albo po kliknięciu.
-async function upCheck(btn){try{let c=null;try{c=JSON.parse(localStorage.getItem('gmLatest'))}catch(e){}
-    if(btn||!c||Date.now()-c.t>216e5){const r=await fetch(REL+'latest.json',{cache:'no-store'});if(!r.ok)throw new Error('GitHub '+r.status);
+async function upLoad(now){let c=null;try{c=JSON.parse(localStorage.getItem('gmLatest'))}catch(e){}
+    if(now||!c||Date.now()-c.t>216e5){const r=await fetch(REL+'latest.json',{cache:'no-store'});if(!r.ok)throw new Error('GitHub '+r.status);
       c={t:Date.now(),d:await r.json()};try{localStorage.setItem('gmLatest',JSON.stringify(c))}catch(e){}}
-    NEW=c.d;upShow();if(btn)flash(btn,P('Sprawdzono','Checked'),'ok')}
+    NEW=c.d;upShow()}
+async function upCheck(btn){try{await upLoad(btn);if(btn)flash(btn,P('Sprawdzono','Checked'),'ok')}
   catch(e){if(btn)flash(btn,P('Nie udało się sprawdzić: ','Could not check: ')+e.message,'bad')}}
 $('upCheck').onclick=e=>upCheck(e.target);
 $('upGo').onclick=async e=>{const b=e.target,say=(t,c)=>{$('upSt').textContent=t;$('upSt').className='msg '+(c||'')};
+  // Poprzednie wydanie znika z GitHuba, więc zapamiętana informacja mogła się zestarzeć.
+  try{await upLoad(1)}catch(x){return say(P('Nie udało się sprawdzić: ','Could not check: ')+x.message,'bad')}
+  if(b.hidden)return;
   if(!confirm(P('Zaktualizować firmware do wersji ','Update the firmware to version ')+NEW.version+'?\n\n'+P('Ustawienia zostają. Nie odłączaj zasilania przez ok. minutę.','Settings are kept. Do not unplug the device for about a minute.')))return;
   b.disabled=$('upCheck').disabled=true;const bar=$('upBar');
   try{say(P('Pobieram z GitHuba…','Downloading from GitHub…'));

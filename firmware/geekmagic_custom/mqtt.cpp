@@ -80,7 +80,7 @@ struct Entity {
 #define VAL(f) "\"stat_t\":\"~/state\",\"val_tpl\":\"{{value_json." f "}}\""
 const Entity ENTITIES[] PROGMEM = {
     {"select", "screen", "Ekran", "Screen", "\"cmd_t\":\"~/set/screen\"," VAL("screen") ",\"ops\":["},
-    {"number", "brightness", "Jasność", "Brightness", "\"cmd_t\":\"~/set/brightness\"," VAL("brightness") ",\"unit_of_meas\":\"%\",\"max\":100"},
+    {"number", "brightness", "Jasność", "Brightness", "\"cmd_t\":\"~/set/brightness\"," VAL("brightness") ",\"unit_of_meas\":\"%\",\"min\":0,\"max\":100"},
     {"switch", "rotation", "Rotacja ekranów", "Screen rotation", "\"cmd_t\":\"~/set/rotation\"," VAL("rotation")},
     {"notify", "notify", "Powiadomienie", "Notification", "\"cmd_t\":\"~/set/notify\""},
     {"button", "tm_start", "Minutnik: start", "Timer: start", "\"cmd_t\":\"~/set/timer\",\"pl_prs\":\"start\""},

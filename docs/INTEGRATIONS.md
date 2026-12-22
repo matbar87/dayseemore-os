@@ -57,7 +57,8 @@ curl -X POST http://IP/api/notify -d a=dismiss              # close the current 
 | `time` | for how many seconds, 3–3600 (30 by default) |
 | `priority` | `low` – not shown at night, `normal`, `high` – warning colour, full brightness, ahead of others in the queue |
 
-The message takes over the screen, then the usual rotation returns. The queue holds 4. A timer alarm goes first.
+The message takes over the screen, then the usual rotation returns. The queue holds 4; when it is full,
+a high-priority message replaces the last ordinary one. A timer alarm goes first.
 
 Home Assistant without MQTT (`configuration.yaml`):
 

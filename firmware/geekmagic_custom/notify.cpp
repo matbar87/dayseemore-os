@@ -23,6 +23,7 @@ const char* Notify::push(JsonVariantConst o, const char* defaultFrom) {
   const String prio = o["priority"] | "normal";
   if (prio == F("low") && Ui::night()) return nullptr;
   const bool high = prio == F("high");
+  if (used == MAX && high && !q[MAX - 1]->high) delete q[--used];  // ważne wypiera ostatnie zwykłe
   if (used == MAX) return TR("kolejka powiadomień jest pełna", "the notification queue is full");
   Item* n = new (std::nothrow) Item;
   if (!n) return TR("za mało pamięci", "not enough memory");
@@ -38,6 +39,11 @@ const char* Notify::push(JsonVariantConst o, const char* defaultFrom) {
     for (pos = 0; pos < used && q[pos]->high; pos++) {}
   for (int i = used++; i > pos; i--) q[i] = q[i - 1];
   q[pos] = n;
+  if (!pos && used > 1 && q[1]->shownAt) {  // przerwane wróci na resztę swojego czasu
+    const uint32_t shown = millis() - q[1]->shownAt;
+    q[1]->showMs = q[1]->showMs > shown + 3000 ? q[1]->showMs - shown : 3000;
+    q[1]->shownAt = 0;
+  }
   version++;
   return nullptr;
 }

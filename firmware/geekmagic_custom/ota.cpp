@@ -8,6 +8,7 @@
 #include <memory>
 #include "image_check.h"
 #include "lang.h"
+#include "mdns.h"
 #include "panel_file.h"
 
 // Komunikat w języku ustawień (oba warianty we flash).
@@ -133,6 +134,7 @@ void handleUpload() {
     }
     updating = true;
     WiFiUDP::stopAll();
+    Mdns::restart();  // odrzucony plik nie restartuje urządzenia, a nazwa .local ma działać dalej
     if (up.name == "filesystem") {
       lastError = F("Wgrywanie obrazu systemu plikow jest wylaczone (zapis na zywa partycje grozi utrata danych). "
                     "Kopie LittleFS mozna przywrocic przez UART (esptool).");

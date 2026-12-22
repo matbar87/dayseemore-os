@@ -57,7 +57,8 @@ curl -X POST http://IP/api/notify -d a=dismiss              # zamknięcie bież�
 | `time` | na ile sekund, 3–3600 (domyślnie 30) |
 | `priority` | `low` – nie pokazuj w nocy, `normal`, `high` – kolor ostrzegawczy, pełna jasność, przed innymi w kolejce |
 
-Komunikat przejmuje ekran, a potem wraca zwykła rotacja. W kolejce mieszczą się 4. Alarm minutnika ma pierwszeństwo.
+Komunikat przejmuje ekran, a potem wraca zwykła rotacja. W kolejce mieszczą się 4; gdy jest pełna,
+ważny komunikat wypiera ostatni zwykły. Alarm minutnika ma pierwszeństwo.
 
 Home Assistant bez MQTT (`configuration.yaml`):
 

@@ -24,6 +24,7 @@ bool force[P_COUNT] = {true, true, true, true};
 uint32_t lastAttemptMs[P_COUNT] = {}, lastOkMs = 0;
 char cardsError[64] = "";
 bool failed[P_COUNT];  // ostatnie pobieranie części nie doszło do skutku (ponów po 2 min)
+bool cardsAloneFailed = false;  // same karty też się nie pobrały: następna próba po pełnym interwale
 bool everOk = false;
 int lastYday = -1;
 // Poprzedni start zakończył się awarią w trakcie połączenia TLS: kolejna próba dopiero po przerwie
@@ -212,6 +213,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
     failed[P_MAIL] |= wantMail;
     failed[P_TASKS] |= wantTasks;
     failed[P_CARDS] |= wantCards;
+    if (wantCards) cardsAloneFailed = !wantCal && !wantMail && !wantTasks;
     changed = true;
     return;
   }
@@ -299,7 +301,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
 // (po nieudanym połączeniu - 2 min; błąd zgłoszony przez skrypt czeka pełny interwał).
 bool due(int p, int minutes) {
   const uint32_t interval = (uint32_t)minutes * 60000UL;
-  const uint32_t wait = failed[p] ? min<uint32_t>(120000UL, interval) : interval;
+  const uint32_t wait = failed[p] && !(p == P_CARDS && cardsAloneFailed) ? min<uint32_t>(120000UL, interval) : interval;
   return force[p] || lastAttemptMs[p] == 0 || millis() - lastAttemptMs[p] >= wait;
 }
 
@@ -358,7 +360,8 @@ void Calendar::loop() {
   const bool c = due(P_CAL, settings.calInterval);
   const bool m = settings.mailEn && due(P_MAIL, settings.mailInterval);
   const bool k = settings.tasksEn && due(P_TASKS, settings.tasksInterval);
-  const bool w = settings.cardsEn && due(P_CARDS, settings.cardsInterval);
+  // Wolna funkcja karty() nie może zatrzymać kalendarza: po nieudanym pobraniu karty idą osobnym zapytaniem.
+  const bool w = settings.cardsEn && due(P_CARDS, settings.cardsInterval) && !(failed[P_CARDS] && (c || m || k));
   if (!c && !m && !k && !w) return;
   const bool want[P_COUNT] = {c, m, k, w};
   for (int p = 0; p < P_COUNT; p++)
