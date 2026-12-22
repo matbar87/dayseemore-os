@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Narzędzia systemowe
-        run: sudo apt-get update && sudo apt-get install -y universal-ctags python3-pil python3-pip && sudo python3 -m pip install --break-system-packages zopfli==0.2.3.post1
+        run: sudo apt-get update && sudo apt-get install -y universal-ctags libbearssl-dev python3-pil python3-pip && sudo python3 -m pip install --break-system-packages zopfli==0.2.3.post1
 
       - name: Pamięć podręczna SDK (rdzeń ESP8266, biblioteki, arduino-cli)
         uses: actions/cache@v4
@@ -29,11 +29,12 @@ jobs:
           path: .sdk
           key: sdk-${{ hashFiles('tools/setup_toolchain.sh') }}
 
-      - name: Testy na PC (sprawdzanie obrazów, harmonogramy, symulator ekranu)
+      - name: Testy na PC (harmonogramy, symulator ekranu, protokoły urządzeń domowych)
         run: |
           g++ -std=c++17 -I tools/sim -I firmware/geekmagic_custom tools/sim/test_schedule.cpp firmware/geekmagic_custom/schedule.cpp -o /tmp/test_schedule
           /tmp/test_schedule
           bash tools/sim/render.sh /tmp/sim_img
+          tools/test_home/run.sh   # protokoły ekranu „Dom”
 
       - name: Build firmware (+ check_image.py)
         run: ./build.sh

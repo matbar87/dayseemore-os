@@ -13,3 +13,6 @@
 #define strlen_P strlen
 #define memcpy_P memcpy
 #define snprintf_P snprintf
+#define strcpy_P strcpy
+#define strncmp_P strncmp
+#define strstr_P strstr

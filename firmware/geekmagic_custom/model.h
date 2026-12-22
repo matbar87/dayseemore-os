@@ -195,3 +195,16 @@ struct NetData {
   int lost = 0;             // strat w historii
   long upSec = 0;           // od kiedy internet działa bez przerwy (s), -1 = nie działa
 };
+
+// Ekran "Dom" (home.cpp): urządzenia z sieci lokalnej i ich stan.
+enum HomeTone : uint8_t { HT_WAIT = 0, HT_OFFLINE, HT_OFF, HT_ON, HT_WARN, HT_ALERT };
+struct HomeItem {
+  char name[25] = "";       // UTF-8, przycięta
+  char value[32] = "";      // gotowy opis stanu, np. "wł. · 45 W"
+  HomeTone tone = HT_WAIT;
+};
+struct HomeView {
+  static const int MAX = 24;
+  int count = 0;
+  const HomeItem* it[MAX];
+};

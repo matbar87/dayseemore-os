@@ -17,9 +17,11 @@ TFT_FLAGS="-DUSER_SETUP_LOADED=1 -DST7789_DRIVER=1 -DTFT_WIDTH=240 -DTFT_HEIGHT=
 
 python3 -I "$ROOT/tools/make_web.py"   # panel WWW -> web_panel.h (gzip)
 mkdir -p "$ROOT/build"
+# build.float: bez obsługi %f w scanf (nieużywana, ok. 3 KB); printf jej potrzebuje.
 ARDUINO_DIRECTORIES_USER="$SDK" ARDUINO_DIRECTORIES_DATA="$SDK/data" \
 "$SDK/arduino-cli" compile --fqbn "$FQBN" \
   --build-property "build.extra_flags=$TFT_FLAGS" \
+  --build-property "build.float=-u _printf_float" \
   --build-property "runtime.tools.ctags.path=${CTAGS_DIR:-$(dirname "$(command -v ctags)")}" \
   --output-dir "$ROOT/build" "$ROOT/firmware/geekmagic_custom" "$@"
 

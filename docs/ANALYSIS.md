@@ -114,8 +114,9 @@ Conclusions:
   ≤ ~620 KB. Current versions (≈670 KB) do not meet that, so newer versions are installed **through the stock
   firmware**: restore stock from the copy on the device, then the stock `/update`. The `/update` page guides you.
 * Our firmware is installed from the stock firmware **only as `.bin.gz`** (the raw `.bin` exceeds 536 576 B).
-  The biggest items: BearSSL for HTTPS (~90 KB), fonts with Polish characters, mDNS (28 KB), the web panel
-  (gzip). SPIFFS (26 KB), pulled in by TFT_eSPI, was cut out (`tools/tft_no_spiffs.h`), lwIP is the variant
+  The biggest items: BearSSL for HTTPS (~90 KB), fonts with Polish characters, the web panel
+  (gzip). The ESP8266mDNS library (~20 KB) was replaced by a small `mdns.cpp`, and the unused stack unwinder and
+  `%f` in scanf are not linked (~12 KB). SPIFFS (26 KB), pulled in by TFT_eSPI, was cut out (`tools/tft_no_spiffs.h`), lwIP is the variant
   without extras (`lm2n`, −10 KB).
 
 ## 6. Risks and safeguards

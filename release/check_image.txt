@@ -1,12 +1,12 @@
 
-== dayseemore-os-v0.6.3.bin.gz
-   rozmiar: 670544 B (gzip: 489854 B)
+== dayseemore-os-v0.7.0.bin.gz
+   rozmiar: 665760 B (gzip: 488897 B)
    nagłówek: segmenty=2 tryb=DIO flash=4096 KB entry=0x4010f480
    wgranie przez /update (działający fw 505200 B, limit wg strony stocku 536576 B):
-     OK - ten plik (489854 B) się zmieści
-   po wgraniu zostanie na kolejne OTA: 376832 B
+     OK - ten plik (488897 B) się zmieści
+   po wgraniu zostanie na kolejne OTA: 380928 B
      OK - powrót do oryginału możliwy jako .bin.gz (363845 B; wymagany zapas 376832 B)
    - eboot: Arduino ESP8266 core 3.1.x (taki sam jak w stocku)
    - rozpoznano: ten projekt (Dayseemore OS)
-   - wersja tej wielkości NIE zaktualizuje się bezpośrednio sama na siebie (489854 B .gz > 376832 B wolnego): aktualizacje w dwóch krokach - powrót do oryginału, potem /update oryginału
+   - wersja tej wielkości NIE zaktualizuje się bezpośrednio sama na siebie (488897 B .gz > 380928 B wolnego): aktualizacje w dwóch krokach - powrót do oryginału, potem /update oryginału
    WYNIK: BEZPIECZNY

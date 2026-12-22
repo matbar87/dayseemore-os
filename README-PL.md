@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.6.3. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.7.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.6.3.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.7.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -46,6 +46,9 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   i skali jakości powietrza),
 * **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
 * **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
+* **Dom**: stan urządzeń w sieci domowej, czytany wprost, bez chmury i bez Home Assistant – gniazdka Tuya (z mocą),
+  klimatyzacje Gree / Sinclair, oczyszczacze i odkurzacze Xiaomi, Chromecast / Nest Hub, Sonos / SYMFONISK.
+  Instrukcja: [docs/HOME-PL.md](docs/HOME-PL.md),
 * przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,
   okna czasowe – np. Pomodoro tylko 8:00–17:00),
 * przesunięcie obrazu w górę (domyślnie 8 px, panel → Wygląd), bo obudowa zasłania dolne linie matrycy,
@@ -138,6 +141,8 @@ firmware/geekmagic_custom/   kod firmware:
   screen.cpp, screen_tools.cpp układ ekranów (pogoda / minutnik, stoper, alarm) - wspólny z symulatorem
   ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny
   weather.cpp                  Open-Meteo: prognoza i jakość powietrza
+  home.cpp, home_proto.cpp     ekran Dom: szukanie i odczyt urządzeń, protokoły (Tuya, Gree, miIO, Cast, Sonos)
+  mdns.cpp                     http://<nazwa>.local/ i zapytania mDNS
   timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
   settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
   ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
@@ -145,13 +150,14 @@ web/panel.html, update.html  panel WWW i strona /update (pakowane gzipem do web_
 fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
                              rysowany przez font_render.cpp (wspólny z symulatorem)
 tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/)
+tools/test_home/             testy protokołów ekranu Dom na PC i emulatory urządzeń
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
 tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
-docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google); wersje polskie: *-PL.md
+docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), HOME.md (urządzenia); wersje polskie: *-PL.md
 ```
 
 ## Licencja i zastrzeżenia
