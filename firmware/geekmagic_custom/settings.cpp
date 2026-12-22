@@ -80,7 +80,6 @@ constexpr Field FIELDS[] PROGMEM = {
     SCR_FIELDS(11),
     SCR_FIELDS(12),
     SCR_FIELDS(13),
-    SCR_FIELDS(14),
     {"scr_order", T_STR, 0, &settings.scrOrder, 0, 40},
     {"pomo_work", T_INT, 0, &settings.pomoWork, 1, 180},
     {"pomo_break", T_INT, 0, &settings.pomoBreak, 1, 60},
@@ -231,16 +230,16 @@ String readFile(const char* path) {
   return s;
 }
 
-}  // namespace
-
-void jsonStr(String& out, const char* s) {
+void jsonString(String& out, const String& v) {
   out += '"';
-  for (; *s; s++) {
-    if (*s == '"' || *s == '\\') out += '\\';
-    if ((uint8_t)*s >= 0x20) out += *s;
+  for (char c : v) {
+    if (c == '"' || c == '\\') out += '\\';
+    if ((uint8_t)c >= 0x20) out += c;
   }
   out += '"';
 }
+
+}  // namespace
 
 void Settings::load() {
   // 1) Wartości domyślne z plików oryginalnego firmware (tylko odczyt).
@@ -281,8 +280,8 @@ void Settings::load() {
 
 // Zapis atomowy: najpierw plik tymczasowy (sprawdzamy, czy zapisał się w całości), potem
 // zamiana nazwy (LittleFS podmienia plik atomowo). Brak miejsca albo zanik zasilania w trakcie
-// zapisu zostawia poprzedni, kompletny plik.
-bool writeFile(const char* path, const String& content) {
+// zapisu zostawia poprzednią, kompletną konfigurację.
+static bool writeConfig(const String& content) {
   static const char TMP[] = OWN_DIR "/config.tmp";
   LittleFS.mkdir(OWN_DIR);
   File f = LittleFS.open(TMP, "w");
@@ -295,7 +294,7 @@ bool writeFile(const char* path, const String& content) {
     ok = chk && chk.size() == content.length();
     if (chk) chk.close();
   }
-  if (ok) ok = LittleFS.rename(TMP, path);
+  if (ok) ok = LittleFS.rename(TMP, OWN_CONFIG);
   if (!ok) LittleFS.remove(TMP);
   return ok;
 }
@@ -312,7 +311,7 @@ bool Settings::save() const {
     out += valueOf(fld);
     out += '\n';
   }
-  if (!writeFile(OWN_CONFIG, out)) return false;
+  if (!writeConfig(out)) return false;
   fresh = false;
   return true;
 }
@@ -329,7 +328,7 @@ void Settings::toJson(String& out) const {
     out += '"';
     out += fld.key;
     out += F("\":");
-    jsonStr(out, valueOf(fld).c_str());
+    jsonString(out, valueOf(fld));
   }
   out += F(",\"has_pass\":");
   out += pass.length() ? "true" : "false";
@@ -392,8 +391,7 @@ bool Settings::factoryReset(bool keepWifi) {
   } else if (!keepWifi) {
     out = F("nowifi=1\n");  // start w trybie punktu dostępowego do ponownej konfiguracji
   }
-  if (!writeFile(OWN_CONFIG, out)) return false;
-  LittleFS.remove(OWN_HOME);  // lista urządzeń domowych zawiera ich klucze
+  if (!writeConfig(out)) return false;
   fresh = false;
   return true;
 }

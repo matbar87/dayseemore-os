@@ -6,7 +6,7 @@
 
 | Plik | Co to jest | Kiedy go użyć |
 |---|---|---|
-| **`dayseemore-os-v0.7.0.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` **oryginalnego** firmware |
+| **`dayseemore-os-v0.6.3.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` **oryginalnego** firmware |
 | `SHA256SUMS.txt` | suma SHA-256 pliku powyżej | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
 | `check_image.txt` | wynik `tools/check_image.py` (musi kończyć się `WYNIK: BEZPIECZNY`) | do wglądu |
 | *(nie ma go w repozytorium)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | oryginalny firmware GeekMagic 9.0.50 – pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) i rozpakuj | **powrót do oryginału** i **kopia oryginału w urządzeniu** (przywracanie jednym kliknięciem) |
@@ -24,7 +24,7 @@ strona `/update` Dayseemore OS w razie potrzeby sama go skompresuje. Oczekiwana 
 
 1. Ustal adres IP urządzenia (oryginał pokazuje go na ekranie; jest też na liście klientów w routerze).
 2. Otwórz w przeglądarce `http://<IP urządzenia>/update` (strona aktualizacji oryginału).
-3. Wybierz **`dayseemore-os-v0.7.0.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
+3. Wybierz **`dayseemore-os-v0.6.3.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
    minucie urządzenie uruchomi się ponownie z Dayseemore OS.
 4. Otwórz `http://<IP urządzenia>/` (albo `http://geekmagic.local/`). Jeśli urządzenie nie połączy się z Wi-Fi,
    połącz telefon z siecią `GeekMagic-Setup` i otwórz http://192.168.4.1.

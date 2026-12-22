@@ -115,8 +115,7 @@ Wnioski:
   przywrócenie oryginału z kopii w urządzeniu, potem `/update` oryginału. Strona `/update` prowadzi przez to.
 * Wersja 0.3.0 ma ≈656 KB, więc **z oryginału wgrywamy ją wyłącznie jako `.bin.gz`** (surowy `.bin` przekracza 536 576 B).
   Do granicy drogi powrotu zostaje ~15 KB. Największe pozycje: BearSSL dla HTTPS kalendarza (~90 KB), czcionki
-  z polskimi znakami (55 KB), panel WWW (gzip). Od wersji 0.7.0 bibliotekę ESP8266mDNS (~20 KB) zastępuje mały `mdns.cpp`,
-  a nieużywane zwijanie stosu i `%f` w scanf nie są dołączane (~12 KB). SPIFFS (26 KB), dołączany przez TFT_eSPI,
+  z polskimi znakami (55 KB), mDNS (28 KB), panel WWW (16 KB po gzip). SPIFFS (26 KB), dołączany przez TFT_eSPI,
   został wycięty (`tools/tft_no_spiffs.h`), lwIP w wariancie bez dodatków (`lm2n`, −10 KB).
 
 ## 6. Ryzyka i zabezpieczenia

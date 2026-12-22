@@ -5,7 +5,6 @@
 #include "config.h"
 #include "display.h"
 #include "fx.h"
-#include "home.h"
 #include "netstat.h"
 #include "pomodoro.h"
 #include "reminders.h"
@@ -21,7 +20,6 @@ bool needFull = true;
 uint32_t testUntilMs = 0;  // plansza testu kolorów do tej chwili (0 = brak)
 int calPage = 0;  // która pozycja kalendarza jest w karcie
 uint32_t calPageMs = 0;
-int homePage = 0;  // strona ekranu "Dom"
 uint32_t shownSinceMs = 0;
 
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
@@ -97,7 +95,6 @@ bool eligible(int id) {
   if (id == SCR_REMIND) return Reminders::upcoming(12L * 3600);
   if (id == SCR_DAY) return time(nullptr) > 1600000000;
   if (id == SCR_NET) return WiFi.status() == WL_CONNECTED;
-  if (id == SCR_HOME) return Home::configured();
   return true;
 }
 
@@ -224,10 +221,6 @@ void Ui::render(Canvas& c) {
     Screen::drawDayOfYear(c, s, th, true);
   } else if (cur == SCR_NET) {
     Screen::drawNet(c, s, NetStat::data(), th, true);
-  } else if (cur == SCR_HOME) {
-    HomeView v;
-    Home::view(v);
-    Screen::drawHome(c, s, v, th, true, homePage);
   } else {
     Screen::drawAll(c, s, th);
   }
@@ -400,30 +393,6 @@ void Ui::loop() {
       else if (cur == SCR_TASKS) Screen::drawTasks(c, s, Calendar::tasks(), Calendar::configured(), now, th, full);
       else if (cur == SCR_DAY) Screen::drawDayOfYear(c, s, th, full);
       else Screen::drawNet(c, s, NetStat::data(), th, full);
-    }
-    needFull = false;
-    return;
-  }
-
-  // Dom: zmienione wiersze od razu; strony po kolei, tak żeby wszystkie zmieściły się w czasie ekranu.
-  if (cur == SCR_HOME) {
-    static uint32_t pageMs = 0;
-    HomeView v;
-    Home::view(v);
-    const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
-    const int pages = Screen::homePages(v);
-    bool next = false;
-    if (needFull) {
-      homePage = 0;
-      pageMs = millis();
-    } else if (pages > 1 && millis() - pageMs >= (settings.rotation ? (uint32_t)constrain(settings.scrSeconds[cur] * 1000 / pages, 3000, 10000) : 5000)) {
-      pageMs = millis();
-      homePage = (homePage + 1) % pages;
-      next = true;
-    }
-    if (Home::consumeChanged() || needFull || next || minuteKey != lastMinute) {
-      lastMinute = minuteKey;
-      Screen::drawHome(c, s, v, th, needFull, homePage);
     }
     needFull = false;
     return;

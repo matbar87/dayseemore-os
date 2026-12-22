@@ -10,6 +10,7 @@
 
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
+#include <ESP8266mDNS.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <time.h>
@@ -30,8 +31,6 @@
 #include "web_panel.h"
 #include "pomodoro.h"
 #include "fx.h"
-#include "home.h"
-#include "mdns.h"
 #include "netstat.h"
 #include "reminders.h"
 #include "pstr.h"
@@ -40,6 +39,7 @@ static ESP8266WebServer server(80);
 static DNSServer dns;
 static bool rescueMode = false;
 static bool apMode = false;
+static bool mdnsStarted = false;
 static uint32_t wifiStart = 0;
 static String staSsid, staPass;   // sieć, z którą łączy się STA
 static bool staPaused = false;     // STA wstrzymane, bo ktoś korzysta z awaryjnego AP
@@ -101,6 +101,20 @@ static void applyTz() {
 }
 
 // ---------------------------------------------------------------- pomocnicze
+
+static void jsonStr(String& out, const char* s) {
+  out += '"';
+  for (; *s; s++) {
+    const char c = *s;
+    if (c == '"' || c == '\\') {
+      out += '\\';
+      out += c;
+    } else if ((uint8_t)c >= 0x20) {
+      out += c;
+    }
+  }
+  out += '"';
+}
 
 static bool auth() {
   if (WebAuth::check(server)) return true;
@@ -483,23 +497,6 @@ constexpr Route ROUTES[] PROGMEM = {
        Fx::refreshNow();
        sendOk();
      }},
-    {"/api/home", HTTP_GET, []() {
-       if (!auth()) return;
-       String j;
-       Home::toJson(j);
-       sendJson(j);
-     }},
-    {"/api/home", HTTP_POST, []() {
-       if (!auth()) return;
-       // W trybie ratunkowym lista nie jest wczytana - zapis by ją wyczyścił.
-       if (!rescueMode && Home::save(server.arg("d"))) sendOk();
-       else server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
-     }},
-    {"/api/home/scan", HTTP_POST, []() {
-       if (!auth()) return;
-       Home::scan();
-       sendOk();
-     }},
     {"/api/reboot", HTTP_POST, []() {
         if (!auth()) return;
         sendOk();
@@ -585,7 +582,6 @@ void setup() {
   if (!rescueMode) {
     Pomodoro::begin();
     Reminders::begin();
-    Home::begin();
     Ui::begin();
   }
 }
@@ -604,6 +600,10 @@ void loop() {
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_STA);
     apMode = false;
+  }
+  if (connected && !mdnsStarted) {
+    mdnsStarted = MDNS.begin(settings.hostname.c_str());
+    if (mdnsStarted) MDNS.addService("http", "tcp", 80);
   }
   if (!connected && !apMode && millis() - wifiStart > WIFI_CONNECT_TIMEOUT_MS) startAp();
   // ESP8266 ma jedno radio: gdy STA bez skutku szuka sieci, AP skacze po kanałach i telefon traci
@@ -626,17 +626,14 @@ void loop() {
       WiFi.begin(staSsid.c_str(), staPass.c_str());
     }
   }
-  Mdns::loop();
+  if (mdnsStarted) MDNS.update();
 
   if (rescueMode || Ota::inProgress()) return;
   Timers::loop();
   Pomodoro::loop();
-  Home::loop();
-  if (!Home::busy()) {  // odczyt urządzeń zajmuje na chwilę pamięć potrzebną na HTTPS
-    Weather::loop();
-    Calendar::loop();
-    Fx::loop();
-  }
+  Weather::loop();
+  Calendar::loop();
+  Fx::loop();
   Reminders::loop();
   NetStat::loop();
   Ui::loop();

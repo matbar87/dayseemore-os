@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.7.0. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.6.3. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.7.0.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.6.3.bin.gz` and follow [release/README.md](release/README.md).
 
 ![Screen previews](docs/img/podglad_ekranow.png)
 
@@ -46,9 +46,6 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
   and the air-quality scale),
 * **day of year**: day number, year progress, days left, ISO week,
 * **internet status**: ping (ICMP) to the router and 1.1.1.1 every 20 s, losses, Wi-Fi signal, 10-minute history,
-* **Home**: the state of devices on your network, read directly, without any cloud or Home Assistant – Tuya plugs (with power),
-  Gree / Sinclair air conditioners, Xiaomi air purifiers and vacuums, Chromecast / Nest Hub, Sonos / SYMFONISK.
-  Guide: [docs/HOME.md](docs/HOME.md),
 * switching screens from the panel and automatic rotation (time per screen, custom order,
   time windows – e.g. Pomodoro only 8:00–17:00),
 * image shifted up (8 px by default, panel → Appearance), because the case hides the bottom lines of the panel,
@@ -106,7 +103,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.7.0.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.6.3.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
@@ -149,8 +146,6 @@ firmware/geekmagic_custom/   firmware code:
   ui.cpp                       screen choice and rotation, refresh, alarm, night mode
   weather.cpp                  Open-Meteo: forecast and air quality
   calendar.cpp, fx.cpp         Google (calendar, Gmail, Tasks via Apps Script), NBP exchange rates
-  home.cpp, home_proto.cpp     Home screen: device discovery and polling, protocols (Tuya, Gree, miIO, Cast, Sonos)
-  mdns.cpp                     http://<name>.local/ and mDNS queries
   timers.cpp, schedule.cpp     timer, stopwatch, dates with repetition
   settings.cpp                 settings (/custom/config.txt), themes in themes.h
   ota.cpp, safe_boot.cpp       safe update, rescue mode, backups
@@ -159,14 +154,13 @@ web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token
 fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit alpha) with Polish characters (fonts.cpp),
                              drawn by font_render.cpp (shared with the simulator)
 tools/sim/                   PC screen simulator (render.sh -> docs/img/)
-tools/test_home/             PC tests of the Home screen protocols and device emulators
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/setup_toolchain.sh     build environment setup
 build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
 tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
-docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), HOME.md (devices); Polish versions: *-PL.md
+docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup); Polish versions: *-PL.md
 ```
 
 ## Licence and disclaimer

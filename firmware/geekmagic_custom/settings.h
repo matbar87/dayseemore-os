@@ -7,7 +7,7 @@
 
 enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_NEXT = 5, SCR_POMO = 6,
                     SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_TASKS = 10, SCR_REMIND = 11, SCR_DAY = 12,
-                    SCR_NET = 13, SCR_HOME = 14, SCR_COUNT = 15 };
+                    SCR_NET = 13, SCR_COUNT = 14 };
 
 // Smart Reminder: przypomnienie z terminem i cyklicznością (także "co N dni").
 struct Reminder {
@@ -39,8 +39,8 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10, 10};
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false};
+  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10};
   // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
   // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
   int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};
@@ -95,8 +95,3 @@ struct Settings {
 };
 
 extern Settings settings;
-
-// Zapis pliku w OWN_DIR przez plik tymczasowy (zanik zasilania zostawia poprzednią wersję).
-bool writeFile(const char* path, const String& content);
-// Dopisuje napis jako wartość JSON (w cudzysłowach).
-void jsonStr(String& out, const char* s);

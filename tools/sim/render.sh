@@ -6,7 +6,7 @@ OUT="${1:-$ROOT/docs/img}"
 TMP="$(mktemp -d)"
 FW="$ROOT/firmware/geekmagic_custom"
 g++ -std=c++17 -O2 -Wall -Wno-unused-function -I"$ROOT/tools/sim" -I"$FW" \
-  "$ROOT/tools/sim/sim_main.cpp" "$ROOT/tools/sim/host_canvas.cpp" "$FW/screen.cpp" "$FW/screen_tools.cpp" "$FW/screen_calendar.cpp" "$FW/schedule.cpp" "$FW/fonts.cpp" "$FW/font_render.cpp" "$FW/screen_focus.cpp" "$FW/screen_info.cpp" "$FW/screen_more.cpp" "$FW/screen_home.cpp" -o "$TMP/sim"
+  "$ROOT/tools/sim/sim_main.cpp" "$ROOT/tools/sim/host_canvas.cpp" "$FW/screen.cpp" "$FW/screen_tools.cpp" "$FW/screen_calendar.cpp" "$FW/schedule.cpp" "$FW/fonts.cpp" "$FW/font_render.cpp" "$FW/screen_focus.cpp" "$FW/screen_info.cpp" "$FW/screen_more.cpp" -o "$TMP/sim"
 mkdir -p "$OUT"
 "$TMP/sim" "$TMP" >/dev/null
 python3 - "$TMP" "$OUT" <<'PY'

@@ -43,7 +43,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 110px;min-width:0}
 .row>button{flex:1 0 auto}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-input,select,textarea{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit}
+input,select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font:inherit}
 input:focus,select:focus{outline:2px solid #2b5c86;border-color:transparent}
 input[type=range]{padding:0;accent-color:var(--acc2);background:none;border:0}
 input[type=checkbox]{width:auto;accent-color:var(--acc2);transform:scale(1.15);margin:0 9px 0 2px}
@@ -106,8 +106,6 @@ input[type=time]{min-width:0}
 .bars .on i{background:var(--warn)}
 .bars.net{height:60px;gap:2px}.bars.net i{width:100%;margin:0}.bars.net .x i{background:var(--bad)}
 .rrow{display:grid;grid-template-columns:2fr 2fr 1.6fr .8fr;gap:8px;margin-bottom:8px}.rrow>*{margin:0;min-width:0}@media(max-width:600px){.rrow{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.rrow input:first-child,.rrow input[type=datetime-local]{grid-column:1/-1}}
-.hrow{display:grid;grid-template-columns:2fr 2fr 1.3fr auto;gap:8px;margin-bottom:8px;align-items:center}.hrow>*{min-width:0}.hrow .mv{flex-direction:row;gap:6px}
-@media(max-width:600px){.hrow{grid-template-columns:1fr auto;padding-bottom:10px;border-bottom:1px solid var(--line)}.hrow .mv{grid-area:1/2}.hrow .mv button{padding:9px 12px}.hrow span:empty{display:none}}
 .fx>div{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .fx>div:first-child{border-top:0}.fx b{font-size:16px}.fx svg{width:100%;height:34px}
 .fx .r{text-align:right;font-variant-numeric:tabular-nums}.up{color:var(--ok)}.dn{color:var(--bad)}
@@ -158,7 +156,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <a href="#gmail" data-v="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Gmail</a>
     <a href="#zadania" data-v="zadania"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Zadania</a>
     <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
-    <a href="#dom" data-v="dom"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9M10 21v-6h4v6"/></svg>Dom</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
     <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie</a>
@@ -436,36 +433,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
-<!-- ============ DOM ============ -->
-<section class="view" id="v-dom" hidden>
-  <p class="lead">Stan urządzeń z domowej sieci Wi-Fi: gniazdka Tuya, klimatyzacja Gree i Sinclair, oczyszczacze i odkurzacze Xiaomi, Chromecast i Nest Hub, Sonos. Zegar czyta je wprost, bez chmury i bez Google Home – to podgląd, bez sterowania.</p>
-  <div class="card">
-    <h2>Stan</h2>
-    <div id="hmList" class="evs"></div>
-    <div class="btns"><button data-show="14">Pokaż na ekranie</button><span class="msg"></span></div>
-  </div>
-  <div class="card">
-    <h2>Urządzenia</h2>
-    <div id="hmRows"></div>
-    <div class="btns"><button class="pri" id="hmSave">Zapisz</button><button id="hmScan">Znajdź urządzenia</button><span class="msg"></span></div>
-    <div id="hmFound" class="evs"></div>
-    <p class="note">Najwyżej 24 urządzenia. Klimatyzacja, Chromecast i Sonos działają od razu; Tuya i Xiaomi wymagają jednorazowego wpisania klucza (poniżej).</p>
-  </div>
-  <div class="card">
-    <h2>Klucze Tuya i Xiaomi</h2>
-    <details><summary>Skąd wziąć klucze Tuya</summary><ol class="steps">
-      <li>Załóż bezpłatne konto na platform.tuya.com, utwórz projekt „Cloud” (region: Central Europe) i połącz go z aplikacją: Devices → Link App Account → zeskanuj kod w aplikacji Smart Life lub Tuya Smart.</li>
-      <li>Na komputerze z Pythonem uruchom: pip install tinytuya, a potem: python -m tinytuya wizard.</li>
-      <li>Wklej tu zawartość pliku devices.json.</li></ol></details>
-    <details><summary>Skąd wziąć tokeny Xiaomi</summary><ol class="steps">
-      <li>Na komputerze uruchom Xiaomi Cloud Tokens Extractor (github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) i zaloguj się kontem Mi Home.</li>
-      <li>Wklej tu wypisaną listę urządzeń.</li></ol></details>
-    <textarea id="hmPaste" rows="4" style="margin-top:12px" spellcheck="false" placeholder="devices.json albo lista z tokenami"></textarea>
-    <div class="btns"><button id="hmImport">Dodaj z listy</button><span class="msg"></span></div>
-    <p class="note">Klucze zostają w zegarze i nie są nigdzie wysyłane ani pokazywane ponownie. Po usunięciu i ponownym dodaniu urządzenia w aplikacji klucz jest nowy.</p>
-  </div>
-</section>
-
 <!-- ============ EKRANY ============ -->
 <section class="view" id="v-ekrany" hidden>
   <p class="lead">Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.</p>
@@ -477,7 +444,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
     <input type="hidden" id="scr_order">
     <p class="note">Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.</p>
-    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, kursy – gdy wybrano waluty, a Dom – gdy dodano urządzenia. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
+    <p class="note">Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.</p>
     <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
@@ -621,9 +588,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',dom:'Dom',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
-const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet','Dom'];
-const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu','Dom (urządzenia)'];
+const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet'];
+const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu'];
 // Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
 (()=>{let h='<span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>',keys=['rot','scr_order'];
   SCRL.forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
@@ -703,9 +670,8 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'W wybranym terminie minutnik sam zacznie odliczać ustawiony czas, np. codziennie o 7:00 przez 15 minut.':'At the chosen time the timer starts counting down the set duration by itself, e.g. every day at 7:00 for 15 minutes.'};
 Object.assign(EN,{'Po włączeniu zaktualizuj skrypt Google – instrukcja:':'After turning this on, update the Google script – how:','Urządzenie → Konto Google':'Device → Google account'});
 Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", "Przypomnienia o lekach, podlewaniu roślin czy innych cyklicznych sprawach. W terminie urządzenie pokazuje ekran przypomnienia (karta miga), a panel może zagrać dźwięk. Przypomnienie czeka na potwierdzenie najdłużej dobę.": "Reminders for medicines, watering plants or other recurring things. When one is due the device shows the reminder screen (the card flashes) and the panel can play a sound. A reminder waits up to a day to be confirmed.", "Pusta nazwa wyłącza przypomnienie. Edycja przypomnienia nie przypomina o terminach sprzed zmiany.": "An empty name turns a reminder off. Editing a reminder does not remind about times before the change.", "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
-Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, kursy – gdy wybrano waluty, a Dom – gdy dodano urządzenia. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, rates only when currencies are chosen, and Home only when devices were added. A timer alarm and the end of a Pomodoro phase always take over the screen."});
+Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", "Sesje skupienia przeplatane przerwami. Po każdej fazie urządzenie pokazuje ekran Pomodoro (karta miga), a panel może zagrać dźwięk.": "Focus sessions alternating with breaks. After each phase the device shows the Pomodoro screen (the card flashes) and the panel can play a sound.", "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", "gotowe zestawy – potem Zapisz": "presets – then Save", "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", "Dzienny cel – sesji (0 = bez celu)": "Daily goal – sessions (0 = no goal)", "Kolejna faza startuje sama": "Start the next phase automatically", "Statystyki dzienne (ukończone sesje i czas skupienia) urządzenie zapisuje w pamięci; dzień liczy się według strefy czasowej urządzenia.": "The device stores daily statistics (completed sessions and focus time); days follow the device time zone.", "Dane: api.nbp.pl. Puste pole wyłącza pobieranie kursów.": "Data: api.nbp.pl. An empty field turns rates off.", "4. Gmail": "4. Gmail", "Godziny pod nazwą to okno czasowe: ekran bierze udział w rotacji tylko w tym czasie (np. Pomodoro 8:00–17:00, także przez północ). Takie same godziny „od” i „do” = zawsze.": "The hours under each name are a time window: the screen joins the rotation only then (e.g. Pomodoro 8:00–17:00; windows can cross midnight). The same “from” and “to” time = always.", "Minutnik, stoper i Pomodoro biorą udział w rotacji tylko wtedy, gdy działają (lub mają ustawiony termin), kalendarz i następne wydarzenie – gdy kalendarz jest połączony, Gmail – gdy są nowe wiadomości z dziś, a kursy – gdy wybrano waluty. Alarm minutnika i koniec fazy Pomodoro zawsze przejmują ekran.": "The timer, stopwatch and Pomodoro join the rotation only while running (or scheduled), the calendar and next event only when the calendar is connected, Gmail only when there are new messages today, and rates only when currencies are chosen. A timer alarm and the end of a Pomodoro phase always take over the screen."});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
-Object.assign(EN,{"Dom":"Home","Dom (urządzenia)":"Home (devices)","Stan":"Status","Urządzenia":"Devices","Znajdź urządzenia":"Find devices","Stan urządzeń z domowej sieci Wi-Fi: gniazdka Tuya, klimatyzacja Gree i Sinclair, oczyszczacze i odkurzacze Xiaomi, Chromecast i Nest Hub, Sonos. Zegar czyta je wprost, bez chmury i bez Google Home – to podgląd, bez sterowania.":"The state of devices on your home Wi-Fi: Tuya plugs, Gree and Sinclair air conditioners, Xiaomi air purifiers and vacuums, Chromecast and Nest Hub, Sonos. The clock reads them directly, without any cloud or Google Home – view only, no control.","Najwyżej 24 urządzenia. Klimatyzacja, Chromecast i Sonos działają od razu; Tuya i Xiaomi wymagają jednorazowego wpisania klucza (poniżej).":"Up to 24 devices. Air conditioners, Chromecast and Sonos work right away; Tuya and Xiaomi need a key entered once (below).","Klucze Tuya i Xiaomi":"Tuya and Xiaomi keys","Skąd wziąć klucze Tuya":"Where to get Tuya keys","Skąd wziąć tokeny Xiaomi":"Where to get Xiaomi tokens","Załóż bezpłatne konto na platform.tuya.com, utwórz projekt „Cloud” (region: Central Europe) i połącz go z aplikacją: Devices → Link App Account → zeskanuj kod w aplikacji Smart Life lub Tuya Smart.":"Create a free account at platform.tuya.com, create a “Cloud” project (region: Central Europe) and link it to the app: Devices → Link App Account → scan the code in the Smart Life or Tuya Smart app.","Na komputerze z Pythonem uruchom: pip install tinytuya, a potem: python -m tinytuya wizard.":"On a computer with Python run: pip install tinytuya, then: python -m tinytuya wizard.","Wklej tu zawartość pliku devices.json.":"Paste the contents of devices.json here.","Na komputerze uruchom Xiaomi Cloud Tokens Extractor (github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) i zaloguj się kontem Mi Home.":"On a computer run Xiaomi Cloud Tokens Extractor (github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) and sign in with your Mi Home account.","Wklej tu wypisaną listę urządzeń.":"Paste the printed device list here.","devices.json albo lista z tokenami":"devices.json or the list with tokens","Dodaj z listy":"Add from list","Klucze zostają w zegarze i nie są nigdzie wysyłane ani pokazywane ponownie. Po usunięciu i ponownym dodaniu urządzenia w aplikacji klucz jest nowy.":"The keys stay in the clock and are never sent anywhere or shown again. After removing and re-adding a device in its app the key is new."});
 Object.assign(EN,{"Dzisiejsze wydarzenia z wybranych kalendarzy Google.": "Today’s events from the chosen Google calendars.", "Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", "Nieprzeczytane wiadomości z dziś w Odebranych: liczba oraz nadawca i temat trzech najnowszych. Treść wiadomości nigdy nie trafia do urządzenia.": "Unread messages received today in the Inbox: the count plus the sender and subject of the three newest. Message bodies never reach the device.", "Pokazuj nowe wiadomości z Gmaila": "Show new Gmail messages", "Google Tasks: zadania na dziś, zaległe, liczba otwartych i najbliższy termin.": "Google Tasks: tasks due today, overdue, the number of open tasks and the next due date.", "Pokazuj zadania z Google Tasks": "Show tasks from Google Tasks", "Konto Google": "Google account", "Kalendarz, Gmail i Zadania działają przez mały skrypt (Apps Script) na Twoim koncie Google. Skrypt tylko odczytuje dane i odpowiada wyłącznie temu, kto zna token.": "Calendar, Gmail and Tasks work through a small script (Apps Script) in your Google account. The script only reads data and answers only whoever knows the token.", "Usuń przykładowy kod i wklej skrypt (przycisk": "Delete the sample code and paste the script (the", "). Token jest już w nim wpisany. Zapisz (ikona dyskietki).": "button). The token is already in it. Save (disk icon).", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp (ostrzeżenie „aplikacja niezweryfikowana” – to Twój własny skrypt:": "and allow access (the “app not verified” warning is about your own script:", "Po zmianie tokenu albo włączeniu Gmaila lub Zadań: wklej nową wersję skryptu, uruchom": "After changing the token or turning on Gmail or Tasks: paste the new script version, run", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", "„Kto ma dostęp: Każdy” oznacza, że adres /exec może wywołać każdy, kto go zna – ale bez tokenu skrypt odpowiada tylko „zły token”. Adres i token są długie i losowe; zna je tylko urządzenie i ten panel (chroniony hasłem). Skrypt zwraca wyłącznie dzisiejsze wydarzenia, liczbę nowych wiadomości z nadawcą i tematem oraz zadania – nigdy treści wiadomości. Google wymaga dla Gmaila szerokiego uprawnienia do poczty, ale kod tylko czyta, a zmienić go możesz tylko Ty. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.": "“Who has access: Anyone” means anyone who knows the /exec address can call it – but without the token the script only answers “zły token” (wrong token). The address and the token are long and random; only the device and this password-protected panel know them. The script returns only today’s events, the number of new messages with sender and subject, and tasks – never message bodies. Google requires a broad mail permission for Gmail, but the code only reads, and only you can change it. Revoke access at myaccount.google.com → Security → Third-party apps & services.", "Średnie kursy walut NBP (tabela A) w złotych – ile kosztuje 1 jednostka waluty, np. 1 EUR = 4,26 zł – oraz cena 1 g złota; wykres z ostatnich 30 notowań. NBP publikuje kursy raz dziennie w dni robocze ok. 12:00, więc urządzenie pobiera je po starcie oraz o 12:20 i 13:20.": "National Bank of Poland average rates (table A) in Polish złoty – the price of 1 unit, e.g. 1 EUR = 4.26 PLN – and the price of 1 g of gold; the chart shows the last 30 quotes. NBP publishes rates once a day on working days at about 12:00, so the device fetches them after start-up and at 12:20 and 13:20.", "Waluty w parze z PLN – do 4 kodów, np. EUR,GBP,USD,GOLD (GOLD = złoto, cena 1 g w zł)": "Currencies against PLN – up to 4 codes, e.g. EUR,GBP,USD,GOLD (GOLD = gold, price of 1 g in PLN)"});
 function i18n(){
   document.documentElement.lang=LANG;updFill();
@@ -1103,54 +1069,12 @@ $('bkImportBtn').onclick=()=>$('bkImport').click();
 $('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
   try{d=JSON.parse(await f.text());if(!d||typeof d!=='object')throw 0}catch(_){flash($('bkImportBtn'),P('To nie jest plik ustawień','This is not a settings file'),'bad');return}
   await bkApply(d,$('bkImportBtn'))};
-// ---- Dom: urządzenia z sieci lokalnej ----
-// HD: edytowana lista {k: rodzaj, i: id, a: IP, n: nazwa, v: nowy klucz, key: klucz zapisany w zegarze}; null = wczytaj z urządzenia.
-let HD=null,hmT,hmDirty=false;
-const HK={t:'Tuya',g:'Gree / Sinclair',x:'Xiaomi',c:'Chromecast',s:'Sonos'},HCOL=['var(--muted)','var(--muted)','var(--muted)','var(--ok)','var(--warn)','var(--bad)'];
-const hmKey=d=>d.k==='t'||d.k==='x';
-function hmRows(){
-  $('hmRows').innerHTML=HD.length?HD.map((d,n)=>`<div class="hrow" data-n="${n}"><input data-f="n" maxlength="24" value="${esc(d.n)}" placeholder="${P('Nazwa','Name')}">`+
-    (hmKey(d)?`<input data-f="v" value="${esc(d.v||'')}" autocomplete="off" spellcheck="false" placeholder="${d.key?P('klucz zapisany','key saved'):d.k==='t'?P('klucz (16 znaków)','key (16 characters)'):P('token (32 znaki)','token (32 characters)')}">`:'<span></span>')+
-    `<span class="msg">${HK[d.k]}<br>${esc(d.a||d.i)}</span><span class="mv"><button data-hm="up" title="${P('Wyżej','Up')}">▲</button><button data-hm="del" title="${P('Usuń','Remove')}">✕</button></span></div>`).join('')
-    :'<p class="msg">'+P('Lista jest pusta – kliknij „Znajdź urządzenia”.','The list is empty – click “Find devices”.')+'</p>'}
-function hmAdd(d){
-  const o=HD.find(x=>x.k===d.k&&x.i===d.i);hmDirty=true;
-  if(o){if(d.v)o.v=d.v;if(!o.n)o.n=d.n;return 0}
-  if(HD.length>=24)return 0;HD.push(d);return 1}
-async function hmLoad(){clearTimeout(hmT);if(location.hash!=='#dom'||document.hidden)return;let j;
-  try{j=await api('/api/home')}catch(e){hmT=setTimeout(hmLoad,5000);return}
-  if(!hmDirty&&!$('hmRows').contains(document.activeElement)||!HD){HD=j.devs.map(d=>({k:d.k,i:d.i,a:d.a,n:d.n,key:d.key}));hmRows()}
-  $('hmList').innerHTML=j.devs.map(d=>`<div class="ev"><b>${esc(d.n||HK[d.k])}</b><span style="color:${HCOL[d.t]}">${esc(d.v||'…')}</span></div>`).join('')||'<span class="msg">'+P('Brak urządzeń','No devices')+'</span>';
-  const f=j.found.filter(x=>!HD.some(d=>d.k===x.k&&d.i===x.i));
-  $('hmFound').innerHTML=(j.scan?'<p class="msg">'+P('Szukam…','Searching…')+'</p>':'')+f.map(x=>`<div class="ev"><b>${HK[x.k]}</b><span>${esc(x.n||x.i)} · ${x.a}</span><button data-add='${esc(JSON.stringify({k:x.k,i:x.i,a:x.a,n:x.n})).replace(/'/g,'&#39;')}'>${P('Dodaj','Add')}</button></div>`).join('');
-  hmT=setTimeout(hmLoad,j.scan?1000:4000)}
-addEventListener('hashchange',hmLoad);
-$('hmRows').oninput=e=>{const r=e.target.closest('[data-n]');HD[r.dataset.n][e.target.dataset.f]=e.target.value;hmDirty=true};
-$('hmRows').onclick=e=>{const b=e.target.closest('[data-hm]');if(!b)return;const n=+b.closest('[data-n]').dataset.n;
-  if(b.dataset.hm==='del')HD.splice(n,1);else if(n)HD.splice(n-1,0,HD.splice(n,1)[0]);hmDirty=true;hmRows()};
-$('hmFound').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const d=JSON.parse(b.dataset.add);d.n=(d.n||HK[d.k]).slice(0,24);hmAdd(d);hmRows();hmLoad()};
-$('hmScan').onclick=async e=>{try{await api('/api/home/scan',{});hmLoad()}catch(x){flash(e.target,P('Błąd: ','Error: ')+x.message,'bad')}};
-$('hmSave').onclick=async e=>{const bad=HD.find(d=>d.v&&!(d.k==='t'?/^[\x21-\x7e]{16}$/:/^[0-9a-f]{32}$/i).test(d.v.trim()));
-  if(bad)return flash(e.target,P('Zły klucz: ','Wrong key: ')+(bad.n||bad.i),'bad');
-  const hex=d=>d.v?d.k==='t'?[...d.v.trim()].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''):d.v.trim().toLowerCase():d.key?'-':'';
-  try{await api('/api/home',{d:HD.map(d=>[d.k,d.i,d.a||'',hmKey(d)?hex(d):'',d.n.replace(/\s+/g,' ')].join('\t')+'\n').join('')});hmDirty=false;HD=null;flash(e.target,P('Zapisano','Saved'),'ok');hmLoad()}
-  catch(x){flash(e.target,P('Błąd: ','Error: ')+x.message,'bad')}};
-// Wklejona lista: devices.json / snapshot.json z tinytuya albo tekst z Xiaomi Cloud Tokens Extractor.
-$('hmImport').onclick=e=>{const t=$('hmPaste').value;let a=[],n=0;
-  try{const j=JSON.parse(t);a=(Array.isArray(j)?j:j.devices||[]).filter(d=>d.id&&(d.key||d.local_key)&&!d.sub).map(d=>({k:'t',i:d.id,a:'',n:d.name||'Tuya',v:d.key||d.local_key}))}
-  catch(_){t.split(/^(?=.*NAME:)/m).forEach(b=>{const g=k=>(b.match(new RegExp('\\b'+k+':\\s*(.+)'))||[])[1]?.trim();
-    if(g('ID')&&/^[0-9a-f]{32}$/i.test(g('TOKEN')||''))a.push({k:'x',i:g('ID'),a:/^\d+(\.\d+){3}$/.test(g('IP')||'')?g('IP'):'',n:g('NAME')||'Xiaomi',v:g('TOKEN')})})}
-  if(!HD)HD=[];a.forEach(d=>{d.n=d.n.slice(0,24);n+=hmAdd(d)});hmRows();
-  if(a.length)$('hmPaste').value='';
-  flash(e.target,a.length?P('Rozpoznano: ','Recognised: ')+a.length+P(', nowych: ',', new: ')+n+P(' – teraz Zapisz',' – now Save'):P('Nie rozpoznano listy','List not recognised'),a.length?'ok':'bad')};
-
 async function loadInfo(){try{const i=await api('/api/info');const kb=v=>(v/1024).toFixed(0)+' KB';
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}
 i18n();
 route();
 (async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo();loadStock();setTimeout(shot,300)})();
-hmLoad();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot();hmLoad()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
 </script>
 </body>
 </html>

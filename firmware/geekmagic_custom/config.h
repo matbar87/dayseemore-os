@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_NAME    "Dayseemore OS"
-#define FW_VERSION "0.7.0"
+#define FW_VERSION "0.6.3"
 
 // --- Sprzęt (potwierdzone w konfiguracji ESPHome dla "geekmagic-ultra") ---
 // Wyświetlacz ST7789V 240x240, SPI sprzętowe, bez linii CS, SPI mode 3.
@@ -25,7 +25,6 @@
 // Nasze pliki trzymamy WYŁĄCZNIE w tym katalogu LittleFS, nie ruszamy plików stocku.
 #define OWN_DIR      "/custom"
 #define OWN_CONFIG   "/custom/config.txt"
-#define OWN_HOME     "/custom/home.txt"     // urządzenia ekranu "Dom" (z kluczami)
 #define OWN_BOOTCNT  "/custom/bootcnt"
 
 // Tryb ratunkowy: po tylu nieudanych (zakończonych wyjątkiem/watchdogiem) startach z rzędu.

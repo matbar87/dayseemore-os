@@ -43,9 +43,6 @@ namespace Screen {
   void drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool full);
   // Status internetu: stan, ping (router, 1.1.1.1), straty, sygnał, historia.
   void drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Theme& t, bool full);
-  // Urządzenia domowe: strona page (modulo liczba stron). full=false: nagłówek i wiersze, które się zmieniły.
-  void drawHome(Canvas& c, const ScreenState& s, const HomeView& v, const Theme& t, bool full, int page = 0);
-  int homePages(const HomeView& v);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
   // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).

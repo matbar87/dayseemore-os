@@ -337,57 +337,6 @@ int main(int argc, char** argv) {
     c8.writePpm(path("48_internet_brak").c_str());
   }
 
-  // Dom: do 4 urządzeń duże karty, więcej - wiersze na stronach.
-  {
-    auto item = [](HomeItem& d, const char* n, const char* v, HomeTone tone) {
-      snprintf(d.name, sizeof d.name, "%s", n);
-      snprintf(d.value, sizeof d.value, "%s", v);
-      d.tone = tone;
-    };
-    const bool pl = Lang::pl;
-    HomeItem d[12];
-    item(d[0], pl ? "Klimatyzacja" : "Air conditioner", pl ? "chłodzi 24°" : "cooling 24°", HT_ON);
-    item(d[1], pl ? "Oczyszczacz" : "Air purifier", "PM2.5: 12", HT_ON);
-    item(d[2], pl ? "Odkurzacz" : "Vacuum", pl ? "w bazie 100%" : "docked 100%", HT_OFF);
-    item(d[3], pl ? "Głośnik salon" : "Living room speaker", "Dawid Podsiadło – Małomiasteczk", HT_ON);
-    item(d[4], pl ? "Nest Hub" : "Nest Hub", pl ? "bezczynny" : "idle", HT_OFF);
-    item(d[5], pl ? "TV salon" : "Living room TV", "YouTube", HT_ON);
-    item(d[6], pl ? "Pralka" : "Washing machine", pl ? "wł. · 1840 W" : "on · 1840 W", HT_ON);
-    item(d[7], pl ? "Lampka przy biurku w gabinet" : "Desk lamp in the home offi", pl ? "wył." : "off", HT_OFF);
-    item(d[8], pl ? "Listwa biurko" : "Desk power strip", pl ? "2 z 4" : "2 of 4", HT_ON);
-    item(d[9], pl ? "Choinka" : "Christmas tree", "offline", HT_OFFLINE);
-    item(d[10], pl ? "Bojler" : "Boiler", pl ? "zły klucz?" : "wrong key?", HT_WARN);
-    item(d[11], pl ? "Garaż" : "Garage", "", HT_WAIT);
-    HomeView v;
-    auto shot = [&](const char* name, int count, int page, const char* theme) {
-      v.count = count;
-      for (int i = 0; i < count; i++) v.it[i] = &d[i];
-      HostCanvas c(240, 240);
-      Screen::drawHome(c, s, v, preset(theme), true, page);
-      c.writePpm(path(name).c_str());
-    };
-    shot("49_dom_karty", 4, 0, "Granat");
-    shot("50_dom_lista", 12, 0, "Granat");
-    shot("51_dom_lista_2", 12, 1, "Granat");
-    shot("52_dom_lista_jasny", 12, 0, "Jasny");
-    shot("53_dom_pusty", 0, 0, "Granat");
-    // Odświeżanie bez czyszczenia (zmiana strony i jednej wartości) musi dać to samo co pełne rysowanie.
-    v.count = 12;
-    for (int i = 0; i < 12; i++) v.it[i] = &d[i];
-    HostCanvas a(240, 240), b(240, 240);
-    Screen::drawHome(a, s, v, preset("Granat"), true, 0);
-    Screen::drawHome(a, s, v, preset("Granat"), false, 1);
-    item(d[8], "Listwa", "1 z 4", HT_ON);
-    Screen::drawHome(a, s, v, preset("Granat"), false, 1);
-    Screen::drawHome(b, s, v, preset("Granat"), true, 1);
-    for (int y = 0; y < 240; y++)
-      for (int x = 0; x < 240; x++)
-        if (a.pixel(x, y) != b.pixel(x, y)) {
-          printf("BŁĄD: ekran Dom - ślad po odświeżeniu w %d,%d\n", x, y);
-          return 1;
-        }
-  }
-
   // Arkusz wszystkich ikon (dzień i noc)
   const int codes[] = {0, 2, 3, 45, 53, 63, 81, 66, 73, 95};
   HostCanvas sheet(10 * 64, 128);
