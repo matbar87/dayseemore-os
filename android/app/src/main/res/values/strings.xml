@@ -70,7 +70,7 @@
     <string name="not_saved">Could not save the file</string>
     <string name="tile_offline">no connection</string>
     <string name="err_no_wifi">The phone is not on Wi-Fi. The app reaches the device only on your home network.</string>
-    <string name="err_none">No device chosen yet. Open the app and pick one.</string>
+    <string name="err_none">No device chosen yet. Pick one on the list in the app.</string>
     <string name="err_not_found">The device is not answering on this Wi-Fi network. Check that it is powered, or search again under “Devices”.</string>
     <string name="err_password">The device asks for a password. Enter the one set in its panel.</string>
     <string name="err_old">The app needs Dayseemore OS 0.7.0 or newer on the device.</string>

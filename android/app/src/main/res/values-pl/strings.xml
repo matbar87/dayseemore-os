@@ -66,7 +66,7 @@
     <string name="not_saved">Nie udało się zapisać pliku</string>
     <string name="tile_offline">brak połączenia</string>
     <string name="err_no_wifi">Telefon nie jest połączony z Wi-Fi. Aplikacja łączy się z urządzeniem tylko w sieci domowej.</string>
-    <string name="err_none">Nie wybrano jeszcze urządzenia. Otwórz aplikację i wskaż je na liście.</string>
+    <string name="err_none">Nie wybrano jeszcze urządzenia. Wskaż je na liście w aplikacji.</string>
     <string name="err_not_found">Urządzenie nie odpowiada w tej sieci Wi-Fi. Sprawdź, czy ma zasilanie, albo poszukaj go ponownie w „Urządzeniach”.</string>
     <string name="err_password">Urządzenie prosi o hasło. Wpisz to, które jest ustawione w jego panelu.</string>
     <string name="err_old">Aplikacja wymaga na urządzeniu Dayseemore OS 0.7.0 lub nowszego.</string>

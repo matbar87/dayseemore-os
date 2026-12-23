@@ -127,8 +127,8 @@ class MainActivity : Activity() {
             visibility = View.GONE
             addView(note)
             addView(l.row().apply {
-                addView(l.button(getString(R.string.retry), Look.Kind.MAIN) { settingsAt = 0; poll() })
-                addView(l.button(getString(R.string.devices), Look.Kind.OUTLINE) { openDevices() }, l.wrap(8))
+                if (dev.id.isNotEmpty()) addView(l.button(getString(R.string.retry), Look.Kind.MAIN) { settingsAt = 0; poll() }, l.wrap().apply { rightMargin = l.dp(8) })
+                addView(l.button(getString(R.string.devices), if (dev.id.isEmpty()) Look.Kind.MAIN else Look.Kind.OUTLINE) { openDevices() })
             }, l.wide(12))
         }
         page.addView(noteBox, l.wide(8))

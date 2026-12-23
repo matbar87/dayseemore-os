@@ -1,7 +1,6 @@
 package io.github.matbar87.dayseemore
 
 import android.app.Activity
-import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.Drawable
@@ -27,8 +26,9 @@ class NotifyActivity : Activity() {
     private lateinit var hint: TextView
     private var apps = emptyList<App>()
 
-    private fun allowed() = getSystemService(NotificationManager::class.java)
-        .isNotificationListenerAccessGranted(ComponentName(this, PhoneNotify::class.java))
+    /** Odczyt z ustawień systemu: gotowa funkcja do tego jest dopiero od Androida 8.1. */
+    private fun allowed() = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+        .split(':').any { ComponentName.unflattenFromString(it) == ComponentName(this, PhoneNotify::class.java) }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)

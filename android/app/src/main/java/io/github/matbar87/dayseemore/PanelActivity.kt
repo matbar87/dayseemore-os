@@ -74,11 +74,12 @@ class PanelActivity : Activity() {
             addView(l.row().apply {
                 setPadding(l.dp(4), l.dp(4), l.dp(16), l.dp(4))
                 addView(l.icon(R.drawable.ic_prev, R.string.back) { finish() })
-                addView(l.column().apply {
-                    addView(l.label(title, 17, face = l.bold))
-                    if (others.isNotEmpty()) addView(status, l.wrap(top = 2))
-                }, l.grow())
-                addView(again, l.wrap(8))
+                addView(l.label(title, 17, face = l.bold), l.grow())
+            })
+            if (others.isNotEmpty()) addView(l.row().apply {
+                setPadding(l.dp(16), 0, l.dp(16), l.dp(10))
+                addView(status, l.grow())
+                addView(again, l.wrap(12))
             })
             addView(note)
             addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -101,6 +102,7 @@ class PanelActivity : Activity() {
 
     private fun back() { if (web.canGoBack()) web.goBack() else finish() }
 
+    @SuppressLint("GestureBackNavigation")  // Android 12 i starsze; nowsze: onBackInvokedDispatcher w onCreate
     @Deprecated("Android 12 i starsze")
     override fun onBackPressed() = back()
 

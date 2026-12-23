@@ -7,7 +7,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
@@ -102,7 +102,8 @@ class Look(private val c: Context, colors: org.json.JSONObject) {
             addState(intArrayOf(android.R.attr.state_checked), on)
             addState(intArrayOf(), off)
         }
-        fun thumb(color: Int) = InsetDrawable(round(color, 10).apply { setSize(dp(18), dp(18)) }, dp(4))
+        // LayerDrawable, nie InsetDrawable: tego drugiego Switch „prostuje” o margines i kółko wychodzi za duże.
+        fun thumb(color: Int) = LayerDrawable(arrayOf(round(color, 9).apply { setSize(dp(18), dp(18)) })).apply { setLayerInset(0, dp(4), dp(4), dp(4), dp(4)) }
         thumbDrawable = states(thumb(Proto.onColor(accent)), thumb(muted))
         trackDrawable = states(round(accent, 13).apply { setSize(dp(46), dp(26)) }, round(bg, 13, muted).apply { setSize(dp(46), dp(26)) })
         switchMinWidth = dp(46)
