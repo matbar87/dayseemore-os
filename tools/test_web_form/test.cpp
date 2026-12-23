@@ -252,6 +252,15 @@ static void caseText() {
   check("  pola", seen, "a=zażółć;");
   check("separator w cudzysłowie", run(post("/api/settings", "multipart/form-data; boundary=\"XX\"", field("a", "1") + "--XX--\r\n")), HTTP_200);
   check("  pola", seen, "a=1;");
+  // CRLF po ostatnim separatorze jest opcjonalne; bez niego odpowiedź ma przyjść od razu.
+  uint32_t ms = 0;
+  check("koniec bez CRLF, pole", run(post("/api/settings", "multipart/form-data; boundary=XX", field("a", "1") + "--XX--"), &ms), HTTP_200);
+  check("  pola", seen + (ms < 2000 ? "" : " wolno"), "a=1;");
+  starts = ends = aborts = 0;
+  check("koniec bez CRLF, plik", run(post("/upload", "multipart/form-data; boundary=XX", filePart("abc") + "--XX--"), &ms), HTTP_200);
+  check("  plik", file + (ms < 2000 ? "" : " wolno"), "|abc");
+  check("  start/koniec/przerwane", std::to_string(starts) + "/" + std::to_string(ends) + "/" + std::to_string(aborts), "1/1/0");
+  check("urwany ostatni separator: odrzucony", run(post("/api/settings", "multipart/form-data; boundary=XX", field("a", "1") + "--XX")), "");
   check("treść bez separatora: odrzucona", run(post("/api/settings", "multipart/form-data; boundary=XX", "a=1\r\nb=2\r\n")), "");
 }
 

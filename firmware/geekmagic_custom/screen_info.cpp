@@ -87,7 +87,9 @@ void Screen::drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full)
   const int x = number(c, buf, x0, 118, 110, z.text, z) + 12;
   snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
   if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] -= 'a' - 'A';
-  putFit(c, buf, x, 84, FONT_TEXT, z.field ? z.text : col, z, x1 - x);
+  char l[2][64];
+  const int n = wrapLines(c, buf, FONT_TEXT, x1 - x, l, 2);
+  for (int i = 0; i < n; i++) put(c, l[i], x, 84 + (i + 1 - n) * 19, FONT_TEXT, z.field ? z.text : col, z);
   put(c, TR("indeks", "European"), x, 102, FONT_SMALL, z.muted, z);
   put(c, TR("europejski", "AQI"), x, 118, FONT_SMALL, z.muted, z);
 

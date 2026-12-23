@@ -259,7 +259,8 @@ class MainActivity : Activity() {
         val asked = dev
         asked.run({
             val settings = if (withSettings) asked.loadSettings() else null
-            Triple(asked.state(), settings, if (withPicture) asked.picture() else null)
+            // Podgląd bywa niedostępny (brak pamięci w urządzeniu); reszta pulpitu działa wtedy normalnie.
+            Triple(asked.state(), settings, if (withPicture) runCatching { asked.picture() }.getOrNull() else null)
         }) { r ->
             polling = false
             if (isDestroyed) return@run
@@ -277,7 +278,8 @@ class MainActivity : Activity() {
                         message.text = text
                     }
                 }
-                if (picture != null) { pictureAt = stateAt; preview.show(picture) }
+                if (withPicture) pictureAt = stateAt
+                if (picture != null) preview.show(picture)
             }.onFailure {
                 problem = it
                 state = null
@@ -420,10 +422,15 @@ class MainActivity : Activity() {
     }
 
     private fun startTimer(minutes: Int) {
-        val start = { act { dev.startTimer(minutes * 60); dev.loadSettings() } }
-        if (dev.settings.optString("tm_mode", "0") == "0") return start()
-        look.dialog(this).setMessage(R.string.timer_switch).setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.switch_mode) { _, _ -> start() }.show()
+        val work = { dev.startTimer(minutes * 60); dev.loadSettings() }
+        var term = false  // termin mógł zostać przed chwilą ustawiony w panelu: bez pytania go nie kasujemy
+        act({
+            if (term) look.dialog(this).setMessage(R.string.timer_switch).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.switch_mode) { _, _ -> act { work() } }.show()
+        }) {
+            term = dev.loadSettings().optString("tm_mode", "0") != "0"
+            if (!term) work()
+        }
     }
 
     private fun turn(step: Int) {

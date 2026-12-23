@@ -418,12 +418,14 @@ void pageData(Canvas& c, const ScreenState& s, const WeatherData& w, const Color
   if (s.page == 2) {
     snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(w.pressure));
     cell(c, x0, LEFT, buf, RS("hPa"), TR("ciśnienie", "pressure"), k.text, k);
+    const int end = x0 + c.textWidth(buf, FONT_VALUE) + c.textWidth(RS("hPa"), FONT_SMALL) + 6;
     if (w.aqi < 0) return cell(c, x1, RIGHT, RS("--"), "", TR("powietrze", "air quality"), k.muted, k);
     snprintf_P(buf, sizeof buf, PSTR("%d"), w.aqi);
     cell(c, x1, RIGHT, buf, "", TR("powietrze", "air quality"), k.text, k);
     const int nx = x1 - c.textWidth(buf, FONT_VALUE) - 6;
     aqiName(buf, sizeof buf, w.aqi);
-    putFit(c, buf, nx, y + 25, FONT_TEXT, k.aq(Screen::aqiColor(w.aqi)), k, nx - 100, RIGHT);
+    putFit(c, buf, nx, y + 25, c.textWidth(buf, FONT_TEXT) <= nx - end ? FONT_TEXT : FONT_SMALL, k.aq(Screen::aqiColor(w.aqi)), k,
+           nx - end, RIGHT);
     return;
   }
   if (sun) fmtTime(buf, sizeof buf, w.sunrise);

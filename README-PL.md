@@ -11,7 +11,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 
 > Status: wersja 0.8.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.7.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.8.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 

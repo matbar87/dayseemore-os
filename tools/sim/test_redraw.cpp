@@ -147,6 +147,18 @@ void all(const Theme& t) {
   tv.total = 11 * 86400;
   seconds("minutnik dni", 10 * 86400 + 20, 10 * 86400 - 40, timer);
   seconds("minutnik 2 dni", 2 * 86400 + 20, 2 * 86400 - 40, timer);
+  {  // sam napis pod cyframi zmienia się bez rysowania całego ekranu, np. po ustawieniu czasu
+    HostCanvas c(240, 240);
+    const char* st[] = {"Synchronizacja czasu...", "Do terminu: dziś 17:00", "Do terminu: 24.12 20:00", "Counting since 12/24 20:00",
+                        "Ready - start in the panel", "Pauza", "Until tomorrow 20:00", "Termin minął"};
+    tv.total = 0;
+    for (int i = 0; i < 8; i++) {
+      snprintf(tv.status, sizeof tv.status, "%s", st[i]);
+      snprintf(tv.info, sizeof tv.info, "%s", i % 2 ? "co miesiąc 28. dnia o 20:00" : "24.12.2026 o 20:00");
+      timer(c, 1800 - i, !i);
+      same("minutnik, napis", c, [&](Canvas& f) { timer(f, 1800 - i, true); });
+    }
+  }
   StopwatchView sv;
   sv.running = true;
   snprintf(sv.status, sizeof sv.status, "Liczy");

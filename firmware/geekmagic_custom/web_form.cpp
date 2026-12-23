@@ -13,23 +13,34 @@
 namespace {
 const size_t MAX_BOUNDARY = 70;  // RFC 2046
 
-// Następny bajt; -1: klient się rozłączył albo milczy dłużej niż waitMs.
-int readByte(WiFiClient& c, uint32_t waitMs) {
-  int b = c.read();
-  if (b >= 0) return b;
-  const uint32_t t0 = millis();
-  do {
-    yield();
-    b = c.read();
-  } while (b < 0 && c.connected() && millis() - t0 < waitMs);
-  return b;
-}
+// Treść zapytania: po len bajtach (0 = nieznana długość) kończy się od razu, bez czekania na dalsze dane.
+struct Body {
+  WiFiClient& client;
+  uint32_t left;
+  const bool limited;
+  Body(WiFiClient& c, uint32_t len) : client(c), left(len), limited(len) {}
 
-// Wiersz bez końcowego CRLF; false: brak dalszych danych albo pamięci.
-bool readLine(WiFiClient& c, String& line) {
+  // Następny bajt; -1: koniec treści, klient się rozłączył albo milczy dłużej niż waitMs.
+  int read(uint32_t waitMs) {
+    if (limited && !left) return -1;
+    int b = client.read();
+    if (b < 0) {
+      const uint32_t t0 = millis();
+      do {
+        yield();
+        b = client.read();
+      } while (b < 0 && client.connected() && millis() - t0 < waitMs);
+    }
+    left -= b >= 0;
+    return b;
+  }
+};
+
+// Wiersz bez końcowego CRLF; false: brak dalszych danych (line = to, co przyszło) albo pamięci.
+bool readLine(Body& in, String& line) {
   line = String();
   for (bool cr = false;;) {
-    const int b = readByte(c, HTTP_MAX_POST_WAIT);
+    const int b = in.read(HTTP_MAX_POST_WAIT);
     if (b < 0) return false;
     if (cr) {
       if (b == '\n') return true;
@@ -74,15 +85,16 @@ bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(WiFiClient& client, const 
   const char* const delim = fileEnd + 2;
   const size_t delimLen = fileEndLen - 2;
 
+  Body in(client, len);
   String line;
   for (int i = 0; i < 3 && line.length() == 0; i++)
-    if (!readLine(client, line)) return false;
+    if (!readLine(in, line)) return false;
   if (line != delim) return false;
   _postArgs = new (std::nothrow) RequestArgument[WEBSERVER_MAX_POST_ARGS];
   if (!_postArgs) return false;
 
   for (bool last = false; !last;) {
-    if (!readLine(client, line)) return reject();
+    if (!readLine(in, line)) return reject();
     if (line.length() <= 19 || !line.substring(0, 19).equalsIgnoreCase(F("Content-Disposition"))) continue;
     const int eq = line.indexOf('=');
     if (eq == -1) continue;
@@ -99,7 +111,7 @@ bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(WiFiClient& client, const 
     }
     String type = F("text/plain");
     for (;;) {  // pozostałe nagłówki części, do pustego wiersza
-      if (!readLine(client, line)) return reject();
+      if (!readLine(in, line)) return reject();
       if (line.length() == 0) break;
       if (line.length() > 12 && line.substring(0, 12).equalsIgnoreCase(F("Content-Type"))) type = line.substring(line.indexOf(':') + 2);
     }
@@ -108,14 +120,17 @@ bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(WiFiClient& client, const 
       if (_postArgsLen >= WEBSERVER_MAX_POST_ARGS) return reject();
       String value;
       for (;;) {
-        if (!readLine(client, line)) return reject();
-        if (strncmp(line.c_str(), delim, delimLen) == 0) break;
+        const bool whole = readLine(in, line);
+        if (strncmp(line.c_str(), delim, delimLen) == 0) {
+          last = strcmp(line.c_str() + delimLen, "--") == 0;
+          if (whole || last) break;  // po ostatnim separatorze CRLF nie jest wymagane (RFC 2046)
+        }
+        if (!whole) return reject();
         if ((value.length() && !value.concat('\n')) || !value.concat(line)) return reject();
       }
       RequestArgument& a = _postArgs[_postArgsLen++];
       a.key = std::move(name);
       a.value = std::move(value);
-      last = strcmp(line.c_str() + delimLen, "--") == 0;
       continue;
     }
 
@@ -132,7 +147,7 @@ bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(WiFiClient& client, const 
     passUpload();
     _currentUpload->status = UPLOAD_FILE_WRITE;
     for (int matched = 0; matched < fileEndLen;) {
-      const int b = readByte(client, WEB_FORM_FILE_WAIT);
+      const int b = in.read(WEB_FORM_FILE_WAIT);
       if (b < 0) return reject();
       if ((char)b == fileEnd[matched]) {
         matched++;
@@ -146,8 +161,9 @@ bool ESP8266WebServerTemplate<WiFiServer>::_parseForm(WiFiClient& client, const 
     _currentUpload->totalSize += _currentUpload->currentSize;
     _currentUpload->status = UPLOAD_FILE_END;
     passUpload();
-    if (!readLine(client, line)) return reject();
+    const bool whole = readLine(in, line);
     last = line == "--";
+    if (!whole && !last) return reject();
   }
 
   // Wynik: pola formularza, potem pola z adresu.

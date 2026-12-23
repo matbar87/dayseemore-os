@@ -13,7 +13,7 @@ class ShareActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         if (saved != null) return finish()  // po obrocie ekranu nie wysyłamy drugi raz
         val dev = Device.of(this)
-        val work: () -> Int = when (intent.action) {
+        val work: () -> Int? = when (intent.action) {
             Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT -> {
                 val extra = if (intent.action == Intent.ACTION_SEND) Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT
                 val text = intent.getCharSequenceExtra(extra)?.toString()?.trim().orEmpty()
@@ -21,14 +21,14 @@ class ShareActivity : Activity() {
                 { dev.message(text, seconds = 60); R.string.sent }
             }
             TIMER -> {
-                if (dev.settings.optString("tm_mode", "0") != "0") return openApp();
-                { dev.startTimer(dev.seconds); R.string.timer_started }
+                // Termin mógł zostać ustawiony w panelu: zmienia się go w aplikacji, po pytaniu.
+                { if (dev.loadSettings().optString("tm_mode", "0") != "0") null else { dev.startTimer(dev.seconds); R.string.timer_started } }
             }
             POMODORO -> { { dev.post("/api/pomodoro", "a" to "start"); R.string.pomodoro_started } }
             else -> return finish()
         }
         dev.run(work) { r ->
-            r.onSuccess { say(getString(it)) }.onFailure { say(it.explain(this)) }
+            r.onSuccess { if (it == null) openApp() else say(getString(it)) }.onFailure { say(it.explain(this)) }
             finish()
         }
     }

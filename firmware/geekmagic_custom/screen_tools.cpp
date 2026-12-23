@@ -26,7 +26,7 @@ void clockScreen(Canvas& c, const ScreenState& s, const char* name, long sec, bo
     header(d, s, name, p);
     counter(d, sec, on ? p.text : p.muted, p);
     const int dy = sec >= 86400 ? 15 : 0;  // pod dwoma wierszami cyfr
-    put(d, status, 120, 184 + dy, dy ? FONT_SMALL : FONT_TEXT, p.field ? p.text : col, p, MID, 200);
+    put(d, status, 120, 184 + dy, dy ? FONT_SMALL : FONT_TEXT, p.field ? p.text : col, p, MID, 208);
     put(d, info, 120, 206 + dy * 4 / 5, FONT_SMALL, p.muted, p, MID, 190);
   });
 }

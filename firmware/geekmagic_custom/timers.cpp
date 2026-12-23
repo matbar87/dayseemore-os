@@ -169,7 +169,7 @@ void Timers::timerView(TimerView& v) {
     v.total = d;
     v.remaining = d;
     if (!timeValid()) {
-      snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
+      snprintf_P(v.status, sizeof v.status, TRP("Synchronizacja czasu...", "Syncing time..."));
     } else {
       const time_t nw = now();
       updateStartCache(nw);
@@ -189,7 +189,7 @@ void Timers::timerView(TimerView& v) {
   } else {
     settings.tmAt.describe(v.info, sizeof v.info);
     if (!timeValid()) {
-      snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
+      snprintf_P(v.status, sizeof v.status, TRP("Synchronizacja czasu...", "Syncing time..."));
     } else if (tmTarget > 0) {
       v.remaining = (long)(tmTarget - now());
       v.active = true;
@@ -232,13 +232,13 @@ void Timers::swView(StopwatchView& v) {
     v.elapsed = (long)((swElapsedMs + (swRunning ? millis() - swStartMs : 0)) / 1000);
     v.running = swRunning;
     v.paused = !swRunning && swElapsedMs > 0;
-    snprintf_P(v.status, sizeof v.status, PSTR("%s"), swRunning ? "Liczy" : (v.paused ? "Pauza" : "Gotowy - start w panelu"));
+    snprintf_P(v.status, sizeof v.status, PSTR("%s"), swRunning ? TR("Liczy", "Running") : v.paused ? TR("Pauza", "Paused") : TR("Gotowy - start w panelu", "Ready - start in the panel"));
     snprintf_P(v.info, sizeof v.info, TRP("tryb ręczny", "manual mode"));
     return;
   }
   settings.swAt.describe(v.info, sizeof v.info);
   if (!timeValid()) {
-    snprintf_P(v.status, sizeof v.status, TRP("Czekam na synchronizację czasu", "Waiting for time sync"));
+    snprintf_P(v.status, sizeof v.status, TRP("Synchronizacja czasu...", "Syncing time..."));
     return;
   }
   const time_t nw = now();
