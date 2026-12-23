@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.7.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.7.1. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.7.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.7.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 ![Podgląd ekranów](docs/img/podglad_ekranow.png)
 
@@ -165,6 +165,7 @@ web/update.html              strona /update i instalacja panelu, w obrazie firmw
 fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
                              rysowany przez font_render.cpp (wspólny z symulatorem)
 tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/) i testy (test.sh)
+tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uruchomiony na PC (run.sh)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/

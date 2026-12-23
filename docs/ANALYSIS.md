@@ -100,8 +100,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.7.0 | ≈601 000 (`.gz`: ≈421 000) |
-| Free for OTA while our firmware 0.7.0 runs | 446 464 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.7.1 | ≈601 000 (`.gz`: ≈421 000) |
+| Free for OTA while our firmware 0.7.1 runs | 446 464 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -174,6 +174,9 @@ Done and verified in the build environment:
 * dates with repetition (`schedule.cpp`), mDNS, MQTT packets and the rain calculation: unit tests (`tools/sim/test.sh`),
 * cards, notifications, rain, MQTT (a real Mosquitto broker): the actual firmware code running on a PC in the ESP8266 core
   emulator,
+* multipart forms (`web_form.cpp`, since version 0.7.1): the core's web server on a PC with memory error detection
+  (`tools/test_web_form/run.sh`). In this function the library of core 3.1.2 reads and writes outside the field array and
+  waits forever when the connection breaks (`run.sh stock` shows it), so the firmware substitutes its own version,
 * the web panel in Chromium against a mock API (saving settings, themes, city search, Wi-Fi scan),
 * bootloader and header identical to stock; OTA budget in both directions with a margin,
 * the `/update` page logic in Chromium against a mock device: lets through the stock image (recognised as
@@ -183,6 +186,7 @@ Done and verified in the build environment:
 
 Originally not verifiable without the device (to check at the first start, ideally with UART attached):
 * version 0.7.0: the new display driver (`st7789.cpp`, same registers as before), the `.local` name, MQTT with Home Assistant,
+* version 0.7.1: uploading firmware, the panel and the stock copy through the new form reader (`web_form.cpp`),
 * display colors and orientation (registers in `st7789.cpp`),
 * backlight polarity,
 * the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),

@@ -37,6 +37,9 @@ jobs:
       - name: Build firmware (+ check_image.py)
         run: ./build.sh
 
+      - name: Test formularzy multipart (serwer WWW z rdzenia, na PC)
+        run: tools/test_web_form/run.sh
+
       - name: Testy sprawdzania obrazów na zbudowanym pliku
         run: |
           tools/get_stock.sh   # oryginał GeekMagic z repozytorium producenta (nie jest w tym repo)

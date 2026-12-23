@@ -56,6 +56,7 @@ void upload() {
       else md5->add(up.buf, up.currentSize);
       break;
     default:  // koniec albo przerwane połączenie
+      if (up.status == UPLOAD_FILE_ABORTED && state == 1) return;  // zerwane już po odebraniu całego panelu
       if (file) file.close();
       if (!error && (up.status != UPLOAD_FILE_END || received != PANEL_GZ_LEN || !matches(*md5)))
         error = TRP("to nie jest panel tej wersji", "not the panel of this version");

@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.7.0. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.7.1. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.7.0.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.7.1.bin.gz` and follow [release/README.md](release/README.md).
 
 ![Screen previews](docs/img/podglad_ekranow.png)
 
@@ -110,7 +110,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.7.0.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.7.1.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
@@ -173,6 +173,7 @@ web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token
 fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit alpha) with Polish characters (fonts.cpp),
                              drawn by font_render.cpp (shared with the simulator)
 tools/sim/                   PC screen simulator (render.sh -> docs/img/) and tests (test.sh)
+tools/test_web_form/         multipart form test: the core's web server running on a PC (run.sh)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/setup_toolchain.sh     build environment setup

@@ -34,6 +34,7 @@
 #include "ui.h"
 #include "weather.h"
 #include "web_auth.h"
+#include "web_form.h"
 #include "web_pages.h"
 #include "pomodoro.h"
 #include "fx.h"

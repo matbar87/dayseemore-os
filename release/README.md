@@ -6,7 +6,7 @@
 
 | File | What it is | When to use it |
 |---|---|---|
-| **`dayseemore-os-v0.7.0.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` |
+| **`dayseemore-os-v0.7.1.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` |
 | `panel.gz` | web panel of this version, kept in the device's file system | the browser installs it by itself; by hand only when the browser has no internet |
 | `latest.json` | version, size and MD5 | read by the panel when it checks for updates |
 | `SHA256SUMS.txt` | SHA-256 checksums of the files above | to check the download (`sha256sum -c SHA256SUMS.txt`) |
@@ -26,7 +26,7 @@ the Dayseemore OS `/update` page compresses it by itself when needed. Expected S
 
 1. Find the device's IP address (the stock firmware shows it on screen; your router's client list also has it).
 2. Open `http://<device IP>/update` in a browser (the stock firmware's update page).
-3. Choose **`dayseemore-os-v0.7.0.bin.gz`** and start the update. Do not unplug the device – after about
+3. Choose **`dayseemore-os-v0.7.1.bin.gz`** and start the update. Do not unplug the device – after about
    a minute it restarts into Dayseemore OS.
 4. Open `http://<device IP>/` (or `http://geekmagic.local/`). The browser downloads the panel from GitHub and stores it on
    the device; without internet in the browser point it to the `panel.gz` file. If the device does not join your Wi-Fi,
