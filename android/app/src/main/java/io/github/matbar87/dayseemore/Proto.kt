@@ -4,6 +4,10 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 
 /** Formaty używane przez urządzenie. Bez zależności od Androida, żeby dało się je testować na komputerze. */
 object Proto {
@@ -112,6 +116,30 @@ object Proto {
         val ms = "%02d:%02d".format(s / 60 % 60, s % 60)
         return if (s >= 3600) "${s / 3600}:$ms" else ms
     }
+
+    /** Zapis terminu w ustawieniach urządzenia, np. "2026-12-17T08:00". */
+    val AT: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm")
+
+    /** Powtarzanie codziennie (1) i w dni robocze (2): liczy się tylko godzina. */
+    fun hourOnly(repeat: Int) = repeat == 1 || repeat == 2
+
+    /**
+     * Termin do pokazania w oknie ustawień, tak jak w panelu: jednorazowy miniony zamienia się na najbliższą pełną
+     * godzinę. Stoper ([past]) liczy od przeszłości, więc zmienia się tylko nieustawiony (fabryczny).
+     */
+    fun term(at: String, repeat: Int, past: Boolean, now: LocalDateTime): LocalDateTime {
+        val t = try { LocalDateTime.parse(at, AT) } catch (e: DateTimeParseException) { null }
+        val minute = now.truncatedTo(ChronoUnit.MINUTES)
+        if (past) return if (t == null || at == "2026-01-01T08:00") minute else t
+        return if (t == null || repeat == 0 && !t.isAfter(now)) minute.truncatedTo(ChronoUnit.HOURS).plusHours(1) else t
+    }
+
+    /** Pierwszy dzień dla [hourOnly]: minutnik rusza od dziś, a stoper ma już mieć poprzedni termin, od którego liczy. */
+    fun firstDay(t: LocalDateTime, past: Boolean, now: LocalDateTime): LocalDateTime =
+        now.toLocalDate().minusDays(if (past) 7 else 0).atTime(t.toLocalTime())
+
+    /** Następna wartość przycisku − albo +: co [step], z dorównaniem do jego wielokrotności. */
+    fun step(v: Int, up: Boolean, step: Int) = if (up) (Math.floorDiv(v, step) + 1) * step else Math.floorDiv(v - 1, step) * step
 
     const val SCREENS = 16
 

@@ -16,12 +16,21 @@ your home Wi-Fi: no account, no cloud, no access from outside home. Android 8 or
   goes to all the ticked devices; only the device name stays separate. Devices that did not answer are named and can be retried,
 * **main screen**: live preview, previous / next screen, rotation, timer (5–45 min in one tap), Pomodoro, stopwatch,
   a message on the screen, brightness, due reminders. Colors come from the theme set on the device,
+* **timer, stopwatch and Pomodoro settings one tap away** (the sliders icon on each card, or the digits): any length
+  in hours, minutes and seconds, countdown to a date or starting at a set time (also repeating), stopwatch counting
+  from a date, length of Pomodoro sessions and breaks, daily goal, name on the screen, length of the alarm,
 * **without opening the app**: Quick Settings tiles (timer, Pomodoro), shortcuts under the icon, *Share → To the
   screen* and the same for selected text,
 * **phone notifications** on the device's screen (only in the `full` variant, see below): off by default, only from the apps you choose, optionally without the
   content. One-time codes, silent notifications and those held by Do Not Disturb are skipped.
 
 The main screen, tiles, shortcuts, messages and notifications work with the device chosen on the list.
+
+## Download
+
+[dayseemore-app.apk](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk) – always the
+latest version, `basic` variant ([release page](https://github.com/matbar87/dayseemore-os/releases/tag/app)). A newer
+APK installs over the older one and keeps the settings.
 
 ## Two variants
 

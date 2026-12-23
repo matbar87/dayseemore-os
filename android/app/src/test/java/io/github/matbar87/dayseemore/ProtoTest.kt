@@ -28,6 +28,22 @@ class ProtoTest {
         assertEquals("59:59", Proto.clock(3599)); assertEquals("1:00:00", Proto.clock(3600)); assertEquals("99:59:59", Proto.clock(359999))
     }
 
+    @Test fun terms() {
+        val now = java.time.LocalDateTime.of(2026, 12, 23, 2, 17, 40)
+        fun t(at: String, rep: Int, past: Boolean) = Proto.term(at, rep, past, now).format(Proto.AT)
+        assertEquals("jednorazowy przyszły zostaje", "2026-12-24T17:00", t("2026-12-24T17:00", 0, false))
+        assertEquals("jednorazowy miniony", "2026-12-23T03:00", t("2026-12-01T17:00", 0, false)); assertEquals("2026-12-23T03:00", t("", 0, false))
+        assertEquals("powtarzany miniony zostaje", "2026-12-01T17:00", t("2026-12-01T17:00", 3, false))
+        assertEquals("stoper liczy od przeszłości", "2026-12-14T08:00", t("2026-12-14T08:00", 0, true)); assertEquals("fabryczny", "2026-12-23T02:17", t("2026-01-01T08:00", 0, true))
+        val five = java.time.LocalDateTime.of(2027, 5, 1, 17, 0)
+        assertEquals("2026-12-23T17:00", Proto.firstDay(five, false, now).format(Proto.AT)); assertEquals("2026-12-16T17:00", Proto.firstDay(five, true, now).format(Proto.AT))
+    }
+
+    @Test fun steps() {
+        assertEquals(30, Proto.step(25, true, 5)); assertEquals(20, Proto.step(25, false, 5)); assertEquals(55, Proto.step(52, true, 5)); assertEquals(50, Proto.step(52, false, 5))
+        assertEquals(5, Proto.step(1, true, 5)); assertEquals(0, Proto.step(1, false, 1)); assertEquals(-1, Proto.step(0, false, 1))
+    }
+
     @Test fun screens() {
         assertEquals((0..15).toList(), Proto.order(""))
         assertEquals(listOf(3, 1, 0, 2), Proto.order("3,1,99,3").take(4)); assertEquals(16, Proto.order("3,1").size)

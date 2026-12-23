@@ -22,7 +22,7 @@ class ShareActivity : Activity() {
             }
             TIMER -> {
                 if (dev.settings.optString("tm_mode", "0") != "0") return openApp();
-                { dev.startTimer(dev.minutes); R.string.timer_started }
+                { dev.startTimer(dev.seconds); R.string.timer_started }
             }
             POMODORO -> { { dev.post("/api/pomodoro", "a" to "start"); R.string.pomodoro_started } }
             else -> return finish()

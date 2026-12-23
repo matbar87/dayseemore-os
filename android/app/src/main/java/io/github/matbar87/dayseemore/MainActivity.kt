@@ -147,47 +147,39 @@ class MainActivity : Activity() {
         due = l.column()
         page.addView(due, l.wide())
 
-        val timerReset = l.button(getString(R.string.reset), Look.Kind.OUTLINE) { command("timer", "reset") }
-        val timerMain = l.button("", Look.Kind.MAIN) { timerButton() }
-        val timerLabel = l.label("", 14, l.muted)
-        val timerDigits = l.digits(38)
-        val timerCard = l.card().apply {
-            addView(l.row().apply {
-                addView(l.column().apply { addView(timerLabel); addView(timerDigits, l.wrap(top = 4)) }, l.grow())
-                addView(timerReset, l.wrap(8))
-                addView(timerMain, l.wrap(8))
-            })
-            addView(l.row().apply {
-                for ((i, m) in PRESETS.withIndex())
-                    addView(l.button("$m", Look.Kind.CHIP) { startTimer(m) }.apply {
-                        setPadding(0, l.dp(6), 0, l.dp(6))
-                        contentDescription = resources.getQuantityString(R.plurals.start_minutes, m, m)
-                    }, l.grow().apply { if (i > 0) leftMargin = l.dp(8) })
-            }, l.wide(12))
-        }
-        timer = Clock(timerCard, timerLabel, timerDigits, timerMain, listOf(timerReset))
-        page.addView(timerCard, l.wide(12))
-
-        fun half(api: String, vararg more: View): Clock {
+        fun clock(api: String, main: Button, vararg more: View): Clock {
             val name = l.label("", 14, l.muted)
-            val digits = l.digits(28)
-            val main = l.button("", Look.Kind.MAIN) { command(api, if (state?.let { running(api, it) } == true) "pause" else "start") }
+            val digits = l.digits(34)
+            val open = { setup(api) }
             val box = l.card().apply {
-                addView(name)
-                addView(digits, l.wrap(top = 4))
-                addView(l.row().apply { addView(main); more.forEach { addView(it) } }, l.wide(8))
+                setPadding(l.dp(16), l.dp(4), l.dp(4), l.dp(12))
+                addView(l.row().apply { addView(name, l.grow()); addView(small(R.drawable.ic_tune, R.string.set_up, open)) })
+                addView(l.row().apply {
+                    setPadding(0, 0, l.dp(12), 0)
+                    addView(digits, l.grow())
+                    more.forEach { addView(it) }
+                    addView(main, l.wrap(4))
+                })
             }
+            digits.setOnClickListener { open() }
             return Clock(box, name, digits, main, more.toList())
         }
-        pomodoro = half("pomodoro",
-            small(R.drawable.ic_skip, R.string.skip) { command("pomodoro", "skip") },
-            small(R.drawable.ic_reset, R.string.reset) { command("pomodoro", "reset") })
-        stopwatch = half("stopwatch", small(R.drawable.ic_reset, R.string.reset) { command("stopwatch", "reset") })
-        page.addView(l.row().apply {
-            gravity = Gravity.TOP
-            addView(pomodoro.root, l.grow())
-            addView(stopwatch.root, l.grow().apply { leftMargin = l.dp(12) })
+        fun main(api: String) = l.button("", Look.Kind.MAIN) { command(api, if (state?.let { running(api, it) } == true) "pause" else "start") }
+        fun reset(api: String) = small(R.drawable.ic_reset, R.string.reset) { command(api, "reset") }
+
+        timer = clock("timer", l.button("", Look.Kind.MAIN) { timerButton() }, reset("timer"))
+        timer.root.addView(l.row().apply {
+            setPadding(0, 0, l.dp(12), 0)
+            fun chip(text: String, about: String, click: () -> Unit) = addView(l.button(text, Look.Kind.CHIP, click).apply {
+                setPadding(0, l.dp(6), 0, l.dp(6))
+                contentDescription = about
+            }, l.grow().apply { if (childCount > 0) leftMargin = l.dp(6) })
+            for (m in PRESETS) chip("$m", resources.getQuantityString(R.plurals.start_minutes, m, m)) { startTimer(m) }
+            chip(getString(R.string.other), getString(R.string.other_time)) { setup("timer", 0) }
         }, l.wide(12))
+        pomodoro = clock("pomodoro", main("pomodoro"), small(R.drawable.ic_skip, R.string.skip) { command("pomodoro", "skip") }, reset("pomodoro"))
+        stopwatch = clock("stopwatch", main("stopwatch"), reset("stopwatch"))
+        for (c in listOf(timer, pomodoro, stopwatch)) page.addView(c.root, l.wide(12))
 
         message = EditText(this).apply {
             hint = getString(R.string.message_hint)
@@ -236,7 +228,7 @@ class MainActivity : Activity() {
             addView(link(R.string.devices) { openDevices() })
         }, l.wide(12))
 
-        val root = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
+        val root = ScrollView(this).apply { isFillViewport = true }
         // Na tablecie i w poziomie treść nie rozciąga się na całą szerokość.
         val narrow = l.row().apply { gravity = Gravity.CENTER_HORIZONTAL; addView(page) }
         page.layoutParams = LinearLayout.LayoutParams(minOf(resources.displayMetrics.widthPixels, l.dp(520)), LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -337,7 +329,7 @@ class MainActivity : Activity() {
         rotate.isChecked = set.optString("rot") == "1"
         due.removeAllViews()
         if (s == null) {
-            timer.set(getString(R.string.timer), dev.minutes * 60L, 0); timer.main.setText(R.string.start); timer.extra[0].visibility = View.GONE
+            timer.set(getString(R.string.timer), dev.seconds.toLong(), 0); timer.main.setText(R.string.start); timer.extra[0].visibility = View.GONE
             pomodoro.set(getString(R.string.pomodoro), 1500, 0); pomodoro.main.setText(R.string.start); pomodoro.extra.forEach { it.visibility = View.GONE }
             stopwatch.set(getString(R.string.stopwatch), 0, 0); stopwatch.main.setText(R.string.start); stopwatch.extra[0].visibility = View.GONE
             showBrightness(brightness.progress)
@@ -360,7 +352,8 @@ class MainActivity : Activity() {
         val alarm = t.getBoolean("alarm")
         val going = t.getBoolean("active")
         val paused = t.getBoolean("paused")
-        timer.set(getString(when { alarm -> R.string.timer_over; planned -> R.string.timer_planned; else -> R.string.timer }),
+        fun name(key: String, default: Int) = set.optString(key).ifEmpty { getString(default) }
+        timer.set(name("tm_name", R.string.timer) + when { alarm -> " · " + getString(R.string.timer_over); planned -> " · " + t.optString("status"); else -> "" },
             t.getLong("remaining"), if (going && !paused && !alarm) -1 else 0)
         timer.main.setText(when { alarm -> R.string.dismiss; going && !paused -> R.string.pause; paused -> R.string.resume; else -> R.string.start })
         timer.main.visibility = if (planned && !alarm) View.GONE else View.VISIBLE
@@ -369,14 +362,16 @@ class MainActivity : Activity() {
         val p = s.getJSONObject("pomodoro")
         val phase = p.getInt("phase")
         val goes = p.getBoolean("running")
-        pomodoro.set(getString(when (phase) { 0 -> R.string.pomodoro; 1 -> R.string.pomodoro_work; else -> R.string.pomodoro_break }), p.getLong("remaining"), if (goes) -1 else 0)
+        val goal = p.optInt("goal")
+        pomodoro.set(getString(R.string.pomodoro) + when (phase) { 0 -> ""; 1 -> " · " + getString(R.string.pomodoro_work); else -> " · " + getString(R.string.pomodoro_break) } +
+            if (goal > 0) " · ${p.optInt("done")}/$goal" else "", p.getLong("remaining"), if (goes) -1 else 0)
         pomodoro.main.setText(if (goes) R.string.pause else if (phase != 0) R.string.resume else R.string.start)
         pomodoro.extra.forEach { it.visibility = if (phase != 0) View.VISIBLE else View.GONE }
 
         val w = s.getJSONObject("timers").getJSONObject("stopwatch")
         val manual = set.optString("sw_mode", "0") == "0"
         val counts = w.getBoolean("running")
-        stopwatch.set(getString(R.string.stopwatch), w.getLong("elapsed"), if (counts) 1 else 0)
+        stopwatch.set(name("sw_name", R.string.stopwatch) + if (manual) "" else " · " + w.optString("status"), w.getLong("elapsed"), if (counts) 1 else if (w.optBoolean("waiting")) -1 else 0)
         stopwatch.main.setText(if (counts) R.string.pause else if (w.getBoolean("paused")) R.string.resume else R.string.start)
         stopwatch.main.visibility = if (manual) View.VISIBLE else View.GONE
         stopwatch.extra[0].visibility = if (manual && (counts || w.getBoolean("paused"))) View.VISIBLE else View.GONE
@@ -408,6 +403,11 @@ class MainActivity : Activity() {
 
     private fun save(vararg fields: Pair<String, String>) = act { dev.save(fields.toList()); dev.loadSettings() }
 
+    private fun setup(what: String, mode: Int? = null) {
+        if (state == null) return
+        startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.WHAT, what).apply { if (mode != null) putExtra(SetupActivity.MODE, mode) })
+    }
+
     private fun openDevices() = startActivity(Intent(this, DevicesActivity::class.java))
 
     private fun timerButton() {
@@ -420,7 +420,7 @@ class MainActivity : Activity() {
     }
 
     private fun startTimer(minutes: Int) {
-        val start = { act { dev.startTimer(minutes); dev.loadSettings() } }
+        val start = { act { dev.startTimer(minutes * 60); dev.loadSettings() } }
         if (dev.settings.optString("tm_mode", "0") == "0") return start()
         look.dialog(this).setMessage(R.string.timer_switch).setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.switch_mode) { _, _ -> start() }.show()

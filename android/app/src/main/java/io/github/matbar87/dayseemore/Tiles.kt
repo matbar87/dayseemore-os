@@ -57,7 +57,7 @@ class TimerTile : DeviceTile(R.string.timer) {
         when {
             it.getBoolean("alarm") -> true to getString(R.string.timer_over)
             going || it.getBoolean("paused") -> going to Proto.clock(it.getLong("remaining"))
-            else -> false to resources.getQuantityString(R.plurals.start_minutes, dev.minutes, dev.minutes)
+            else -> false to dev.seconds.let { s -> if (s % 60 == 0) resources.getQuantityString(R.plurals.start_minutes, s / 60, s / 60) else "${getString(R.string.start)} ${Proto.clock(s.toLong())}" }
         }
     }
 
@@ -68,7 +68,7 @@ class TimerTile : DeviceTile(R.string.timer) {
             dev.loadSettings().optString("tm_mode", "0") != "0" -> return false  // termin zmienia się w aplikacji, po pytaniu
             t.getBoolean("paused") -> dev.post("/api/timer", "a" to "start")
             t.getBoolean("active") -> dev.post("/api/timer", "a" to "pause")
-            else -> dev.startTimer(dev.minutes)
+            else -> dev.startTimer(dev.seconds)
         }
         return true
     }

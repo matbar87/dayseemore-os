@@ -17,12 +17,21 @@ domowe Wi-Fi: bez konta, bez chmury i bez dostępu spoza domu. Android 8 lub now
   z nazwy i można ponowić zapis,
 * **pulpit**: podgląd na żywo, poprzedni / następny ekran, zmienianie ekranów, minutnik (5–45 min jednym dotknięciem),
   Pomodoro, stoper, wiadomość na ekran, jasność, przypomnienia w terminie. Kolory pochodzą z motywu urządzenia,
+* **ustawienia minutnika, stopera i Pomodoro pod jednym dotknięciem** (ikona suwaków na karcie albo same cyfry):
+  dowolny czas w godzinach, minutach i sekundach, odliczanie do daty albo start o wybranej porze (także powtarzany),
+  stoper liczący od daty, długość sesji i przerw Pomodoro, cel dzienny, nazwa na ekranie, długość alarmu,
 * **bez otwierania aplikacji**: kafelki w Szybkich ustawieniach (minutnik, Pomodoro), skróty pod ikoną,
   *Udostępnij → Na ekran* i to samo dla zaznaczonego tekstu,
 * **powiadomienia z telefonu** na ekranie urządzenia (tylko w wariancie `full`, niżej): domyślnie wyłączone, tylko z wybranych aplikacji, opcjonalnie bez
   treści. Hasła jednorazowe, powiadomienia ciche i zatrzymane przez „Nie przeszkadzać” są pomijane.
 
 Pulpit, kafelki, skróty, wiadomości i powiadomienia dotyczą urządzenia wybranego na liście.
+
+## Pobieranie
+
+[dayseemore-app.apk](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk) – zawsze
+najnowsza wersja, wariant `basic` ([strona wydania](https://github.com/matbar87/dayseemore-os/releases/tag/app)). Nowszy
+plik APK instaluje się na starszym i zachowuje ustawienia.
 
 ## Dwa warianty
 

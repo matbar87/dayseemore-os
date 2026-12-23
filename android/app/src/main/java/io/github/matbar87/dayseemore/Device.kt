@@ -35,10 +35,10 @@ class Device(private val app: Context, val id: String) {
     val ip: String get() = prefs.getString("ip", "")!!
     val version: String get() = prefs.getString("version", "")!!
 
-    /** Czas ostatnio uruchomionego minutnika (dla kafelka i skrótu). */
-    var minutes: Int
-        get() = prefs.getInt("minutes", 10)
-        private set(v) = prefs.edit().putInt("minutes", v).apply()
+    /** Czas ostatnio uruchomionego minutnika w sekundach (dla kafelka i skrótu). */
+    var seconds: Int
+        get() = prefs.getInt("seconds", prefs.getInt("minutes", 10) * 60)
+        private set(v) = prefs.edit().putInt("seconds", v).apply()
 
     /** Ostatnio pobrane ustawienia: kolory motywu i nazwy są potrzebne, zanim urządzenie odpowie. */
     var settings: JSONObject
@@ -133,11 +133,11 @@ class Device(private val app: Context, val id: String) {
     fun picture(): Proto.Picture? = Proto.picture(get("/api/screen.bmp"))
 
     /** Uruchamia odliczanie od nowa. Minutnik w trybie terminu przełącza na zwykłe odliczanie. */
-    fun startTimer(min: Int) {
+    fun startTimer(sec: Int, fields: List<Pair<String, String>> = listOf("tm_mode" to "0", "tm_dur" to "$sec")) {
         post("/api/timer", "a" to "reset")
-        post("/api/settings", "tm_mode" to "0", "tm_dur" to (min * 60).toString())
+        save(fields)
         post("/api/timer", "a" to "start")
-        minutes = min
+        seconds = sec
     }
 
     private fun notice(title: String, text: String, from: String, seconds: Int) = listOf(
@@ -152,7 +152,7 @@ class Device(private val app: Context, val id: String) {
     }
 
     companion object {
-        private val KEEP = Regex("c_.*|rm\\d_name|s\\d+_en|scr_order|rot|brightness|night_(en|from|to|brt)|[ts][mw]_mode|hostname")
+        private val KEEP = Regex("c_.*|rm\\d_name|s\\d+_en|scr_order|rot|brightness|night_(en|from|to|brt)|[ts][mw]_(mode|name)|hostname")
 
         fun link(net: Network?) = Link { url -> (net?.openConnection(url) ?: url.openConnection()) as HttpURLConnection }
 
