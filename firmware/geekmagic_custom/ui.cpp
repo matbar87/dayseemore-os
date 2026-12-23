@@ -32,7 +32,7 @@ bool nightShown = false, noticeShown = false;
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
 int lastMinute = -1;
 bool lastIpPhase = false;
-bool lastUvPhase = false;
+int lastPage = 0;
 int lastNet = -1;
 uint32_t lastSecond = UINT32_MAX;
 
@@ -73,8 +73,7 @@ void buildState(ScreenState& s) {
   s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;
   // IP przez 4 s co 12 s (w trybie AP zawsze - inaczej nie da się trafić do panelu)
   s.showIp = ipBuf[0] && (settings.showIp || net == 2) && (millis() / 1000) % 12 >= 8;
-  // Jakość powietrza 6 s, indeks UV 6 s (jeśli są oba).
-  s.showUv = (millis() / 1000) % 12 >= 6;
+  s.page = (millis() - shownSinceMs) / 6000 % 3;  // dane na ekranie pogody: trzy strony po 6 s
   s.city = settings.city.c_str();
   s.locationSet = settings.locationSet();
   s.wx = &Weather::data();
@@ -150,6 +149,12 @@ bool nightClock() {
   return settings.nightClock && !held && Ui::night() && !Pomodoro::active() && !(settings.tmMode == 0 && Timers::timerActive());
 }
 
+void applyStyle() {
+  Screen::style.field = settings.scrStyle == 1;
+  Screen::style.wxAll = settings.wxLayout == 1;
+  Screen::style.top = settings.shiftY;
+}
+
 // Ekran niezależny od rotacji: własna karta (z bieżącej strony) albo deszcz.
 void drawExtra(Canvas& c, const ScreenState& s, const Theme& th, bool full) {
   if (cur == SCR_CARD) {
@@ -219,7 +224,7 @@ void Ui::message(const char* title, const char* line1, const char* line2) {
   needFull = true;
 }
 
-void Ui::render(Canvas& c) {
+static void renderScreen(Canvas& c) {
   const Theme& th = settings.theme;
   ScreenState s;
   buildState(s);
@@ -278,6 +283,13 @@ void Ui::render(Canvas& c) {
   }
 }
 
+void Ui::render(Canvas& c) {
+  applyStyle();
+  Screen::style.snapshot = true;
+  renderScreen(c);
+  Screen::style.snapshot = false;
+}
+
 void Ui::loop() {
   // ~20 razy na sekundę wystarczy (zegar, alarm 2 Hz); reszta czasu dla serwera WWW
   static uint32_t lastRunMs = 0;
@@ -291,6 +303,12 @@ void Ui::loop() {
     c.setShift(shiftY);
     needFull = true;
   }
+  static int style = -1;
+  if (style != settings.scrStyle * 2 + settings.wxLayout) {
+    style = settings.scrStyle * 2 + settings.wxLayout;
+    needFull = true;
+  }
+  applyStyle();
   static int gamma = -1;
   if (gamma != settings.lcdGamma) {
     gamma = settings.lcdGamma;
@@ -357,7 +375,7 @@ void Ui::loop() {
     Display::setBrightness(nightAdjusted());
   }
 
-  // Pomodoro: koniec fazy -> pokaż ekran Pomodoro (karta miga kilka sekund).
+  // Pomodoro: koniec fazy -> pokaż ekran Pomodoro (ekran miga kilka sekund).
   static uint32_t pomoSeen = 0;
   if (Pomodoro::changes() != pomoSeen) {
     pomoSeen = Pomodoro::changes();
@@ -418,10 +436,13 @@ void Ui::loop() {
       Screen::drawAll(c, s, th);
       lastMinute = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
       lastIpPhase = s.showIp;
-      lastUvPhase = s.showUv;
+      lastPage = s.page;
     } else {
       const int minuteKey = s.minute + s.hour * 60 + (s.timeValid ? 0 : -10000);
-      if (minuteKey != lastMinute) {
+      if (minuteKey != lastMinute && minuteKey != lastMinute + 1) {  // skok czasu: znacznik na obwodzie też skacze
+        lastMinute = minuteKey;
+        Screen::drawAll(c, s, th);
+      } else if (minuteKey != lastMinute) {
         lastMinute = minuteKey;
         Screen::drawClock(c, s, th);
         Screen::drawInfoLine(c, s, th);  // data mogła się zmienić o północy
@@ -430,14 +451,9 @@ void Ui::loop() {
         lastIpPhase = s.showIp;
         Screen::drawInfoLine(c, s, th);
       }
-      if (Weather::consumeChanged()) {
-        Screen::drawWeather(c, s, th);
-        lastUvPhase = s.showUv;
-      } else if (s.showUv != lastUvPhase) {
-        lastUvPhase = s.showUv;
-        const WeatherData& w = Weather::data();
-        if (w.valid && w.aqi >= 0 && w.uvMax >= 0) Screen::drawAirTile(c, s, th);
-      }
+      if (Weather::consumeChanged()) Screen::drawAll(c, s, th);
+      else if (s.page != lastPage) Screen::drawPage(c, s, th);
+      lastPage = s.page;
     }
     needFull = false;
     return;
@@ -476,8 +492,9 @@ void Ui::loop() {
       }
     }
     if (needFull || minuteKey != lastMinute || dataChanged || nextPage) {
+      const bool jump = minuteKey != lastMinute && minuteKey != lastMinute + 1;  // znacznik na obwodzie też skacze
       lastMinute = minuteKey;
-      Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull, calPage);
+      Screen::drawCalendar(c, s, Calendar::data(), (long long)time(nullptr), th, needFull || dataChanged || jump, calPage);
     }
     needFull = false;
     return;
@@ -513,10 +530,13 @@ void Ui::loop() {
     const long long now = (long long)time(nullptr);
     const CalendarData& cd = Calendar::data();
     const int idx = Screen::nextEvent(cd, now);
-    const long long key = idx < 0 ? -2 - (long long)cd.valid : cd.ev[idx].start * 2 + (cd.ev[idx].start <= now);
+    long long key = idx < 0 ? -2 - (long long)cd.valid : cd.ev[idx].start * 2 + (cd.ev[idx].start <= now);
+    if (idx >= 0) key = key * 100000 + Screen::counterShape((long)(cd.ev[idx].start <= now ? cd.ev[idx].end - now : cd.ev[idx].start - now));
     const bool dataChanged = Calendar::consumeChanged();
-    const bool full = needFull || key != lastKey || dataChanged;
+    static int lastDay = -1;  // nowa doba: "pt 17:00" staje się "17:00"
+    const bool full = needFull || key != lastKey || dataChanged || s.mday != lastDay;
     if (full || (uint32_t)now != lastSec) {
+      lastDay = s.mday;
       lastSec = (uint32_t)now;
       lastKey = key;
       Screen::drawNextEvent(c, s, cd, now, th, full);
@@ -548,7 +568,7 @@ void Ui::loop() {
     static uint32_t lastSec = UINT32_MAX;
     PomoView v;
     Pomodoro::view(v);
-    const long key = v.done * 64 + v.phase * 4 + v.running * 2 + v.flash;
+    const long key = v.done * 256 + Screen::counterShape(v.remaining) * 64 + v.phase * 4 + v.running * 2 + v.flash;
     const uint32_t sec = millis() / 1000;
     if (needFull || key != lastKey || sec != lastSec) {
       Screen::drawPomodoro(c, s, v, th, needFull || key != lastKey);
@@ -563,14 +583,19 @@ void Ui::loop() {
   const uint32_t sec = millis() / 1000;
   if (!needFull && sec == lastSecond) return;
   lastSecond = sec;
+  static int lastShape = -1;  // układ cyfr (mm:ss, g:mm ss, dni): po zmianie cały ekran
   if (cur == SCR_TIMER) {
     TimerView v;
     Timers::timerView(v);
-    Screen::drawTimer(c, s, v, th, needFull);
+    const int shape = Screen::counterShape(v.remaining) * 2 + (v.total > 0);
+    Screen::drawTimer(c, s, v, th, needFull || shape != lastShape);
+    lastShape = shape;
   } else {
     StopwatchView v;
     Timers::swView(v);
-    Screen::drawStopwatch(c, s, v, th, needFull);
+    const int shape = Screen::counterShape(v.waiting ? v.untilStart : v.elapsed) * 2 + v.waiting;
+    Screen::drawStopwatch(c, s, v, th, needFull || shape != lastShape);
+    lastShape = shape;
   }
   needFull = false;
 }

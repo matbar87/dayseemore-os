@@ -13,14 +13,21 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 >
 > **Instalacja:** plik `release/dayseemore-os-v0.7.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
-![Podgląd ekranów](docs/img/podglad_ekranow.png)
+Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
+
+![Ekrany w stylu Obwód](docs/img/podglad_ekranow.png)
+
+![Ekrany w stylu Pole](docs/img/podglad_pole.png)
 
 ## Co potrafi
 
-* **ekran pogody** (wszystko na jednym widoku): zegar, data na zmianę z adresem panelu, temperatura teraz
-  i odczuwalna, min/max dziś, ikona, wilgotność, wiatr z kierunkiem, ciśnienie, wschód i zachód słońca,
-  szansa opadów dziś (parasol + %), jakość powietrza (European AQI) na zmianę z indeksem UV (co 6 s, gdy są oba).
-  Dane: Open-Meteo, bez klucza API,
+* **dwa style ekranów** (panel → Wygląd) z tymi samymi danymi: *Obwód* pokazuje postęp odliczania, porę dnia albo
+  dzisiejsze wydarzenia przy krawędzi ekranu; w *Polu* góra ekranu jest płaszczyzną koloru, a odliczanie to poziom,
+  który opada razem z czasem,
+* **ekran pogody**: zegar, data na zmianę z adresem panelu, temperatura teraz i odczuwalna, min/max dziś, ikona,
+  wilgotność, szansa opadów, wiatr z kierunkiem, wschód i zachód słońca, indeks UV, ciśnienie i jakość powietrza
+  (European AQI). Dwa układy do wyboru: duży zegar i trzy strony danych (zmieniają się co 6 s, domyślny) albo
+  wszystko naraz. Dane: Open-Meteo, bez klucza API,
 * **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
   dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
 * **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,
@@ -38,15 +45,16 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
   liczba otwartych i najbliższy termin,
 * **Smart Reminder**: do 6 przypomnień (leki, podlewanie, rachunki…) jednorazowych lub cyklicznych –
   codziennie, dni robocze, co tydzień, co miesiąc, co roku albo **co N dni**; w terminie ekran przypomnienia
-  przejmuje wyświetlacz (karta miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
+  przejmuje wyświetlacz (ekran miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
 * **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
   albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
 * **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
-* **[aplikacja na Androida](android/README-PL.md)** (w przygotowaniu): znajduje urządzenia w sieci, podgląd na żywo, minutnik
-  i Pomodoro, powiadomienia z telefonu, ustawienia wpisywane raz dla kilku urządzeń,
+* **[aplikacja na Androida](android/README-PL.md)** ([pobierz APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
+  znajduje urządzenia w sieci, podgląd na żywo, minutnik, stoper i Pomodoro z ustawieniami, wiadomości na ekran,
+  ustawienia wpisywane raz dla kilku urządzeń,
 * **MQTT** z automatycznym wykrywaniem w Home Assistant (opcjonalnie): ekran, jasność, rotacja, powiadomienia,
   minutnik i Pomodoro,
 * **deszcz na 2 godziny**: kiedy zacznie i przestanie padać, z opadów co 15 minut; w rotacji tylko, gdy się na to zanosi,
@@ -63,8 +71,8 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
-  test kolorów (ciemne szarości i kolory kart) z wyborem krzywej gamma matrycy (gdy ciemne karty świecą
-  za mocno albo wpadają w barwę),
+  test kolorów (ciemne szarości i kolory linii z motywów) z wyborem krzywej gamma matrycy (gdy ciemne tło świeci
+  za mocno albo wpada w barwę),
 * **aktualizacja z panelu**: panel sprawdza wersję na GitHubie i wgrywa ją jednym kliknięciem,
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
@@ -111,7 +119,7 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`release/dayseemore-os-v<wersja>.bin.gz`**
    (albo własny `build/geekmagic_custom.bin.gz`).
-   Surowy `.bin` (≈601 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈421 KB) się mieści.
+   Surowy `.bin` (≈610 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈428 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
    Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
    Przy pierwszym wejściu przeglądarka pobiera panel z GitHuba i zapisuje go na urządzeniu (kilka sekund). Bez internetu
@@ -122,7 +130,7 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 Pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` i wgraj go przez `http://<IP>/update`
 (albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
-Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈446 KB, a surowy oryginał ma 505 KB.
+Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈438 KB, a surowy oryginał ma 505 KB.
 Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
 ## Aktualizacja tego firmware do nowszej wersji

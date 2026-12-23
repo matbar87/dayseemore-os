@@ -100,8 +100,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.7.1 | ≈601 000 (`.gz`: ≈421 000) |
-| Free for OTA while our firmware 0.7.1 runs | 446 464 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.8.0 | ≈610 000 (`.gz`: ≈428 000) |
+| Free for OTA while our firmware 0.8.0 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -171,6 +171,8 @@ Done and verified in the build environment:
 * compilation (Arduino ESP8266 core 3.1.2, ArduinoJson 7.4.3),
 * screen layouts: the same drawing code (`screen*.cpp`) compiled on a PC in the simulator
   (`tools/sim/`) – previews in `docs/img/`,
+* screen refresh (since 0.8.0): in both styles, both weather layouts and both languages a partial redraw leaves exactly
+  the same pixels as a full one (`tools/sim/test_redraw.cpp`),
 * dates with repetition (`schedule.cpp`), mDNS, MQTT packets and the rain calculation: unit tests (`tools/sim/test.sh`),
 * cards, notifications, rain, MQTT (a real Mosquitto broker): the actual firmware code running on a PC in the ESP8266 core
   emulator,
@@ -187,6 +189,7 @@ Done and verified in the build environment:
 Originally not verifiable without the device (to check at the first start, ideally with UART attached):
 * version 0.7.0: the new display driver (`st7789.cpp`, same registers as before), the `.local` name, MQTT with Home Assistant,
 * version 0.7.1: uploading firmware, the panel and the stock copy through the new form reader (`web_form.cpp`),
+* version 0.8.0: how the new screens look on the real panel, especially the thin ring at the edge of the case,
 * display colors and orientation (registers in `st7789.cpp`),
 * backlight polarity,
 * the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),

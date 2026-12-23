@@ -14,7 +14,7 @@
 | *(not in this repository)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | original GeekMagic firmware 9.0.50 – download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) and unpack it | **going back to stock** and the **stock copy on the device** (one-click restore) |
 
 Install Dayseemore OS from the **`.bin.gz`** file – the stock `/update` page only accepts files up to 536 KB, and the raw
-Dayseemore OS `.bin` (601 KB) is too big.
+Dayseemore OS `.bin` (610 KB) is too big.
 
 The original firmware belongs to GeekMagic and is not redistributed here. Get it from the vendor's repository
 ([folder `Ultra-V9.0.50`](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)), unpack `FW-Smalltv-Ultra-V9.0.50.bin` from the `.zip` and use that file –

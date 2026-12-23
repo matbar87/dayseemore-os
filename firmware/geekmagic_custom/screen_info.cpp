@@ -1,20 +1,17 @@
 // Ekrany informacyjne 240x240: Gmail, szczegółowa jakość powietrza, kursy NBP.
 // Zmieniają się tylko po nowych danych (wtedy full=true); co minutę rysowany jest sam nagłówek.
 //
-// Gmail:                                    Powietrze:                         Kursy NBP:
-//   30  Gmail                  14:37          30  Powietrze          14:37       30  Kursy NBP         14:37
-//   48 ╭──────────────────────────────╮       44 ╭──────────────────────────╮    44 ╭──────────────────────────╮
-//   72 │  3   nowe dziś               │
-//   92 │      nieprzeczytane: 120     │       98 │ 38   Dobra               │       │ EUR  ╱╲╱‾    4,2615    │
-//  104 ╰──────────────────────────────╯      118 ╰──────────────────────────╯    86 ╰──────────────────────▲0,12%╯
-//  128  Jan Kowalski                         136  PM2.5  PM10  NO2  O3            ... (do 4 wierszy)
-//  146  Faktura za grudzień                  158   12     20    18   60
-//  ...  (do 3 wiadomości)                    206  ▂▃▅▃▂▁ AQI na 12 godzin
-//                                            228  Dobry czas na wietrzenie
+// Gmail:                              Powietrze (pierścień: indeks):     Kursy NBP:
+//   41  Gmail              14:37        41  Powietrze          14:37       41  Kursy NBP          14:37
+//   95  3  nowe dziś                   118  86  Zła                        80  EUR  ╱╲╱‾╲      4,2615
+//          nieprzeczytane: 120                  indeks europejski          91                  ▲ 0,12%
+//  127  Jan Kowalski                   145  PM2.5  PM10  NO2  O3               ... (do 4 wierszy)
+//  143  Faktura za grudzień            164   58     91    44   12
+//  ...  (do 3 wiadomości)              205  ▂▃▅▃▂▁ indeks na 12 godzin
+//                                      223  Smog – wietrz dopiero ok. 3:00
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "fonts.h"
 #include "screen.h"
 #include "screen_common.h"
 #include "pstr.h"
@@ -41,94 +38,79 @@ void plDecimal(char* s) {
 
 void Screen::drawMail(Canvas& c, const ScreenState& s, const MailData& m, bool configured, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, RS("Gmail"), k);
-  if (!full) return;
+  if (!full) return header(c, s, RS("Gmail"), zone(c, k, k.accent, HEAD, false));
+  if (!configured)
+    return message(c, s, RS("Gmail"), TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
+  if (!m.valid) return message(c, s, RS("Gmail"), TR("Brak danych poczty", "No mail data"), m.error, k);
+  const Colors z = zone(c, k, k.accent, 105, true);
+  const int x0 = mx(), w = 240 - 2 * x0;
   char buf[72];
-  if (!configured) {
-    centered(c, TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
-    return;
-  }
-  if (!m.valid) {
-    centered(c, TR("Brak danych poczty", "No mail data"), m.error[0] ? m.error : nullptr, k);
-    return;
-  }
-  // Karta: nowe dziś (duża liczba) i wszystkie nieprzeczytane (drobniej, obok).
-  c.fillRoundRect(6, 44, 228, 60, 12, k.card, k.bg);
+  header(c, s, RS("Gmail"), z);
+  // Nowe dziś (duża liczba) i wszystkie nieprzeczytane (drobniej, obok).
   if (m.today > 99) snprintf_P(buf, sizeof buf, PSTR("99+"));
   else snprintf_P(buf, sizeof buf, PSTR("%d"), m.today);
-  c.text(buf, 22, 92, FONT_TEMP, m.today ? k.text : k.muted, k.card, L_BASE, 0, false);
-  const int x = 32 + c.textWidth(buf, FONT_TEMP), w = 224 - x;
-  snprintf_P(buf, sizeof buf, PSTR("%s"), m.today == 1 ? TR("nowa dziś", "new today") : TR("nowe dziś", "new today"));
-  fitText(c, buf, FONT_TEXT, w);
-  c.text(buf, x, 72, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
+  put(c, buf, x0 - 1, 95, FONT_MID, m.today ? z.text : z.muted, z);
+  const int x = x0 + 8 + c.textWidth(buf, FONT_MID);
+  put(c, m.today == 1 ? TR("nowa dziś", "new today") : TR("nowe dziś", "new today"), x, 78, FONT_TEXT, z.accent, z);
   snprintf_P(buf, sizeof buf, TRP("nieprzeczytane: %d", "unread: %d"), m.unread);
-  fitText(c, buf, FONT_SMALL, w);
-  c.text(buf, x, 92, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
-  if (!m.today) {
-    c.text(m.unread ? TR("Dziś nic nowego", "Nothing new today") : TR("Skrzynka przeczytana", "Inbox zero"), 120, 160,
-           FONT_TEXT, k.muted, k.bg, C_BASE, 0, false);
-    return;
-  }
+  putFit(c, buf, x, 95, FONT_SMALL, z.muted, z, 240 - x0 - x);
+  if (!m.today)
+    return put(c, m.unread ? TR("Dziś nic nowego", "Nothing new today") : TR("Skrzynka przeczytana", "Inbox zero"), 120, 166,
+               FONT_TEXT, k.muted, k, MID);
   for (int i = 0; i < m.count; i++) {
-    const int y = 128 + i * 42;
+    const int y = 129 + i * 39;
     snprintf_P(buf, sizeof buf, PSTR("%s"), m.m[i].from[0] ? m.m[i].from : "?");
-    fitText(c, buf, FONT_TEXT, 216);
-    c.text(buf, 12, y, FONT_TEXT, k.text, k.bg, L_BASE, 0, false);
+    putFit(c, buf, x0, y, FONT_TEXT, k.text, k, w);
     snprintf_P(buf, sizeof buf, PSTR("%s"), m.m[i].subj[0] ? m.m[i].subj : TR("(bez tematu)", "(no subject)"));
-    fitText(c, buf, FONT_SMALL, 216);
-    c.text(buf, 12, y + 18, FONT_SMALL, k.muted, k.bg, L_BASE, 0, false);
+    putFit(c, buf, x0, y + 16, FONT_SMALL, k.muted, k, w);
   }
 }
 
 void Screen::drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, TR("Powietrze", "Air quality"), k);
-  if (!full) return;
   const WeatherData* w = s.wx;
-  char buf[48];
+  const char* name = TR("Powietrze", "Air quality");
   if (!w || !w->valid || w->aqi < 0) {
-    centered(c, TR("Brak danych o powietrzu", "No air quality data"), s.locationSet ? nullptr : TR("ustaw lokalizację w panelu", "set the location in the panel"), k);
+    if (full) message(c, s, name, TR("Brak danych o powietrzu", "No air quality data"), s.locationSet ? nullptr : TR("ustaw lokalizację w panelu", "set the location in the panel"), k);
+    else header(c, s, name, zone(c, k, k.accent, HEAD, false));
     return;
   }
-  // Karta: indeks i kategoria.
   const uint16_t col = k.aq(aqiColor(w->aqi));
-  c.fillRoundRect(6, 44, 228, 74, 12, k.card, k.bg);
+  const Colors z = zone(c, k, col, 134, full);
+  header(c, s, name, z);
+  if (!full) return;
+  const int x0 = mx(), x1 = 240 - x0, dy = low(8);
+  const Arc arc{0, w->aqi * 12, col};  // cały obwód = 120 (skala indeksu powyżej 100 to już "bardzo zła")
+  ring(c, &arc, 1, k);
+  char buf[48];
   snprintf_P(buf, sizeof buf, PSTR("%d"), w->aqi);
-  c.text(buf, 22, 100, FONT_TEMP, k.text, k.card, L_BASE, 0, false);
-  const int x = 34 + c.textWidth(buf, FONT_TEMP);
+  const int x = number(c, buf, x0, 118, 110, z.text, z) + 12;
   snprintf_P(buf, sizeof buf, PSTR("%s"), aqiCategory(w->aqi));
   if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] -= 'a' - 'A';
-  fitText(c, buf, FONT_TEXT, 222 - x);
-  c.text(buf, x, 80, FONT_TEXT, col, k.card, L_BASE, 0, false);
-  c.text(TR("indeks europejski", "European AQI"), x, 100, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+  putFit(c, buf, x, 84, FONT_TEXT, z.field ? z.text : col, z, x1 - x);
+  put(c, TR("indeks", "European"), x, 102, FONT_SMALL, z.muted, z);
+  put(c, TR("europejski", "AQI"), x, 118, FONT_SMALL, z.muted, z);
 
   // Zanieczyszczenia (µg/m³), kolor wg normy WHO 24 h.
   static const char LBL[4][6] PROGMEM = {"PM2.5", "PM10", "NO2", "O3"};
   const float val[4] = {w->pm25, w->pm10, w->no2, w->o3};
   static const float NORM[4] = {15, 45, 25, 100};
   for (int i = 0; i < 4; i++) {
-    const int cx = 30 + i * 60;
-    c.text(ramStr(LBL[i]), cx, 138, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+    const Align a = i == 3 ? RIGHT : LEFT;
+    const int px = i == 3 ? x1 : x0 + i * 62;
+    put(c, ramStr(LBL[i]), px, 145 + dy, FONT_SMALL, k.muted, k, a);
     if (val[i] < 0) snprintf_P(buf, sizeof buf, PSTR("–"));
     else snprintf_P(buf, sizeof buf, PSTR("%d"), (int)lroundf(val[i]));
-    c.text(buf, cx, 160, FONT_TEXT, normColor(val[i], NORM[i], k), k.bg, C_BASE, 0, false);
+    put(c, buf, px, 164 + dy, FONT_TEXT, normColor(val[i], NORM[i], k), k, a);
   }
 
-  // Słupki AQI na najbliższe godziny (wysokość do 100 = pełna; powyżej ucięte).
-  int n = 0;
-  for (int i = 0; i < WeatherData::AQ_HOURS; i++)
-    if (w->aqiNext[i] >= 0) n = i + 1;
-  if (n) {
-    const int bw = 16, gap = 2, base = 206, hmax = 34;
-    const int x0 = 120 - (WeatherData::AQ_HOURS * (bw + gap) - gap) / 2;
-    for (int i = 0; i < n; i++) {
-      const int v = w->aqiNext[i];
-      if (v < 0) continue;
-      const int h = 3 + (v >= 100 ? hmax - 3 : v * (hmax - 3) / 100);
-      c.fillRoundRect(x0 + i * (bw + gap), base - h, bw, h, 3, k.aq(aqiColor(v)), k.bg);
-    }
+  // Słupki indeksu na najbliższe godziny (wysokość do 100 = pełna; powyżej ucięte).
+  const int step = (x1 - x0 + 3) / WeatherData::AQ_HOURS;
+  for (int i = 0; i < WeatherData::AQ_HOURS; i++) {
+    const int v = w->aqiNext[i];
+    if (v < 0) continue;
+    const int h = 3 + (v >= 100 ? 27 : v * 27 / 100);
+    c.fillRoundRect(x0 + i * step, 205 + dy - h, step - 3, h, 3, k.aq(aqiColor(v)), k.bg);
   }
 
   // Porada: wietrzenie teraz / o godzinie z najlepszym powietrzem / smog.
@@ -139,61 +121,56 @@ void Screen::drawAir(Canvas& c, const ScreenState& s, const Theme& t, bool full)
   } else if (w->aqi > 80) {
     if (w->bestHour >= 0 && w->bestAqi <= 40)
       snprintf_P(buf, sizeof buf, TRP("Smog – wietrz dopiero ok. %d:00", "Smog – air only at about %d:00"), w->bestHour);
-    else snprintf_P(buf, sizeof buf, TRP("Smog – nie wietrz, ogranicz wyjścia", "Smog – keep windows shut"));
+    else snprintf_P(buf, sizeof buf, TRP("Smog – nie otwieraj okien", "Smog – keep windows shut"));
     ac = col;
   } else if (w->bestHour >= 0 && w->bestAqi <= 40) {
     snprintf_P(buf, sizeof buf, TRP("Wietrz najlepiej ok. %d:00", "Best to air at about %d:00"), w->bestHour);
   } else {
     snprintf_P(buf, sizeof buf, TRP("Wietrz krótko", "Air the room briefly"));
   }
-  fitText(c, buf, FONT_SMALL, 224);
-  c.text(buf, 120, 228, FONT_SMALL, ac, k.bg, C_BASE, 0, false);
+  putFit(c, buf, 120, 223 + dy, FONT_SMALL, ac, k, 200, MID);
 }
 
 void Screen::drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, TR("Kursy NBP", "NBP rates"), k);
+  const char* name = TR("Kursy NBP", "NBP rates");
+  if (full && !fx.valid)
+    return message(c, s, name, TR("Brak kursów", "No rates yet"), fx.error[0] ? fx.error : TR("pobieranie...", "loading..."), k);
+  header(c, s, name, zone(c, k, k.accent, HEAD, full));
   if (!full) return;
   char buf[40];
-  if (!fx.valid) {
-    centered(c, TR("Brak kursów", "No rates yet"), fx.error[0] ? fx.error : TR("pobieranie...", "loading..."), k);
-    return;
-  }
-  // Wysokość wiersza zależna od liczby pozycji (1-4), wiersze od y=44 do ~228.
-  const int rows = fx.count, rh = rows >= 4 ? 46 : rows == 3 ? 58 : 64;
+  // Wysokość wiersza zależna od liczby pozycji (1-4).
+  const int x0 = mx(), x1 = 240 - x0, rows = fx.count, rh = rows >= 4 ? 45 : rows == 3 ? 58 : 66;
   for (int i = 0; i < rows; i++) {
     const FxItem& it = fx.it[i];
-    const int y = 44 + i * rh, h = rh - 6, my = y + h / 2;
-    c.fillRoundRect(6, y, 228, h, 10, k.card, k.bg);
+    const int y = HEAD + 1 + i * rh, my = y + rh / 2;
+    if (i) c.fillRect(x0, y, x1 - x0, 1, k.line);
     const bool gold = !strcmp_P(it.code, PSTR("GOLD"));
-    c.text(gold ? TR("Złoto", "Gold") : it.code, 16, my + 6, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
+    put(c, gold ? TR("Złoto", "Gold") : it.code, x0, my + 6, FONT_TEXT, k.text, k);
     if (!it.n) {
-      c.text("–", 222, my + 6, FONT_TEXT, k.muted, k.card, R_BASE, 0, false);
+      put(c, "–", x1, my + 6, FONT_TEXT, k.muted, k, RIGHT);
       continue;
     }
-    // Wykres 30 notowań.
-    if (it.n > 1) {
-      const int gx = 70, gw = 70, gy = my - 13, gh = 26;
-      for (int j = 1; j < it.n; j++) {
-        const float x0 = gx + (float)(j - 1) * gw / (it.n - 1), x1 = gx + (float)j * gw / (it.n - 1);
-        const float y0 = gy + gh - it.hist[j - 1] * gh / 255.0f, y1 = gy + gh - it.hist[j] * gh / 255.0f;
-        c.wideLine(x0, y0, x1, y1, 2.0f, k.accent, k.card);
-      }
+    // Wykres 30 notowań; punkt = ostatnie.
+    const int gx = 68, gw = 78, gy = my - 12, gh = 24;
+    float px = gx, py = 0;
+    for (int j = 0; j < it.n; j++) {
+      const float qx = gx + (it.n > 1 ? (float)j * gw / (it.n - 1) : gw), qy = gy + gh - it.hist[j] * gh / 255.0f;
+      if (j) c.wideLine(px, py, qx, qy, 2.0f, k.accent, k.bg);
+      px = qx;
+      py = qy;
     }
+    c.fillCircle(px, py, 3.4f, k.text, k.bg);
     snprintf_P(buf, sizeof buf, gold ? PSTR("%.2f") : PSTR("%.4f"), it.rate);
     plDecimal(buf);
-    c.text(buf, 224, my + 2, FONT_VALUE, k.text, k.card, R_BASE, 0, false);
+    put(c, buf, x1, my + 2, FONT_VALUE, k.text, k, RIGHT);
     const float pct = it.prev > 0 ? (it.rate - it.prev) / it.prev * 100 : 0;
     const bool up = pct > 0.005f, down = pct < -0.005f;
-    // Jak strzałki temperatur na ekranie pogody: wzrost = ciepły, spadek = zimny.
+    // Jak temperatury: wzrost = ciepły, spadek = zimny.
     const uint16_t cc = up ? k.warm : down ? k.cold : k.muted;
     snprintf_P(buf, sizeof buf, PSTR("%.2f%%"), fabsf(pct));
     plDecimal(buf);
-    const int tw = c.textWidth(buf, FONT_SMALL);
-    c.text(buf, 224, my + 18, FONT_SMALL, cc, k.card, R_BASE, 0, false);
-    const int tx = 224 - tw - 11;
-    if (up) c.fillTriangle(tx, my + 16, tx + 8, my + 16, tx + 4, my + 9, cc);
-    else if (down) c.fillTriangle(tx, my + 9, tx + 8, my + 9, tx + 4, my + 16, cc);
+    put(c, buf, x1, my + 17, FONT_SMALL, cc, k, RIGHT);
+    if (up || down) triangle(c, x1 - c.textWidth(buf, FONT_SMALL) - 13, my + 15, up, cc);
   }
 }

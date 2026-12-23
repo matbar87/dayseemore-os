@@ -165,8 +165,9 @@ void FontRender::draw(Sink& out, const char* s, int x, int y, const uint8_t* fon
     const int extra = padding - cwidth;
     if (align == 0) out.rect(px + cwidth, py, extra, cheight, bg);
     else if (align == 1) {
-      out.rect(px - extra / 2, py, extra / 2, cheight, bg);
-      out.rect(px + cwidth, py, extra / 2, cheight, bg);
+      const int left = x - padding / 2;  // pole zawsze w tym samym miejscu, także przy nieparzystej różnicy
+      out.rect(left, py, px - left, cheight, bg);
+      out.rect(px + cwidth, py, left + padding - px - cwidth, cheight, bg);
     } else out.rect(px - extra, py, extra, cheight, bg);
   }
 

@@ -58,6 +58,8 @@ constexpr Field FIELDS[] PROGMEM = {
     {"lat", T_FLOAT, 0, &settings.lat, -90, 90},
     {"lon", T_FLOAT, 0, &settings.lon, -180, 180},
     {"wx_int", T_INT, 0, &settings.wxInterval, 5, 180},
+    {"scr_style", T_INT, 0, &settings.scrStyle, 0, 1},
+    {"wx_layout", T_INT, 0, &settings.wxLayout, 0, 1},
     {"theme", T_STR, 0, &settings.themeName, 0, 0},
     {"c_bg", T_COLOR, 0, &settings.theme.bg, 0, 0},
     {"c_card", T_COLOR, 0, &settings.theme.card, 0, 0},

@@ -8,6 +8,7 @@
 #include <string>
 #include "host_canvas.h"
 #include "screen.h"
+#include "screen_common.h"
 #include "themes.h"
 #include "schedule.h"
 #include "lang.h"
@@ -35,6 +36,9 @@ int main(int argc, char** argv) {
   auto path = [&](const char* n) { return dir + "/" + n + ".ppm"; };
   // Język: SIM_LANG=en (domyślnie polski - podglądy w docs/img są do polskiego README).
   Lang::pl = !(getenv("SIM_LANG") && strcmp(getenv("SIM_LANG"), "en") == 0);
+  // Wygląd: SIM_STYLE=pole (domyślnie obwód), SIM_WX=1 - pogoda z wszystkimi danymi naraz.
+  Screen::style.field = getenv("SIM_STYLE") && !strcmp(getenv("SIM_STYLE"), "pole");
+  Screen::style.wxAll = getenv("SIM_WX") && !strcmp(getenv("SIM_WX"), "1");
 
   WeatherData w;
   w.valid = true;
@@ -49,6 +53,11 @@ int main(int argc, char** argv) {
   s.ip = "192.168.1.23"; s.city = "Kraków"; s.locationSet = true; s.wx = &w;
 
   render(path("01_granat_pochmurno").c_str(), s, preset("Granat"));
+  s.page = 1;
+  render(path("01b_granat_dane_2").c_str(), s, preset("Granat"));
+  s.page = 2;
+  render(path("01c_granat_dane_3").c_str(), s, preset("Granat"));
+  s.page = 0;
   s.showIp = true;
   render(path("02_granat_ip").c_str(), s, preset("Granat"));
   s.showIp = false;
@@ -61,9 +70,8 @@ int main(int argc, char** argv) {
   s2.city = "Gdańsk";
   render(path("03_las_slonecznie").c_str(), s2, preset("Las"));
   sunny.uvMax = 7.4f;
-  s2.showUv = true;
+  s2.page = 1;
   render(path("03b_las_uv").c_str(), s2, preset("Las"));
-  s2.showUv = false;
 
   WeatherData rain = w;
   rain.temp = 9.8f; rain.feels = 6.1f; rain.tmin = 7.0f; rain.tmax = 11.4f; rain.code = 63; rain.humidity = 96;
@@ -79,7 +87,7 @@ int main(int argc, char** argv) {
 
   WeatherData snow = w;
   snow.temp = -11; snow.feels = -18; snow.tmin = -15; snow.tmax = -9; snow.code = 73; snow.aqi = 95; snow.wind = 18; snow.popToday = 100;
-  ScreenState s5 = s; s5.wx = &snow; s5.city = "Zakopane"; s5.hour = 8; s5.minute = 2;
+  ScreenState s5 = s; s5.page = 2; s5.wx = &snow; s5.city = "Zakopane"; s5.hour = 8; s5.minute = 2;
   render(path("06_jasny_snieg").c_str(), s5, preset("Jasny"));
 
   WeatherData clearNight = w;
@@ -349,17 +357,10 @@ int main(int argc, char** argv) {
   // Arkusz wszystkich ikon (dzień i noc)
   const int codes[] = {0, 2, 3, 45, 53, 63, 81, 66, 73, 95};
   HostCanvas sheet(10 * 64, 128);
-  Theme t = preset("Granat");
-  WeatherData iw = w;
-  ScreenState is = s; is.wx = &iw;
+  const Colors ik(preset("Granat"));
   for (int i = 0; i < 10; i++)
-    for (int n = 0; n < 2; n++) {
-      iw.code = codes[i]; iw.isDay = n == 0;
-      HostCanvas full(240, 240);
-      Screen::drawWeather(full, is, t);
-      for (int y = 0; y < 64; y++)
-        for (int x = 0; x < 64; x++) sheet.fillRect(i * 64 + x, n * 64 + y, 1, 1, full.pixel(170 + x, y));
-    }
+    for (int n = 0; n < 2; n++)
+      ScreenUtil::weatherIcon(sheet, i * 64, n * 64, 64, codes[i], n == 0, Screen::style.field ? ik.on(ik.accent) : ik);
   sheet.writePpm(path("10_ikony").c_str());
   printf("%s\n", path("10_ikony").c_str());
   // Własne karty, powiadomienia, deszcz na 2 godziny, zegar nocny

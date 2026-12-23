@@ -3,7 +3,7 @@
 
     python3 tools/make_fonts.py            # -> firmware/geekmagic_custom/fonts.h
 
-Wymaga Pillow. Czcionka: Barlow (SIL Open Font License, fonts/OFL.txt).
+Wymaga Pillow. Czcionki: Barlow i Barlow Condensed (SIL Open Font License, fonts/OFL.txt).
 Wynikowy plik fonts.h jest w repozytorium, więc do zwykłego budowania Pillow nie jest potrzebny.
 
 Format VLW (wszystkie liczby int32 big-endian):
@@ -33,11 +33,11 @@ TEXT = ASCII + POLISH + "°·–µ³"
 
 # nazwa, plik, rozmiar w px, znaki
 SPECS = [
-    ("FONT_CLOCK", "Barlow-SemiBold.ttf", 60, "0123456789:-"),
-    ("FONT_TEMP", "Barlow-Medium.ttf", 48, "0123456789-:°.,%+"),
-    ("FONT_VALUE", "Barlow-Medium.ttf", 22, "0123456789-:%.,+"),
-    ("FONT_TEXT", "Barlow-Medium.ttf", 17, TEXT),
-    ("FONT_SMALL", "Barlow-Medium.ttf", 14, TEXT),
+    ("FONT_HERO", "BarlowCondensed-Medium.ttf", 84, "0123456789:-,."),
+    ("FONT_MID", "BarlowCondensed-Medium.ttf", 52, "0123456789-−:°.,%+"),
+    ("FONT_VALUE", "BarlowCondensed-Medium.ttf", 26, "0123456789-:%.,"),
+    ("FONT_TEXT", "Barlow-Medium.ttf", 17, TEXT + "−"),
+    ("FONT_SMALL", "Barlow-Medium.ttf", 14, TEXT + "−"),
 ]
 
 

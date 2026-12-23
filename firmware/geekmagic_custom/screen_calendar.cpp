@@ -1,23 +1,18 @@
 // Ekran kalendarza (240x240):
 //
-//   0 ┌──────────────────────────────────────┐
-//  30 │ Kalendarz                      14:37 │  nagłówek + zegar
-//  54 │ Czwartek, 17 grudnia                 │
-//  64 │╭────────────────────────────────────╮│
-//  86 ││▌ Teraz · do 15:30                  ││  kiedy (ciepły = start < 30 min)
-// 110 ││▌ Spotkanie zespołu projektowego    ││  tytuł, do 2 linii
-// 130 ││▌ w sprawie budżetu                 ││
-// 152 ││▌ 14:00 – 15:30                     ││  godziny
-// 168 │╰────────────────────────────────────╯│
-// 190 │ ● 16:00   Trening                    │  kolejne wydarzenia (do 3)
-// 212 │ ● 18:30   Kolacja u rodziców         │
-// 234 │ ● cały dzień  Urodziny Ani           │
-//     └──────────────────────────────────────┘
+//   41  Kalendarz                      14:37   nagłówek + zegar
+//   61  Czwartek, 17 gru                 1/4
+//   86  Teraz · do 15:30                       kiedy (ciepły = start < 30 min)
+//  107  Spotkanie zespołu w                    tytuł, do 2 linii
+//  127  sprawie budżetu
+//  146  14:00 – 15:30                          godziny
+//  157  ─────────────────────────────────
+//  178  ● 17:00   Trening                      kolejne wydarzenia (do 3)
+// Pierścień: doba z wydarzeniami w ich kolorach i bieżącą godziną; w "Polu" góra w kolorze wydarzenia.
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include <time.h>
-#include "fonts.h"
 #include "screen.h"
 #include "screen_common.h"
 #include "pstr.h"
@@ -103,137 +98,105 @@ int ScreenUtil::wrapLines(Canvas& c, const char* text, const uint8_t* font, int 
   return lines;
 }
 
-namespace {
-
-const int CARD_X = 6, CARD_Y = 64, CARD_W = 228, CARD_H = 104;
-const int TX = 26, TW = CARD_X + CARD_W - 12 - TX;  // kolumna tekstu w karcie
-const int ROW0 = 190, ROW_H = 22;
-
-void hhmm(char* buf, size_t n, long long t) {
-  time_t tt = (time_t)t;
-  struct tm a;
-  localtime_r(&tt, &a);
-  snprintf_P(buf, n, PSTR("%02d:%02d"), a.tm_hour, a.tm_min);
+void ScreenUtil::timeRange(char* buf, size_t n, const CalEvent& e, long long now) {
+  char a[16], b[16];
+  dayHhmm(a, sizeof a, e.start, now);
+  dayHhmm(b, sizeof b, e.end, now);
+  snprintf_P(buf, n, PSTR("%s – %s"), a, b);
 }
-
-// Komunikat w karcie: tytuł, opis (zawijany, do 3 linii) i opcjonalna linia w kolorze akcentu.
-void message(Canvas& c, const char* a, const char* b, const char* d, const Colors& k) {
-  char lines[3][64];
-  const int n = b ? wrapLines(c, b, FONT_SMALL, CARD_W - 20, lines, d ? 2 : 3) : 0;
-  const int total = 1 + n + (d ? 1 : 0);
-  int y = CARD_Y + 52 - (total - 1) * 10;  // blok wyśrodkowany w karcie
-  c.text(a, 120, y, FONT_TEXT, k.text, k.card, C_BASE, 0, false);
-  y += 24;
-  for (int i = 0; i < n; i++, y += 20) c.text(lines[i], 120, y, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
-  if (d) c.text(d, 120, y, FONT_SMALL, k.accent, k.card, C_BASE, 0, false);
-}
-
-}  // namespace
 
 void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
                           bool full, int page) {
   const Colors k(t);
-  char buf[sizeof(CalendarData::error)], l1[64], l2[64], t1[16], t2[16];
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-
-  // Nagłówek
-  c.text(TR("Kalendarz", "Calendar"), 12, 30, FONT_TEXT, k.text, k.bg, L_BASE, 150);
-  if (s.timeValid) snprintf_P(buf, sizeof buf, PSTR("%02d:%02d"), s.hour, s.minute);
-  else snprintf_P(buf, sizeof buf, PSTR("--:--"));
-  c.text(buf, 228, 30, FONT_VALUE, k.accent, k.bg, R_BASE, 64);
-  if (s.timeValid) formatDate(buf, sizeof buf, s.wday, s.mday, s.mon);
-  else buf[0] = 0;
-  c.text(buf, 12, 54, FONT_SMALL, k.muted, k.bg, L_BASE, 216);
-
-  c.fillRoundRect(CARD_X, CARD_Y, CARD_W, CARD_H, 12, k.card, k.bg);
-  c.fillRect(0, ROW0 - 18, 240, 240 - (ROW0 - 18), k.bg);
-
+  char buf[64], l1[64], l2[64], t1[16];
+  const char* name = TR("Kalendarz", "Calendar");
   if (!cal.configured) {
     snprintf_P(buf, sizeof buf, PSTR("http://%s"), s.ip);
-    message(c, TR("Połącz kalendarz", "Connect your calendar"), TR("w panelu w przeglądarce:", "in the web panel:"), s.ip[0] ? buf : nullptr, k);
-    return;
+    return message(c, s, name, TR("Połącz kalendarz", "Connect your calendar"), TR("w panelu w przeglądarce:", "in the web panel:"), k, s.ip[0] ? buf : nullptr);
   }
   if (!cal.valid) {
-    if (cal.error[0]) {
-      message(c, TR("Brak danych kalendarza", "No calendar data"), cal.error, nullptr, k);
-    } else {
-      message(c, TR("Pobieranie kalendarza...", "Loading calendar..."), nullptr, nullptr, k);
-    }
+    if (cal.error[0]) message(c, s, name, TR("Brak danych kalendarza", "No calendar data"), cal.error, k);
+    else message(c, s, name, TR("Pobieranie kalendarza...", "Loading calendar..."), nullptr, k);
     return;
   }
 
   // Aktualne wydarzenia: z godziną (trwające i przyszłe, wg początku), potem całodniowe.
-  // Główna karta pokazuje po kolei każde z nich (page zmienia się co kilka sekund).
+  // Góra ekranu pokazuje po kolei każde z nich (page zmienia się co kilka sekund).
   int act[CalendarData::MAX], na = 0;
-  for (int i = 0; i < cal.count; i++)
-    if (!cal.ev[i].allDay && cal.ev[i].end > now) act[na++] = i;
-  for (int i = 0; i < cal.count; i++)
-    if (cal.ev[i].allDay && cal.ev[i].end > now) act[na++] = i;
-  if (na == 0) {
-    message(c, TR("Na dziś to wszystko", "That's all for today"), TR("brak kolejnych wydarzeń", "no more events"), nullptr, k);
-    return;
-  }
+  for (int day = 0; day < 2; day++)
+    for (int i = 0; i < cal.count; i++)
+      if (cal.ev[i].allDay == (day == 1) && cal.ev[i].end > now) act[na++] = i;
+  if (na == 0) return message(c, s, name, TR("Na dziś to wszystko", "That's all for today"), TR("brak kolejnych wydarzeń", "no more events"), k);
   const int cur = (page < 0 ? 0 : page) % na;
-  const int main = act[cur];
-
-  const CalEvent& e = cal.ev[main];
-  const uint16_t evCol = rgb565(e.color);
-  c.fillRoundRect(CARD_X + 9, CARD_Y + 12, 5, CARD_H - 24, 2, evCol, k.card);
+  const CalEvent& e = cal.ev[act[cur]];
+  // Następna pozycja (co kilka sekund): w "Obwodzie" czyszczony jest tylko środek, bez pierścienia.
+  const Colors z = zone(c, k, rgb565(e.color), 156, full || style.field);
+  const int x0 = mx(), x1 = 240 - x0, w = x1 - x0;
+  if (!full && !style.field) c.fillRect(15, 48, 210, 178, k.bg);
+  header(c, s, name, z);
+  if (s.timeValid) {
+    formatDate(buf, sizeof buf, s.wday, s.mday, s.mon);
+    put(c, buf, x0, 61, FONT_SMALL, z.muted, z);
+  }
+  if (na > 1) {  // numer pozycji
+    snprintf_P(buf, sizeof buf, PSTR("%u/%u"), (uint8_t)(cur + 1), (uint8_t)na);
+    put(c, buf, x1, 61, FONT_SMALL, z.muted, z, RIGHT);
+  }
 
   // Kiedy
-  uint16_t whenCol = k.accent;
-  dayHhmm(t1, sizeof t1, e.start, now);
-  dayHhmm(t2, sizeof t2, e.end, now);
+  uint16_t whenCol = z.accent;
   if (e.allDay) {
     snprintf_P(buf, sizeof buf, TRP("Cały dzień", "All day"));
   } else if (e.start <= now) {
-    snprintf_P(buf, sizeof buf, TRP("Teraz · do %s", "Now · until %s"), t2);
+    dayHhmm(t1, sizeof t1, e.end, now);
+    snprintf_P(buf, sizeof buf, TRP("Teraz · do %s", "Now · until %s"), t1);
   } else {  // jak na ekranie "Następne": < 30 min do startu = ciepły
     const long mins = (long)((e.start - now + 59) / 60);
-    if (mins <= 30) whenCol = k.warm;
-    if (mins < 60) snprintf_P(buf, sizeof buf, TRP("Za %ld min · %s", "In %ld min · %s"), mins, t1);
-    else snprintf_P(buf, sizeof buf, TRP("O %s · za %ld g %ld min", "At %s · in %ldh %ldmin"), t1, mins / 60, mins % 60);
+    if (mins <= 30) whenCol = z.warm;
+    if (mins < 60) snprintf_P(buf, sizeof buf, TRP("Za %ld min", "In %ld min"), mins);
+    else snprintf_P(buf, sizeof buf, TRP("Za %ld h %ld min", "In %ldh %ldmin"), mins / 60, mins % 60);
   }
-  int whenW = TW;
-  if (na > 1) {  // numer pozycji w prawym górnym rogu karty
-    char pg[8];
-    snprintf_P(pg, sizeof pg, PSTR("%u/%u"), (uint8_t)(cur + 1), (uint8_t)na);
-    c.text(pg, CARD_X + CARD_W - 12, CARD_Y + 22, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
-    whenW -= c.textWidth(pg, FONT_SMALL) + 8;
-  }
-  fitText(c, buf, FONT_SMALL, whenW);
-  c.text(buf, TX, CARD_Y + 22, FONT_SMALL, whenCol, k.card, L_BASE, 0, false);
+  put(c, buf, x0, 86, FONT_SMALL, whenCol, z);
 
-  // Tytuł (1-2 linie)
-  wrap2(c, e.title[0] ? e.title : (Lang::pl ? "(bez tytułu)" : "(no title)"), FONT_TEXT, TW, l1, l2, sizeof l1);
-  c.text(l1, TX, CARD_Y + (l2[0] ? 46 : 56), FONT_TEXT, k.text, k.card, L_BASE, 0, false);
-  if (l2[0]) c.text(l2, TX, CARD_Y + 66, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
-
-  // Godziny
+  // Tytuł (1-2 linie) i godziny
+  wrap2(c, e.title[0] ? e.title : TR("(bez tytułu)", "(no title)"), FONT_TEXT, w, l1, l2, sizeof l1);
+  put(c, l1, x0, l2[0] ? 107 : 114, FONT_TEXT, z.text, z);
+  if (l2[0]) put(c, l2, x0, 127, FONT_TEXT, z.text, z);
   if (e.allDay) snprintf_P(buf, sizeof buf, TRP("wydarzenie całodniowe", "all-day event"));
-  else snprintf_P(buf, sizeof buf, PSTR("%s – %s"), t1, t2);
-  c.text(buf, TX, CARD_Y + 88, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
+  else timeRange(buf, sizeof buf, e, now);
+  put(c, buf, x0, l2[0] ? 146 : 138, FONT_SMALL, z.muted, z);
+  if (!z.field) c.fillRect(x0, 157, w, 1, k.line);
 
-  // Lista: kolejne pozycje po tej z karty (po ostatniej wraca do początku).
-  int order[CalendarData::MAX], n = 0;
-  for (int j = 1; j < na; j++) order[n++] = act[(cur + j) % na];
-  const int rows = n > 3 ? 3 : n;
+  // Lista: kolejne pozycje po tej z góry (po ostatniej wraca do początku).
+  const int n = na - 1, rows = n > 3 ? 3 : n;
   for (int r = 0; r < rows; r++) {
-    const CalEvent& x = cal.ev[order[r]];
-    const int y = ROW0 + r * ROW_H;
+    const CalEvent& x = cal.ev[act[(cur + 1 + r) % na]];
+    const int y = 178 + low(2) + r * (21 + low(2));
     if (r == 2 && n > 3) {  // nie mieści się więcej: podsumowanie
       if (Lang::pl) snprintf_P(buf, sizeof buf, PSTR("i jeszcze %d %s"), n - 2, n - 2 < 5 ? "wydarzenia" : "wydarzeń");
       else snprintf_P(buf, sizeof buf, PSTR("and %d more events"), n - 2);
-      c.text(buf, 26, y, FONT_SMALL, k.muted, k.bg, L_BASE, 0, false);
+      put(c, buf, x0 + 14, y, FONT_SMALL, k.muted, k);
       break;
     }
-    c.fillCircle(16, y - 5, 4, rgb565(x.color), k.bg);
+    c.fillCircle(x0 + 4, y - 5, 3.6f, rgb565(x.color), k.bg);
     if (x.allDay) snprintf_P(t1, sizeof t1, TRP("dziś", "today"));
     else if (x.start <= now) snprintf_P(t1, sizeof t1, TRP("teraz", "now"));  // trwa (np. od wczoraj)
-    else hhmm(t1, sizeof t1, x.start);
-    c.text(t1, 26, y, FONT_SMALL, k.text, k.bg, L_BASE, 0, false);
-    snprintf_P(buf, sizeof buf, PSTR("%s"), x.title[0] ? x.title : (Lang::pl ? "(bez tytułu)" : "(no title)"));
-    fitText(c, buf, FONT_SMALL, 228 - 72);
-    c.text(buf, 72, y, FONT_SMALL, k.muted, k.bg, L_BASE, 0, false);
+    else dayHhmm(t1, sizeof t1, x.start, x.start);                            // sama godzina
+    put(c, t1, x0 + 14, y, FONT_SMALL, k.text, k);
+    snprintf_P(buf, sizeof buf, PSTR("%s"), x.title[0] ? x.title : TR("(bez tytułu)", "(no title)"));
+    putFit(c, buf, x0 + 58, y, FONT_SMALL, k.muted, k, w - 58);
   }
+
+  // Doba na obwodzie. Wydarzenia, które się skończyły, znikają też z danych.
+  Arc arcs[CalendarData::MAX];
+  const long long midnight = now - (s.hour * 60 + s.minute) * 60LL;
+  int m = 0;
+  for (int i = 0; i < cal.count; i++) {
+    const CalEvent& x = cal.ev[i];
+    if (x.allDay || x.end <= midnight || x.start >= midnight + 86400) continue;
+    const int a = x.start < midnight ? 0 : (int)((x.start - midnight) / 60);
+    const int b = x.end > midnight + 86400 ? 1440 : (int)((x.end - midnight) / 60);
+    arcs[m++] = {a, b < a + 12 ? a + 12 : b, rgb565(x.color)};  // krótkie też mają być widoczne
+  }
+  ring(c, arcs, m, k, true, s.timeValid ? s.hour * 60 + s.minute : -1);
 }

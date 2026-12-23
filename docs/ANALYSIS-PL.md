@@ -100,8 +100,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.7.1 | ≈601 000 (`.gz`: ≈421 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.7.1 | 446 464 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Nasz firmware 0.8.0 | ≈610 000 (`.gz`: ≈428 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.8.0 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -167,9 +167,11 @@ i `/backup/fs.bin` i zachowaj je.
 ## 9. Stan prac i co trzeba sprawdzić na urządzeniu
 
 Gotowe i sprawdzone w tym środowisku:
-* kompilacja (Arduino ESP8266 core 3.1.2, ArduinoJson 7.4.3): ≈601 000 B,
-* układ ekranów: ten sam kod rysujący (`screen.cpp`, `screen_tools.cpp`) skompilowany na PC w symulatorze
+* kompilacja (Arduino ESP8266 core 3.1.2, ArduinoJson 7.4.3): ≈610 000 B,
+* układ ekranów: ten sam kod rysujący (`screen*.cpp`) skompilowany na PC w symulatorze
   (`tools/sim/`) – podglądy w `docs/img/`,
+* odświeżanie ekranów (od 0.8.0): w obu stylach, obu układach pogody i obu językach rysowanie samej zmiany zostawia
+  dokładnie te same piksele, co narysowanie całości (`tools/sim/test_redraw.cpp`),
 * terminy z cyklicznością (`schedule.cpp`), mDNS, pakiety MQTT i wyliczanie deszczu: testy jednostkowe (`tools/sim/test.sh`),
 * karty, powiadomienia, deszcz, MQTT (prawdziwy broker Mosquitto): właściwy kod firmware uruchomiony na PC w emulatorze
   rdzenia ESP8266,
@@ -186,6 +188,7 @@ Gotowe i sprawdzone w tym środowisku:
 Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruchomieniu z podpiętym UART-em:
 * wersja 0.7.0: nowy sterownik ekranu (`st7789.cpp`, te same rejestry co wcześniej), nazwa `.local`, MQTT z Home Assistant,
 * wersja 0.7.1: wgranie firmware, panelu i kopii oryginału przez nowe czytanie formularzy (`web_form.cpp`),
+* wersja 0.8.0: wygląd nowych ekranów na prawdziwej matrycy, zwłaszcza cienki pierścień przy krawędzi obudowy,
 * kolory i orientacja ekranu (rejestry w `st7789.cpp`),
 * polaryzacja podświetlenia,
 * faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),

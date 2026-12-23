@@ -13,14 +13,21 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 >
 > **Install:** take `release/dayseemore-os-v0.7.1.bin.gz` and follow [release/README.md](release/README.md).
 
-![Screen previews](docs/img/podglad_ekranow.png)
+Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
+
+![Screens, Ring style](docs/img/podglad_ekranow.png)
+
+![Screens, Field style](docs/img/podglad_pole.png)
 
 ## Features
 
-* **weather screen** (everything on one view): clock, date alternating with the panel address, current and
-  feels-like temperature, today's min/max, icon, humidity, wind with direction, pressure, sunrise and sunset,
-  today's chance of rain (umbrella + %), air quality (European AQI) alternating with the UV index (every 6 s, when both exist).
-  Data: Open-Meteo, no API key,
+* **two screen styles** (panel → Appearance) with the same data: *Ring* shows countdown progress, the time of day or
+  today's events along the edge of the screen; in *Field* the top of the screen is a plane of color and a countdown is
+  a level that drops with time,
+* **weather screen**: clock, date alternating with the panel address, current and feels-like temperature, today's
+  min/max, icon, humidity, chance of rain, wind with direction, sunrise and sunset, UV index, pressure and air quality
+  (European AQI). Two layouts to choose from: a big clock with three pages of data (changing every 6 s, default) or
+  everything at once. Data: Open-Meteo, no API key,
 * **timer**: count down h:m:s or to a given date with repetition (once, daily, workdays, weekly, monthly,
   yearly); the alarm flashes the whole screen at full brightness,
 * **stopwatch**: manual (start/pause in the panel) or counted from a date with repetition,
@@ -38,15 +45,16 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
   number of open tasks and the nearest due date,
 * **Smart Reminder**: up to 6 reminders (medicine, watering plants, bills…), one-off or repeating –
   daily, workdays, weekly, monthly, yearly or **every N days**; when due, the reminder screen takes over
-  the display (the card flashes), confirm with "Done" in the panel (`POST /api/reminder i=N|all`),
+  the display (the screen flashes), confirm with "Done" in the panel (`POST /api/reminder i=N|all`),
 * **detailed air quality**: PM2.5, PM10, NO₂, O₃, a 12 h AQI forecast and the best time to air the room,
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
   chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
 * **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
   an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
 * **notifications** from a phone, a script or Home Assistant: a short full-screen message with a duration and priority,
-* **[Android app](android/README.md)** (in progress): finds the devices on the network, live preview, timer and Pomodoro,
-  phone notifications, settings entered once for several devices,
+* **[Android app](android/README.md)** ([download the APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
+  finds the devices on the network, live preview, timer, stopwatch and Pomodoro with their settings, messages on the
+  screen, settings entered once for several devices,
 * **MQTT** with Home Assistant discovery (optional): screen, brightness, rotation, notifications, timer and Pomodoro,
 * **rain for 2 hours**: when it will start and stop, from 15-minute precipitation; in the rotation only when expected,
 * **night clock** (optional): big dark-red digits and the outside temperature instead of the rotation at night,
@@ -62,8 +70,8 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
   weather interval, ready-made themes and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
-  and in a file, color test (dark greys and card colors) with a choice of the panel's gamma curve (when dark
-  cards glow too much or get a tint),
+  and in a file, color test (dark greys and theme line colors) with a choice of the panel's gamma curve (when a
+  dark background glows too much or gets a tint),
 * **update from the panel**: the panel checks the version on GitHub and installs it with one click,
 * `/update`: firmware upload validated in the browser and on the device (including the inside of `.gz` files:
   image header and unpacked size) with an MD5 checked before the copy is scheduled.
@@ -117,7 +125,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
    (or your own `build/geekmagic_custom.bin.gz`).
-   The raw `.bin` (≈601 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈421 KB) fits.
+   The raw `.bin` (≈610 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈428 KB) fits.
 3. After the restart open `http://<IP>/` (or `http://geekmagic.local/`).
    If the device does not join your Wi-Fi, connect to the `GeekMagic-Setup` network.
    On the first visit the browser downloads the panel from GitHub and stores it on the device (a few seconds). Without
@@ -128,7 +136,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
 Download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), unpack `FW-Smalltv-Ultra-V9.0.50.bin` and upload it at `http://<IP>/update`
 (or store it on the device and restore with one click: panel → Device → Return to the stock firmware).
-The page gzips it by itself, because while this firmware runs only ≈446 KB is free for an update, and the raw stock image is 505 KB.
+The page gzips it by itself, because while this firmware runs only ≈438 KB is free for an update, and the raw stock image is 505 KB.
 You can also upload a ready `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
 
 ## Updating this firmware to a newer version
@@ -159,7 +167,7 @@ Details and the UART emergency procedure: [docs/ANALYSIS.md](docs/ANALYSIS.md#7-
 ```
 firmware/geekmagic_custom/   firmware code:
   main.cpp                     Wi-Fi, web server and panel API
-  screen*.cpp                  screen layouts - shared with the simulator
+  screen*.cpp                  screen layouts - shared with the simulator (screen_style.cpp: both styles)
   ui.cpp                       screen choice and rotation, refresh, alarm, night mode
   weather.cpp, rain.cpp        Open-Meteo: forecast, air quality, rain for 2 hours
   cards.cpp, notify.cpp        custom cards and notifications

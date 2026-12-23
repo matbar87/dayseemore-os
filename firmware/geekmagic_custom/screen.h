@@ -1,31 +1,40 @@
-// Ekran pogody 240x240: zegar, data/IP, bieżąca pogoda, 6 kafelków ze szczegółami.
+// Wszystkie ekrany 240x240. Wspólny styl i zasady układu: screen_common.h.
 #pragma once
 #include "canvas.h"
 #include "model.h"
 
 namespace Screen {
-  // Pełne przerysowanie (start, zmiana motywu).
+  // Wygląd wybrany w panelu; ustawia go ui.cpp przed rysowaniem.
+  struct Style {
+    bool field = false;  // kierunek: false = "Obwód" (pierścień przy krawędzi), true = "Pole" (płaszczyzna koloru)
+    bool wxAll = false;  // ekran pogody: false = duży zegar i trzy strony danych, true = wszystko naraz
+    int top = 8;         // pierwszy widoczny wiersz (settings.shiftY): od niego liczony jest pierścień
+    bool snapshot = false;  // rysowanie podglądu dla panelu, nie na wyświetlaczu
+  };
+  extern Style style;
+
+  // Pogoda: pełne przerysowanie (start, zmiana motywu, nowe dane) i odświeżenia częściowe bez migotania.
   void drawAll(Canvas& c, const ScreenState& s, const Theme& t);
-  // Częściowe odświeżenia (bez migotania - nadpisywanie z tłem):
-  void drawClock(Canvas& c, const ScreenState& s, const Theme& t);     // co minutę
+  void drawClock(Canvas& c, const ScreenState& s, const Theme& t);     // co minutę: zegar i pora dnia na obwodzie
   void drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t);  // data <-> IP
-  void drawWeather(Canvas& c, const ScreenState& s, const Theme& t);   // po aktualizacji pogody
-  void drawAirTile(Canvas& c, const ScreenState& s, const Theme& t);   // powietrze <-> UV
+  void drawPage(Canvas& c, const ScreenState& s, const Theme& t);      // następna strona danych (ScreenState::page)
 
   // Minutnik / stoper: full=true rysuje cały ekran, false tylko zmieniające się pola (co sekundę).
   void drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full);
   void drawStopwatch(Canvas& c, const ScreenState& s, const StopwatchView& v, const Theme& t, bool full);
+  // Rodzaj układu licznika dla czasu sec: po jego zmianie trzeba narysować cały ekran (full=true).
+  int counterShape(long sec);
   // Kalendarz: wydarzenie nr page (modulo liczba aktualnych) w karcie + kolejne na liście. now = epoch (s).
   void drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t,
                     bool full, int page = 0);
   // Prognoza na jutro i pojutrze (z danych pogody). full=false: tylko zegar w nagłówku.
   void drawForecast(Canvas& c, const ScreenState& s, const Theme& t, bool full);
-  // Następne wydarzenie z kalendarza: odliczanie do początku (albo do końca trwającego), pasek, kolor.
-  // full=false: tylko licznik, opis i pasek (co sekundę).
+  // Następne wydarzenie z kalendarza: odliczanie do początku (albo do końca trwającego).
+  // full=false: bez czyszczenia tła (co sekundę).
   void drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& cal, long long now, const Theme& t, bool full);
   // Indeks wydarzenia dla drawNextEvent (najbliższe z godziną, inaczej trwające), -1 = brak.
   int nextEvent(const CalendarData& cal, long long now);
-  // Pomodoro: faza, czas, pasek, cel dzienny i czas skupienia dziś.
+  // Pomodoro: faza, czas, cel dzienny i czas skupienia dziś.
   void drawPomodoro(Canvas& c, const ScreenState& s, const PomoView& v, const Theme& t, bool full);
   // Gmail: liczba nieprzeczytanych i do 3 ostatnich wiadomości. configured: skrypt Google połączony.
   // Ekrany informacyjne: full=false rysuje tylko nagłówek z zegarem (co minutę).
@@ -45,7 +54,7 @@ namespace Screen {
   void drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Theme& t, bool full);
   // Własna karta (nullptr = brak kart); full=false: tylko nagłówek z zegarem.
   void drawCard(Canvas& c, const ScreenState& s, const CardData* d, const Theme& t, bool full);
-  // Powiadomienie; full=false: nagłówek, wiek i czas do zniknięcia.
+  // Powiadomienie; full=false: zegar, wiek i czas do zniknięcia.
   void drawNotice(Canvas& c, const ScreenState& s, const NoticeView& v, const Theme& t, bool full);
   // Opady na 2 godziny: kiedy zacznie i przestanie, słupki co 15 minut.
   void drawRain(Canvas& c, const ScreenState& s, const RainView& v, const Theme& t, bool full);
@@ -58,7 +67,7 @@ namespace Screen {
 
   // Wspólne z panelem / API:
   const char* weatherDescription(int code);   // opis po polsku
-  const char* aqiCategory(int aqi, bool brief = false);  // "bardzo dobra" ... "bardzo zła" (brief: skrót)
+  const char* aqiCategory(int aqi);           // "bardzo dobra" ... "bardzo zła"
   uint32_t aqiColor(int aqi);
   const char* windDirection(int deg);         // "Pd-Zach" itd. (skąd wieje)
 }

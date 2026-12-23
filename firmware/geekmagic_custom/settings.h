@@ -36,6 +36,8 @@ struct Settings {
   float lat = NAN, lon = NAN;
   int wxInterval = 20;        // minuty
   // Wygląd
+  int scrStyle = 0;           // 0 = "Obwód" (pierścień), 1 = "Pole" (płaszczyzna koloru)
+  int wxLayout = 0;           // ekran pogody: 0 = duży zegar i trzy strony danych, 1 = wszystko naraz
   String themeName = "Granat";
   Theme theme;
   // Ekrany i rotacja

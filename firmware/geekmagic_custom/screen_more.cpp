@@ -2,7 +2,6 @@
 // Rysowane w całości po zmianie danych (full=true); co minutę tylko nagłówek z zegarem.
 #include <stdio.h>
 #include <string.h>
-#include "fonts.h"
 #include "screen.h"
 #include "screen_common.h"
 #include "pstr.h"
@@ -11,20 +10,6 @@
 using namespace ScreenUtil;
 
 namespace {
-
-// Kółko-obwódka (pole wyboru zadania).
-void ring(Canvas& c, int x, int y, int r, uint16_t col, uint16_t bg) {
-  c.fillCircle(x, y, r, col, bg);
-  c.fillCircle(x, y, r - 2, bg, col);
-}
-
-// Mała statystyka: liczba (FONT_VALUE) i podpis pod nią, wyśrodkowane w cx.
-void stat(Canvas& c, int cx, int y, int value, const char* label, uint16_t col, const Colors& k) {
-  char b[12];
-  snprintf_P(b, sizeof b, PSTR("%d"), value);
-  c.text(b, cx, y, FONT_VALUE, col, k.card, C_BASE, 0, false);
-  c.text(label, cx, y + 20, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
-}
 
 // "za 25 min", "za 3 h 10 min", "za 2 d" (do przodu) albo "15 min temu" (wstecz).
 void relTime(char* b, size_t n, long long when, long long now) {
@@ -55,31 +40,33 @@ int isoWeek(int year, int yday, int wday) {
 void Screen::drawTasks(Canvas& c, const ScreenState& s, const TasksData& d, bool configured, long long now,
                        const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, TR("Zadania", "Tasks"), k);
+  const char* name = TR("Zadania", "Tasks");
+  if (!configured || !d.valid) {
+    if (!full) header(c, s, name, zone(c, k, k.accent, HEAD, false));
+    else if (!configured) message(c, s, name, TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
+    else message(c, s, name, TR("Brak danych zadań", "No task data"), d.error, k);
+    return;
+  }
+  const Colors z = zone(c, k, d.overdue ? k.alert : k.accent, 120, full);
+  header(c, s, name, z);
   if (!full) return;
   char buf[72];
-  if (!configured) {
-    centered(c, TR("Połącz konto Google", "Connect your Google account"), TR("panel: Urządzenie · Konto Google", "panel: Device · Google account"), k);
-    return;
+  const int x0 = mx(), x1 = 240 - x0, dy = low(2);
+  for (int i = 0; i < 3; i++) {
+    const int x = x0 + i * 74;
+    const bool late = i == 1 && d.overdue;
+    snprintf_P(buf, sizeof buf, PSTR("%d"), i == 0 ? d.today : i == 1 ? d.overdue : d.open);
+    put(c, buf, x - 1, 96, FONT_MID, late ? z.alert : z.text, z);
+    put(c, i == 0 ? TR("na dziś", "today") : i == 1 ? TR("zaległe", "overdue") : TR("otwarte", "open"), x, 113, FONT_SMALL,
+        late ? z.alert : z.muted, z);
   }
-  if (!d.valid) {
-    centered(c, TR("Brak danych zadań", "No task data"), d.error[0] ? d.error : nullptr, k);
-    return;
-  }
-  c.fillRoundRect(6, 44, 228, 62, 12, k.card, k.bg);
-  stat(c, 44, 74, d.today, TR("na dziś", "today"), k.text, k);
-  stat(c, 120, 74, d.overdue, TR("zaległe", "overdue"), d.overdue ? k.alert : k.text, k);
-  stat(c, 196, 74, d.open, TR("otwarte", "open"), k.text, k);
-  if (!d.count) {
-    c.text(TR("Na dziś wszystko zrobione", "All done for today"), 120, 150, FONT_TEXT, k.accent, k.bg, C_BASE, 0, false);
-  }
+  if (!d.count) put(c, TR("Na dziś wszystko zrobione", "All done for today"), 120, 164, FONT_TEXT, k.accent, k, MID);
   for (int i = 0; i < d.count && i < 4; i++) {
-    const int y = 134 + i * 24;
-    ring(c, 18, y - 5, 6, d.items[i].overdue ? k.alert : k.muted, k.bg);
+    const int y = 142 + dy + i * 21;
+    c.fillCircle(x0 + 6, y - 6, 6, d.items[i].overdue ? k.alert : k.muted, k.bg);
+    c.fillCircle(x0 + 6, y - 6, 4, k.bg, d.items[i].overdue ? k.alert : k.muted);
     snprintf_P(buf, sizeof buf, PSTR("%s"), d.items[i].title[0] ? d.items[i].title : TR("(bez tytułu)", "(no title)"));
-    fitText(c, buf, FONT_TEXT, 196);
-    c.text(buf, 32, y, FONT_TEXT, k.text, k.bg, L_BASE, 0, false);
+    putFit(c, buf, x0 + 20, y, FONT_TEXT, k.text, k, x1 - x0 - 20);
   }
   if (d.nextDue > 0) {
     char when[16];
@@ -89,134 +76,153 @@ void Screen::drawTasks(Canvas& c, const ScreenState& s, const TasksData& d, bool
     if (sp) *sp = 0;
     else snprintf_P(when, sizeof when, TRP("jutro", "tomorrow"));
     snprintf_P(buf, sizeof buf, TRP("Następne: %s · %s", "Next: %s · %s"), when, d.nextTitle);
-    fitText(c, buf, FONT_SMALL, 224);
-    c.text(buf, 120, 232, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+    putFit(c, buf, x0, 228 + dy, FONT_SMALL, k.muted, k, x1 - x0);
   }
 }
 
 void Screen::drawReminders(Canvas& c, const ScreenState& s, const ReminderView& v, long long now, const Theme& t,
                            bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, TR("Przypomnienia", "Reminders"), k);
-  if (!full) return;
-  char buf[32], l1[64], l2[64], when[16];
+  const char* name = TR("Przypomnienia", "Reminders");
   if (!v.count) {
-    centered(c, TR("Brak przypomnień", "No reminders"), TR("dodaj je w panelu", "add them in the panel"), k);
+    if (full) message(c, s, name, TR("Brak przypomnień", "No reminders"), TR("dodaj je w panelu", "add them in the panel"), k);
+    else header(c, s, name, zone(c, k, k.accent, HEAD, false));
     return;
   }
-  // Karta: pierwsze (oczekujące albo najbliższe).
+  // U góry pierwsze: oczekujące albo najbliższe. Zaraz po terminie góra miga kolorem ostrzegawczym.
   const ReminderItem& a = v.it[0];
-  const uint16_t accent = a.pending ? k.warm : k.accent;
-  const uint16_t card = v.flash && a.pending ? accent : k.card;
-  const uint16_t fg = v.flash && a.pending ? k.bg : k.text;
-  c.fillRoundRect(6, 44, 228, 104, 12, card, k.bg);
-  c.text(a.pending ? TR("Czas na", "Time for") : TR("Następne", "Next up"), 20, 68, FONT_SMALL,
-         v.flash && a.pending ? k.bg : accent, card, L_BASE, 0, false);
-  wrap2(c, a.name, FONT_TEXT, 200, l1, l2, sizeof l1);
-  c.text(l1, 20, 92, FONT_TEXT, fg, card, L_BASE, 0, false);
-  if (l2[0]) c.text(l2, 20, 112, FONT_TEXT, fg, card, L_BASE, 0, false);
+  const int cut = 152;
+  Colors z = zone(c, k, a.pending ? k.warm : k.accent, cut, full);
+  if (a.pending && v.flash) {
+    z = style.field ? k : k.on(k.warm);
+    if (full) c.fillRect(0, 0, 240, cut, z.bg);
+  }
+  header(c, s, name, z);
+  if (!full) return;
+  const int x0 = mx(), x1 = 240 - x0;
+  const uint16_t col = a.pending ? z.warm : z.accent;
+  char buf[32], l1[64], l2[64], when[16] = "";
+  if (a.pending && !z.field) {  // pełny pierścień: czeka na potwierdzenie
+    const Arc arc{0, 1440, k.warm};
+    ring(c, &arc, 1, k);
+  }
+  if (a.when > 0) dayHhmm(when, sizeof when, a.when, now);
+  // "14:10" dużymi cyframi; dzień ("pt 14:10") nad godziną względną.
+  char* sp = strrchr(when, ' ');
+  const char* hour = sp ? sp + 1 : when;
+  if (sp) *sp = 0;
+  put(c, hour, x0 - 1, 96, FONT_MID, z.text, z);
+  const int x = x0 + 12 + c.textWidth(hour, FONT_MID);
+  snprintf_P(l1, sizeof l1, sp ? PSTR("%s · %s") : PSTR("%s"), a.pending ? TR("Czas na", "Time for") : TR("Następne", "Next up"), when);
+  putFit(c, l1, x, 78, FONT_TEXT, col, z, x1 - x);
   if (a.when > 0) {
-    dayHhmm(when, sizeof when, a.when, now);
     relTime(buf, sizeof buf, a.when, now);
-    snprintf_P(l1, sizeof l1, PSTR("%s · %s"), when, buf);
-    c.text(l1, 20, 136, FONT_SMALL, v.flash && a.pending ? k.bg : k.muted, card, L_BASE, 0, false);
+    put(c, buf, x, 96, FONT_SMALL, z.muted, z);
   }
-  // Pozostałe.
-  for (int i = 1; i < v.count && i < (a.pending ? 3 : 4); i++) {  // przy oczekującym miejsce na podpowiedź
+  wrap2(c, a.name, FONT_TEXT, x1 - x0, l1, l2, sizeof l1);
+  put(c, l1, x0, l2[0] ? 122 : 130, FONT_TEXT, z.text, z);
+  if (l2[0]) put(c, l2, x0, 142, FONT_TEXT, z.text, z);
+  if (!z.field && !style.field) c.fillRect(x0, cut + 1, x1 - x0, 1, k.line);
+  // Pozostałe; przy oczekującym zostaje miejsce na podpowiedź.
+  for (int i = 1; i < v.count && i < (a.pending ? 3 : 4); i++) {
     const ReminderItem& r = v.it[i];
-    const int y = 146 + i * 24;
-    if (r.pending) c.fillCircle(14, y - 5, 4, k.warm, k.bg);
+    const int y = 155 + i * 21;
+    when[0] = 0;
+    if (r.when > 0) dayHhmm(when, sizeof when, r.when, now);
+    put(c, when, x1, y, FONT_SMALL, r.pending ? k.warm : k.muted, k, RIGHT);
     snprintf_P(buf, sizeof buf, PSTR("%s"), r.name);
-    fitText(c, buf, FONT_TEXT, 140);
-    c.text(buf, 24, y, FONT_TEXT, k.text, k.bg, L_BASE, 0, false);
-    if (r.when > 0) {
-      dayHhmm(when, sizeof when, r.when, now);
-      c.text(when, 228, y, FONT_SMALL, r.pending ? k.warm : k.muted, k.bg, R_BASE, 0, false);
-    }
+    putFit(c, buf, x0, y, FONT_TEXT, r.pending ? k.warm : k.text, k, x1 - x0 - 10 - c.textWidth(when, FONT_SMALL));
   }
-  if (a.pending) c.text(TR("potwierdź w panelu", "confirm in the panel"), 120, 234, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+  if (a.pending) put(c, TR("potwierdź w panelu", "confirm in the panel"), x0, 220, FONT_SMALL, k.warm, k);
 }
 
 void Screen::drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, TR("Dzień roku", "Day of year"), k);
-  if (!full) return;
+  const char* name = TR("Dzień roku", "Day of year");
   if (!s.timeValid) {
-    centered(c, TR("Brak czasu", "No time yet"), TR("czekam na synchronizację", "waiting for time sync"), k);
+    if (full) message(c, s, name, TR("Brak czasu", "No time yet"), TR("czekam na synchronizację", "waiting for time sync"), k);
     return;
   }
-  char buf[48];
+  char num[12], of[24], pct[40], rest[48], week[24];
   const bool leap = (s.year % 4 == 0 && s.year % 100 != 0) || s.year % 400 == 0;
   const int days = leap ? 366 : 365, day = s.yday + 1, left = days - day;
-  c.fillRoundRect(6, 44, 228, 112, 12, k.card, k.bg);
-  snprintf_P(buf, sizeof buf, PSTR("%d"), day);
-  c.text(buf, 120, 108, FONT_CLOCK, k.text, k.card, C_BASE, 0, false);
-  snprintf_P(buf, sizeof buf, TRP("dzień z %d", "day of %d"), days);
-  c.text(buf, 120, 130, FONT_SMALL, k.muted, k.card, C_BASE, 0, false);
-  bar(c, 22, 140, 196, (long)day * 1000 / days, k.accent, k);
-  snprintf_P(buf, sizeof buf, TRP("%d,%d%% roku za nami", "%d.%d%% of the year done"), day * 100 / days, day * 1000 / days % 10);
-  c.text(buf, 120, 182, FONT_TEXT, k.text, k.bg, C_BASE, 0, false);
-  if (left) snprintf_P(buf, sizeof buf, TRP("do końca roku: %d %s", "%d %s left this year"), left, left == 1 ? TR("dzień", "day") : TR("dni", "days"));
-  else snprintf_P(buf, sizeof buf, TRP("ostatni dzień roku!", "last day of the year!"));
-  c.text(buf, 120, 206, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
-  snprintf_P(buf, sizeof buf, TRP("tydzień %d", "week %d"), isoWeek(s.year, s.yday, s.wday));
-  c.text(buf, 120, 228, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+  snprintf_P(num, sizeof num, PSTR("%d"), day);
+  snprintf_P(of, sizeof of, TRP("dzień z %d", "day of %d"), days);
+  snprintf_P(pct, sizeof pct, TRP("%d,%d%% roku za nami", "%d.%d%% of the year done"), day * 100 / days, day * 1000 / days % 10);
+  if (left) snprintf_P(rest, sizeof rest, TRP("do końca roku: %d %s", "%d %s left this year"), left, left == 1 ? TR("dzień", "day") : TR("dni", "days"));
+  else snprintf_P(rest, sizeof rest, TRP("ostatni dzień roku!", "last day of the year!"));
+  snprintf_P(week, sizeof week, TRP("tydzień %d", "week %d"), isoWeek(s.year, s.yday, s.wday));
+  gauge(c, k, k.accent, day * 1440 / days, full, [&](Canvas& d, const Colors& p) {
+    header(d, s, name, p);
+    if (!full) return;
+    put(d, num, 120, 130, FONT_HERO, p.text, p, MID);
+    put(d, of, 120, 154, FONT_SMALL, p.muted, p, MID);
+    put(d, pct, 120, 182, FONT_TEXT, p.accent, p, MID);
+    put(d, rest, 120, 202, FONT_SMALL, p.muted, p, MID);
+    put(d, week, 120, 219, FONT_SMALL, p.muted, p, MID);
+  });
+  if (style.field) return;
+  // Obwód podzielony na miesiące; ciemniejsze: te, które dopiero będą.
+  static const uint8_t LEN[12] PROGMEM = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  Arc m[13];
+  int n = 0, from = 0;
+  for (int i = 0; i < 12; i++) {
+    const int to = from + pgm_read_byte(&LEN[i]) + (i == 1 && leap), a = from * 1440 / days + 4, b = to * 1440 / days - 4;
+    const int now = day * 1440 / days;
+    if (a < now) m[n++] = {a, b < now ? b : now, k.accent};
+    if (b > now) m[n++] = {a > now ? a : now, b, k.line};
+    from = to;
+  }
+  Colors gap = k;
+  gap.line = k.bg;  // przerwy między miesiącami w kolorze tła
+  ring(c, m, n, gap);
 }
 
 void Screen::drawNet(Canvas& c, const ScreenState& s, const NetData& d, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) c.fillRect(0, 0, 240, 240, k.bg);
-  header(c, s, RS("Internet"), k);
-  if (!full) return;
-  char buf[48];
   const bool online = d.wifi && d.netMs >= 0;
   // Online = akcent; router odpowiada, internet nie = ciepły; brak Wi-Fi / routera = alert.
-  const uint16_t col = online ? k.accent : d.wifi && d.gwMs >= 0 ? k.warm : k.alert;
-  c.fillRoundRect(6, 44, 228, 62, 12, k.card, k.bg);
-  c.fillCircle(24, 70, 6, col, k.card);
-  const char* st = !d.wifi ? TR("Brak Wi-Fi", "No Wi-Fi") : online ? RS("Online") : d.n ? TR("Brak internetu", "No internet") : TR("Sprawdzam...", "Checking...");
-  c.text(st, 38, 76, FONT_TEXT, k.text, k.card, L_BASE, 0, false);
-  if (d.upSec >= 0 && online) {
-    const long m = d.upSec / 60;
-    if (m >= 60) snprintf_P(buf, sizeof buf, TRP("bez przerwy %ld h %ld min", "up %ldh %ldmin"), m / 60, m % 60);
-    else snprintf_P(buf, sizeof buf, TRP("bez przerwy %ld min", "up %ld min"), m);
-    c.text(buf, 38, 96, FONT_SMALL, k.muted, k.card, L_BASE, 0, false);
-  }
+  const uint16_t col = online || (d.wifi && !d.n) ? k.accent : d.wifi && d.gwMs >= 0 ? k.warm : k.alert;
+  const Colors z = zone(c, k, col, 130, full);
+  header(c, s, RS("Internet"), z);
+  if (!full) return;
+  const int x0 = mx(), x1 = 240 - x0, dy = low(6);
+  char buf[48];
+  int x = x0;
   if (online) {
     snprintf_P(buf, sizeof buf, PSTR("%d"), d.netMs);
-    c.text(buf, 202, 80, FONT_VALUE, k.text, k.card, R_BASE, 0, false);
-    c.text("ms", 224, 80, FONT_SMALL, k.muted, k.card, R_BASE, 0, false);
+    const int nx = number(c, buf, x0, 118, 84, z.text, z);
+    put(c, "ms", nx + 5, 118, FONT_SMALL, z.muted, z);
+    x = 130;
+  }
+  c.fillCircle(x + 5, 80, 4.5f, z.field ? z.text : col, z.bg);
+  put(c, !d.wifi ? TR("Brak Wi-Fi", "No Wi-Fi") : online ? RS("Online") : d.n ? TR("Brak internetu", "No internet") : TR("Sprawdzam...", "Checking..."),
+      x + 15, 86, FONT_TEXT, z.text, z);
+  if (online && d.upSec >= 0) {
+    const long m = d.upSec / 60;
+    put(c, TR("bez przerwy", "up for"), x, 104, FONT_SMALL, z.muted, z);
+    if (m >= 60) snprintf_P(buf, sizeof buf, PSTR("%ld h %ld min"), m / 60, m % 60);
+    else snprintf_P(buf, sizeof buf, PSTR("%ld min"), m);
+    put(c, buf, x, 120, FONT_SMALL, z.muted, z);
   }
   // Router, straty, sygnał.
-  static const char LBL_PL[3][8] PROGMEM = {"router", "straty", "sygnał"};
-  static const char LBL_EN[3][8] PROGMEM = {"router", "loss", "signal"};
   for (int i = 0; i < 3; i++) {
-    const int cx = 40 + i * 80;
-    if (i == 0) {
-      if (d.gwMs >= 0) snprintf_P(buf, sizeof buf, PSTR("%d ms"), d.gwMs);
-      else snprintf_P(buf, sizeof buf, PSTR("–"));
-    } else if (i == 1) {
-      snprintf_P(buf, sizeof buf, PSTR("%d%%"), d.n ? d.lost * 100 / d.n : 0);
-    } else {
-      snprintf_P(buf, sizeof buf, PSTR("%d dBm"), d.rssi);
-    }
-    c.text(buf, cx, 134, FONT_TEXT, i == 1 && d.lost ? k.alert : k.text, k.bg, C_BASE, 0, false);
-    c.text(ramStr(Lang::pl ? LBL_PL[i] : LBL_EN[i]), cx, 152, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+    const Align a = i == 2 ? RIGHT : LEFT;
+    const int px = i == 2 ? x1 : x0 + i * 85;
+    if (i == 1) snprintf_P(buf, sizeof buf, PSTR("%d%%"), d.n ? d.lost * 100 / d.n : 0);
+    else if (i == 2) snprintf_P(buf, sizeof buf, PSTR("–%d dBm"), d.rssi < 0 ? -d.rssi : 0);
+    else if (d.gwMs >= 0) snprintf_P(buf, sizeof buf, PSTR("%d ms"), d.gwMs);
+    else snprintf_P(buf, sizeof buf, PSTR("–"));
+    if (i == 2 && (!d.wifi || d.rssi >= 0)) snprintf_P(buf, sizeof buf, PSTR("–"));
+    put(c, buf, px, 150 + dy, FONT_TEXT, i == 1 && d.lost ? k.alert : k.text, k, a);
+    put(c, i == 0 ? RS("router") : i == 1 ? TR("straty", "loss") : TR("sygnał", "signal"), px, 167 + dy, FONT_SMALL, k.muted, k, a);
   }
   // Historia pingu: słupki (wys. do 200 ms; od 100 ms ciepłe), strata = znacznik alertu.
-  const int x0 = 9, bw = 6, gap = 1, base = 222, hmax = 52;
-  c.fillRect(x0, base + 1, NetData::HIST * (bw + gap) - gap, 1, k.card);
+  const int bw = (x1 - x0 + 2) / NetData::HIST, base = 208 + dy, hmax = 32;
   for (int i = 0; i < d.n; i++) {
-    const int x = x0 + (NetData::HIST - d.n + i) * (bw + gap);
-    const int v = d.hist[i];
-    if (v < 0) {
-      c.fillRect(x, base - 6, bw, 6, k.alert);
-      continue;
-    }
-    const int h = 2 + (v >= 200 ? hmax - 2 : v * (hmax - 2) / 200);
-    c.fillRect(x, base - h, bw, h, v < 100 ? k.accent : k.warm);
+    const int bx = x0 + (NetData::HIST - d.n + i) * bw, v = d.hist[i];
+    const int h = v < 0 ? 6 : 3 + (v >= 200 ? hmax - 3 : v * (hmax - 3) / 200);
+    c.fillRect(bx, base - h, bw - 2, h, v < 0 ? k.alert : v < 100 ? k.accent : k.warm);
   }
-  c.text(TR("ping 1.1.1.1 · ostatnie 10 min", "ping 1.1.1.1 · last 10 min"), 120, 238, FONT_SMALL, k.muted, k.bg, C_BASE, 0, false);
+  put(c, TR("ping 1.1.1.1 · ostatnie 10 min", "ping 1.1.1.1 · last 10 min"), x0, base + 17, FONT_SMALL, k.muted, k);
 }

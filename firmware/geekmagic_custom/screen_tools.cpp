@@ -1,103 +1,66 @@
 // Ekrany minutnika i stopera (240x240):
 //
-//   0 ┌──────────────────────────────────────┐
-//  30 │ Minutnik                       14:37 │  nazwa (można zmienić w panelu) + zegar
-//  70 │               2 dni                  │  tylko gdy >= 24 h
-//  84 │╭────────────────────────────────────╮│
-// 136 ││            01:23:45                ││  duże cyfry
-// 152 ││  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ││  pasek postępu (minutnik ręczny)
-// 166 │╰────────────────────────────────────╯│
-// 196 │              Odliczanie              │  status
-// 220 │        w dni robocze o 17:00         │  harmonogram / ustawiony czas
-//     └──────────────────────────────────────┘
+//   41  Minutnik                       14:37   nazwa (można zmienić w panelu) + zegar
+//  151              04:59                      duże cyfry; od godziny "2:23 05", od doby "3 dni" i gg:mm:ss
+//  184            Odliczanie                   status
+//  206        w dni robocze o 17:00            harmonogram / ustawiony czas
+// Pierścień albo poziom pola: ile zostało (minutnik) i sekundy bieżącej minuty (stoper).
 #include <stdio.h>
-#include "fonts.h"
 #include "screen.h"
 #include "screen_common.h"
-#include "schedule.h"
 #include "pstr.h"
 #include "lang.h"
 
-namespace {
+using namespace ScreenUtil;
 
-const int CARD_Y = 84, CARD_H = 82;
-const int BIG_BASE = 138, BAR_Y = 151, BAR_X = 26, BAR_W = 188, BAR_H = 6;
-
-void hms(char* buf, size_t n, long sec) {
+int Screen::counterShape(long sec) {
   if (sec < 0) sec = 0;
-  sec %= 86400;
-  snprintf_P(buf, n, PSTR("%02ld:%02ld:%02ld"), sec / 3600, (sec / 60) % 60, sec % 60);
+  return sec >= 86400 ? 10 + sec / 86400 : sec >= 36000 ? 2 : sec >= 3600;
 }
 
-void daysLine(Canvas& c, long sec, const Colors& k) {
-  char buf[24] = "";
-  if (sec >= 86400) snprintf_P(buf, sizeof buf, PSTR("+ %ld %s"), sec / 86400, daysWord(sec / 86400));
-  c.text(buf, 120, 70, FONT_TEXT, k.muted, k.bg, C_BASE, 200);
+namespace {
+// on: odlicza (cyfry w pełnym kolorze); col: kolor stanu; left: postęp, patrz gauge().
+void clockScreen(Canvas& c, const ScreenState& s, const char* name, long sec, bool on, const char* status,
+                 const char* info, uint16_t col, int left, const Colors& k, bool full) {
+  gauge(c, k, col, left, full, [&](Canvas& d, const Colors& p) {
+    header(d, s, name, p);
+    counter(d, sec, on ? p.text : p.muted, p);
+    const int dy = sec >= 86400 ? 15 : 0;  // pod dwoma wierszami cyfr
+    put(d, status, 120, 184 + dy, dy ? FONT_SMALL : FONT_TEXT, p.field ? p.text : col, p, MID, 200);
+    put(d, info, 120, 206 + dy * 4 / 5, FONT_SMALL, p.muted, p, MID, 190);
+  });
 }
-
-void bottom(Canvas& c, const char* status, uint16_t statusColor, const char* info, const Colors& k) {
-  c.text(status, 120, 196, FONT_TEXT, statusColor, k.bg, C_BASE, 228);
-  c.text(info, 120, 220, FONT_SMALL, k.muted, k.bg, C_BASE, 228);
-}
-
-void bigDigits(Canvas& c, long sec, uint16_t col, const Colors& k) {
-  char buf[16];
-  hms(buf, sizeof buf, sec);
-  c.text(buf, 120, BIG_BASE, FONT_TEMP, col, k.card, C_BASE, 216);
-}
-
 }  // namespace
-
-using ScreenUtil::header;
 
 void Screen::drawTimer(Canvas& c, const ScreenState& s, const TimerView& v, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) {
-    c.fillRect(0, 0, 240, 240, k.bg);
-    c.fillRoundRect(6, CARD_Y, 228, CARD_H, 12, k.card, k.bg);
-  }
-  header(c, s, v.name, k);
   const long rem = v.remaining < 0 ? 0 : v.remaining;
-  daysLine(c, rem, k);
-  // Cyfry: tekst (pauza - przygaszone); ostatnia minuta: pasek i status w kolorze ciepłym.
+  // Pauza i oczekiwanie: przygaszone; ostatnia minuta: ciepły.
   const bool on = v.active && !v.paused;
-  const uint16_t stateCol = !on ? k.muted : rem < 60 ? k.warm : k.accent;
-  bigDigits(c, rem, on ? k.text : k.muted, k);
-  if (v.total > 0) {
-    long w = (long)BAR_W * (v.total - rem) / v.total;
-    if (w < 0) w = 0;
-    if (w > BAR_W) w = BAR_W;
-    // pasek: część wykonana w kolorze stanu, reszta przygaszona
-    c.fillRoundRect(BAR_X, BAR_Y, BAR_W, BAR_H, BAR_H / 2, k.bg, k.card);
-    if (w >= BAR_H) c.fillRoundRect(BAR_X, BAR_Y, w, BAR_H, BAR_H / 2, stateCol, k.bg);
-  } else {
-    c.fillRect(BAR_X, BAR_Y, BAR_W, BAR_H, k.card);
-  }
-  bottom(c, v.status, stateCol, v.info, k);
+  const uint16_t col = !on ? k.muted : rem < 60 ? k.warm : k.accent;
+  const int left = v.total > 0 ? (int)((long long)(rem < v.total ? rem : v.total) * 1440 / v.total) : -1;
+  clockScreen(c, s, v.name, rem, on, v.status, v.info, col, left, k, full);
 }
 
 void Screen::drawStopwatch(Canvas& c, const ScreenState& s, const StopwatchView& v, const Theme& t, bool full) {
   const Colors k(t);
-  if (full) {
-    c.fillRect(0, 0, 240, 240, k.bg);
-    c.fillRoundRect(6, CARD_Y, 228, CARD_H, 12, k.card, k.bg);
-  }
-  header(c, s, v.name, k);
   const long sec = v.waiting ? v.untilStart : v.elapsed;
-  daysLine(c, sec, k);
-  bigDigits(c, sec, v.running ? k.text : k.muted, k);
-  bottom(c, v.status, v.running ? k.accent : (v.waiting ? k.warm : k.muted), v.info, k);
+  const uint16_t col = v.running ? k.accent : v.waiting ? k.warm : k.muted;
+  clockScreen(c, s, v.name, sec, v.running, v.status, v.info, col, v.waiting ? -1 : (int)(sec % 60) * 24, k, full);
 }
 
 void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase) {
-  const Colors k(t);
-  const uint16_t bg = phase ? k.warm : k.bg;
-  const uint16_t fg = phase ? k.bg : k.warm;
-  c.fillRect(0, 0, 240, 240, bg);
-  c.text(v.name, 120, 70, FONT_TEXT, fg, bg, C_BASE);
-  c.text(RS("00:00:00"), 120, 136, FONT_TEMP, fg, bg, C_BASE);
-  c.text(TR("Czas minął!", "Time's up!"), 120, 180, FONT_TEXT, fg, bg, C_BASE);
-  c.text(TR("wycisz w panelu", "dismiss in the web panel"), 120, 206, FONT_SMALL, fg, bg, C_BASE);
+  const Colors n(t);
+  Colors k = n.on(phase ? n.warm : n.bg);
+  if (!phase) k.text = k.line = n.warm;
+  c.fillRect(0, 0, 240, 240, k.bg);
+  ring(c, nullptr, 0, k);
+  char name[64];
+  snprintf_P(name, sizeof name, PSTR("%s"), v.name);
+  putFit(c, name, 120, 66, FONT_TEXT, k.text, k, 204, MID);
+  counter(c, 0, k.text, k);
+  put(c, TR("Czas minął!", "Time's up!"), 120, 186, FONT_TEXT, k.text, k, MID);
+  put(c, TR("wycisz w panelu", "dismiss in the web panel"), 120, 208, FONT_SMALL, k.text, k, MID);
 }
 
 // Plansza testu kolorów do porównania z podglądem w panelu przy wyborze krzywej gamma.
