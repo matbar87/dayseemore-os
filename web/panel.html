@@ -24,8 +24,8 @@ nav.side{background:var(--side);border-right:1px solid var(--line);padding:18px 
 .menu a .dot.alarm{background:var(--bad);animation:bl 1s steps(2) infinite}
 @keyframes bl{50%{opacity:.2}}
 .mini{margin-top:auto;padding:8px 6px 0}
-.screen{width:240px;height:240px;margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 7px #05070d,0 0 0 8px #2a3550}
-.screen img{width:240px;height:240px;display:block}
+.screen{width:240px;min-height:226px;margin:0 auto;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 7px #05070d,0 0 0 8px #2a3550}
+.screen img{width:240px;height:auto;display:block}
 .mini .cap{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
 .content{min-width:0}
 .top{display:flex;align-items:center;gap:10px;padding:14px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,16,32,.92);backdrop-filter:blur(8px);z-index:5}
@@ -567,7 +567,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <h2>Położenie obrazu</h2>
     <label>Przesunięcie w górę <span id="shiftV"></span></label>
     <input type="range" min="0" max="14" id="shift_y">
-    <p class="note">Obudowa zasłania kilka dolnych linii ekranu. Ustaw tak, aby dolny rząd danych był widoczny w całości, a u góry nic nie było ucięte – zmianę widać od razu na urządzeniu.</p>
+    <div class="ovShot" style="margin:18px 0 20px"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div></div>
+    <p class="note">Obudowa zasłania kilka dolnych linii ekranu. Przesuwaj, aż dolna krawędź obrazu wyjdzie spod niej. Podgląd pokazuje dokładnie to, co widać na urządzeniu.</p>
     <div class="btns"><button class="pri" data-save="shift_y">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
@@ -732,7 +733,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Od':'From','Do':'To','Jasność nocna':'Night brightness','Zgodność kolorów':'Color accuracy',
 'Gdy ciemne tło świeci na ekranie za jasno albo ma dziwny odcień, wybierz inną krzywą gamma matrycy – zmiana jest widoczna od razu. Plansza testowa (15 s) pokazuje ciemne szarości, kolory linii z motywów i kanały R/G/B; najlepsza krzywa to ta, przy której pierwsze pola są czarne, a kolory motywów mają neutralny, ciemny odcień jak w podglądzie.':'If the dark background glows too bright or has an odd tint on the screen, pick another panel gamma curve – the change shows right away. The test pattern (15 s) shows dark greys, theme line colors and R/G/B channels; the best curve is the one where the first fields are black and the theme colors look dark and neutral as in the preview.',
 'Krzywa gamma matrycy':'Panel gamma curve','Standardowa':'Standard','Fabryczna ST7789':'ST7789 factory','Głębsze cienie':'Deeper shadows','Pokaż test kolorów':'Show color test','Położenie obrazu':'Image position','Przesunięcie w górę':'Shift up',
-'Obudowa zasłania kilka dolnych linii ekranu. Ustaw tak, aby dolny rząd danych był widoczny w całości, a u góry nic nie było ucięte – zmianę widać od razu na urządzeniu.':'The case hides a few bottom lines of the screen. Adjust so the bottom row of data is fully visible and nothing is cut off at the top – the change shows on the device right away.',
+'Obudowa zasłania kilka dolnych linii ekranu. Przesuwaj, aż dolna krawędź obrazu wyjdzie spod niej. Podgląd pokazuje dokładnie to, co widać na urządzeniu.':'The case hides a few bottom lines of the screen. Move the image until its bottom edge comes out from under it. The preview shows exactly what you see on the device.',
 'Sieć, bezpieczeństwo, oprogramowanie i konserwacja.':'Network, security, software and maintenance.','Stan':'Status','Sieć':'Network','Skanuj':'Scan','Hasło':'Password',
 'Nazwa urządzenia w sieci (hostname)':'Device name on the network (hostname)','Zapisz i połącz ponownie':'Save and reconnect',
 'Gdy urządzenie nie połączy się z siecią, uruchomi punkt dostępowy':'If the device cannot connect, it starts the access point','– panel będzie pod adresem http://192.168.4.1.':'– the panel will be at http://192.168.4.1.',
@@ -897,7 +898,7 @@ $('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.tar
 $('colorTest').onclick=async()=>{await api('/api/colortest',{});setTimeout(shot,400)};
 $('lcd_gamma').onchange=e=>api('/api/settings',{nosave:1,lcd_gamma:e.target.value});
 ['scr_style','wx_layout','wx_cycle'].forEach(k=>$(k).onchange=async e=>{await api('/api/settings',{nosave:1,[k]:e.target.value});setTimeout(shot,400)});
-let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}),150)};
+let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}).then(shot),150)};
 $('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};
 $('night_brt').oninput=e=>{marks();brt(e.target.value)};

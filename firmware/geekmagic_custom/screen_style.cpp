@@ -111,11 +111,16 @@ int ScreenUtil::number(Canvas& c, const char* s, int x, int y, int maxW, uint16_
 }
 
 // ---------------------------------------------------------------- kompozycja
+void Screen::Style::window(int hidden) {
+  top = 4 + hidden / 2;
+  bottom = top + 240 - hidden;
+}
+
 Colors ScreenUtil::zone(Canvas& c, const Colors& k, uint16_t col, int cut, bool full) {
   const Colors z = Screen::style.field ? k.on(col) : k;
   if (full) {
     c.fillRect(0, 0, 240, cut, z.bg);
-    c.fillRect(0, cut, 240, 240 - cut, k.bg);
+    c.fillRect(0, cut, 240, SCREEN_END - cut, k.bg);
   }
   return z;
 }
@@ -127,7 +132,7 @@ void ScreenUtil::header(Canvas& c, const ScreenState& s, const char* name, const
   fitText(c, buf, FONT_TEXT, 146);
   put(c, buf, x, 41, FONT_TEXT, k.text, k, LEFT, 146);
   formatClock(buf, sizeof buf, s);
-  put(c, buf, 240 - x, 42, FONT_VALUE, k.accent, k, RIGHT, 56);
+  put(c, buf, 240 - x, 44, FONT_VALUE, k.accent, k, RIGHT, 56);
 }
 
 void ScreenUtil::message(Canvas& c, const ScreenState& s, const char* name, const char* a, const char* b,
@@ -162,7 +167,7 @@ int ScreenUtil::level(Canvas& c, const Colors& upper, const Colors& lower, int c
   // Co jest teraz na wyświetlaczu: granica i oba kolory (zmiana koloru = całe tło od nowa).
   static int last = 0;
   static uint16_t up = 0, down = 0;
-  int a = 0, b = 240;
+  int a = 0, b = SCREEN_END;
   if (!full && up == upper.bg && down == lower.bg) {
     a = last < cut ? last : cut;
     b = last < cut ? cut : last;
@@ -187,11 +192,14 @@ struct Path {
   uint16_t col[16];
   int16_t from[16], to[16];
   int n = 0, side, len, shift;  // side: długość boku pionowego
-  uint16_t track;
+  int gap = -1;  // znacznik: przerwa po 8 px w obie strony (tylko w pasie, bo treść jest tuż obok)
+  uint16_t track, bg;
 
   // Kolor w punkcie p; edge: skrajne linie pasa, krótsze o 1 px (zaokrąglone końce odcinków).
   uint16_t at(int p, bool edge) const {
     p = (p + shift) % len;
+    const int d = abs(p - gap);
+    if (gap >= 0 && (d < 8 + edge || d > len - 8 - edge)) return bg;
     for (int i = n - 1; i >= 0; i--)
       if (p >= from[i] + edge && p < to[i] - edge) return col[i];
     return track;
@@ -237,11 +245,11 @@ void corner(Canvas& c, const Path& r, int x, int y, int sx, int sy, bool swap, i
 
 // Środek pasa w punkcie p.
 void point(const Path& r, int p, float& x, float& y) {
-  const int top = Screen::style.top;
+  const int top = Screen::style.top, bottom = Screen::style.bottom;
   int side = 0;
   for (p += HALF + CORNER + r.side; p >= 2 * CORNER + 182 + r.side; p -= 2 * CORNER + 182 + r.side) side = !side;
   // side 0: od dołu lewego boku, przez lewy górny narożnik i górną krawędź; 1: naprzeciwko.
-  if (p < r.side) x = 5, y = 210 - p;
+  if (p < r.side) x = 5, y = bottom - 30 - p;
   else if ((p -= r.side) < CORNER) {
     const float a = p * (float)M_PI / 2 / CORNER;
     x = 28.5f - 23.5f * cosf(a);
@@ -252,18 +260,20 @@ void point(const Path& r, int p, float& x, float& y) {
     x = 210.5f + 23.5f * sinf(a);
     y = top + 28.5f - 23.5f * cosf(a);
   }
-  if (side) x = 239 - x, y = 239 + top - y;
+  if (side) x = 239 - x, y = top + bottom - 1 - y;
 }
 }  // namespace
 
 void ScreenUtil::ring(Canvas& c, const Arc* arcs, int n, const Colors& k, bool clock, int marker) {
   if (Screen::style.field) return;
-  const int top = Screen::style.top;
+  const int top = Screen::style.top, bottom = Screen::style.bottom;
   Path r;
-  r.side = 182 - top;
+  r.side = bottom - 58 - top;
   r.len = 2 * (182 + r.side) + 4 * CORNER;
   r.shift = clock ? r.len / 2 : 0;
   r.track = k.line;
+  r.bg = k.bg;
+  if (marker >= 0) r.gap = marker * r.len / 1440;
   for (int i = 0; i < n && r.n < 16; i++) {
     const int a = arcs[i].from < 0 ? 0 : arcs[i].from, b = arcs[i].to > 1440 ? 1440 : arcs[i].to;
     if (b <= a) continue;
@@ -276,15 +286,16 @@ void ScreenUtil::ring(Canvas& c, const Arc* arcs, int n, const Colors& k, bool c
   straight(c, r, 120, y0, 1, 0, HALF, 0);
   corner(c, r, 211, top + 28, 1, -1, false, HALF, k.bg);
   straight(c, r, 232, top + 29, 0, 1, s, HALF + CORNER);
-  corner(c, r, 211, 211, 1, 1, true, HALF + CORNER + s, k.bg);
-  straight(c, r, 210, 232, -1, 0, 182, HALF + 2 * CORNER + s);
-  corner(c, r, 28, 211, -1, 1, false, HALF + 2 * CORNER + s + 182, k.bg);
-  straight(c, r, 3, 210, 0, -1, s, HALF + 3 * CORNER + s + 182);
+  corner(c, r, 211, bottom - 29, 1, 1, true, HALF + CORNER + s, k.bg);
+  straight(c, r, 210, bottom - 8, -1, 0, 182, HALF + 2 * CORNER + s);
+  corner(c, r, 28, bottom - 29, -1, 1, false, HALF + 2 * CORNER + s + 182, k.bg);
+  straight(c, r, 3, bottom - 30, 0, -1, s, HALF + 3 * CORNER + s + 182);
   corner(c, r, 28, top + 28, -1, -1, true, HALF + 3 * CORNER + 2 * s + 182, k.bg);
   straight(c, r, 29, y0, 1, 0, HALF, HALF + 4 * CORNER + 2 * s + 182);
   if (marker < 0) return;
-  float x, y;
-  point(r, (marker * r.len / 1440 + r.shift) % r.len, x, y);
-  c.fillCircle(x, y, 8.5f, k.bg, k.bg);
-  c.fillCircle(x, y, 5, k.text, k.bg);
+  for (int old = 1; old >= 0; old--) {  // najpierw kasowane jest położenie sprzed minuty (najwyżej 1 px wcześniej)
+    float x, y;
+    point(r, (r.gap - old + r.shift + r.len) % r.len, x, y);
+    c.fillCircle(x, y, 4.5f, old ? k.bg : k.text, k.bg);
+  }
 }

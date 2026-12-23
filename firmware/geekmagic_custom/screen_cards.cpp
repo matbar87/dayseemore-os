@@ -111,7 +111,7 @@ void Screen::drawNotice(Canvas& c, const ScreenState& s, const NoticeView& v, co
   const int x = mx(), w = 240 - 2 * x;
   char lines[5][64], buf[64];
   if (full) {
-    c.fillRect(0, 0, 240, 240, k.bg);
+    c.fillRect(0, 0, 240, SCREEN_END, k.bg);
     int y = 80;
     if (v.title[0]) {
       snprintf_P(buf, sizeof buf, PSTR("%s"), v.title);
@@ -187,7 +187,7 @@ void Screen::drawRain(Canvas& c, const ScreenState& s, const RainView& v, const 
 void Screen::drawNight(Canvas& c, const ScreenState& s) {
   const uint16_t red = rgb565(0x7A2410), dim = rgb565(0x5A2012);
   char buf[32];
-  c.fillRect(0, 0, 240, 240, 0);
+  c.fillRect(0, 0, 240, SCREEN_END, 0);
   formatClock(buf, sizeof buf, s);
   const int pct = 125;
   c.textScaled(buf, 120 - c.textWidth(buf, FONT_HERO) * pct / 200, 142, FONT_HERO, pct, red, 0);

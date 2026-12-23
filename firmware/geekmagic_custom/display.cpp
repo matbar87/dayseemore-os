@@ -55,7 +55,7 @@ void Display::setGamma(int mode) {
 void Display::splash(const char* status, const Theme& t) {
   Canvas& c = tftCanvas;
   const uint16_t bg = rgb565(t.bg), acc = rgb565(t.accent), warm = rgb565(t.warm);
-  c.fillRect(0, 0, 240, 240, bg);
+  c.fillRect(0, 0, 240, SCREEN_END, bg);
   c.fillCircle(120, 62, 26, acc, bg);
   c.fillCircle(120, 62, 20, bg, acc);
   c.fillCircle(120, 62, 10, warm, bg);
@@ -70,7 +70,7 @@ void Display::splash(const char* status, const Theme& t) {
 void Display::message(const char* title, const char* line1, const char* line2, const Theme& t) {
   Canvas& c = tftCanvas;  // domyślne argumenty text() są zadeklarowane w interfejsie Canvas
   const uint16_t bg = rgb565(t.bg);
-  c.fillRect(0, 0, 240, 240, bg);
+  c.fillRect(0, 0, 240, SCREEN_END, bg);
   c.text(title, 120, 100, FONT_TEXT, rgb565(t.accent), bg, C_BASE);
   if (line1) c.text(line1, 120, 136, FONT_SMALL, rgb565(t.text), bg, C_BASE);
   if (line2) c.text(line2, 120, 160, FONT_SMALL, rgb565(t.muted), bg, C_BASE);

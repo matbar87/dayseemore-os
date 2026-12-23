@@ -114,7 +114,7 @@ void Screen::drawPomodoro(Canvas& c, const ScreenState& s, const PomoView& v, co
     put(d, focus, 120, 210, FONT_SMALL, p.muted, p, MID, 190);
   };
   if (v.flash) {  // właśnie zmieniła się faza: cały ekran w jej kolorze
-    if (full) c.fillRect(0, 0, 240, 240, phaseCol);
+    if (full) c.fillRect(0, 0, 240, SCREEN_END, phaseCol);
     const Colors z = k.on(phaseCol);
     ring(c, nullptr, 0, z);
     return body(c, z);

@@ -15,14 +15,14 @@ namespace {
 int failures = 0, checks = 0;
 
 // part: ekran po odświeżeniach częściowych; full: rysuje ten sam stan od zera.
-void same(const char* name, const HostCanvas& part, const std::function<void(Canvas&)>& full) {
-  HostCanvas want(240, 240);
+void same(const char* name, const Shot& part, const std::function<void(Canvas&)>& full) {
+  Shot want;
   const bool snapshot = Screen::style.snapshot;
   Screen::style.snapshot = true;  // to nie jest rysowanie na "wyświetlaczu"
   full(want);
   Screen::style.snapshot = snapshot;
   int n = 0, x0 = 240, y0 = 240, x1 = -1, y1 = -1;
-  for (int y = 0; y < 240; y++)
+  for (int y = 0; y < want.height(); y++)
     for (int x = 0; x < 240; x++)
       if (part.pixel(x, y) != want.pixel(x, y)) {
         n++;
@@ -53,7 +53,7 @@ WeatherData weather() {
 }
 
 void weatherDay(ScreenState s, const Theme& t) {
-  HostCanvas c(240, 240);
+  Shot c;
   s.hour = 0; s.minute = 0;
   Screen::drawAll(c, s, t);
   for (int m = 1; m < 1440; m++) {
@@ -69,7 +69,7 @@ void weatherDay(ScreenState s, const Theme& t) {
 
 // Ekran z nagłówkiem: co minutę tylko zegar.
 void minutes(const char* name, ScreenState s, const std::function<void(Canvas&, const ScreenState&, bool)>& draw) {
-  HostCanvas c(240, 240);
+  Shot c;
   s.hour = 20; s.minute = 8;
   draw(c, s, true);
   s.hour = 11; s.minute = 11;
@@ -79,7 +79,7 @@ void minutes(const char* name, ScreenState s, const std::function<void(Canvas&, 
 
 // Odliczanie co sekundę od from do to; cały ekran tylko po zmianie układu cyfr (jak w ui.cpp).
 void seconds(const char* name, long from, long to, const std::function<void(Canvas&, long, bool)>& draw) {
-  HostCanvas c(240, 240);
+  Shot c;
   int shape = -1;
   const int step = from < to ? 1 : -1;
   for (long v = from; v != to + step; v += step) {
@@ -116,7 +116,7 @@ void all(const Theme& t) {
     struct tm lt;
     localtime_r(&tt, &lt);
     ScreenState q = s;
-    HostCanvas c(240, 240);
+    Shot c;
     q.hour = lt.tm_hour; q.minute = lt.tm_min;
     Screen::drawCalendar(c, q, cal, now, t, true, 0);
     for (int p = 1; p < 9; p++) {
@@ -148,7 +148,7 @@ void all(const Theme& t) {
   seconds("minutnik dni", 10 * 86400 + 20, 10 * 86400 - 40, timer);
   seconds("minutnik 2 dni", 2 * 86400 + 20, 2 * 86400 - 40, timer);
   {  // sam napis pod cyframi zmienia się bez rysowania całego ekranu, np. po ustawieniu czasu
-    HostCanvas c(240, 240);
+    Shot c;
     const char* st[] = {"Synchronizacja czasu...", "Do terminu: dziś 17:00", "Do terminu: 24.12 20:00", "Counting since 12/24 20:00",
                         "Ready - start in the panel", "Pauza", "Until tomorrow 20:00", "Termin minął"};
     tv.total = 0;
@@ -211,15 +211,16 @@ void all(const Theme& t) {
 }
 }  // namespace
 
-// Bez argumentu: wszystkie warianty wyglądu; z numerem (0-7): jeden (test.sh uruchamia je równolegle).
+// Bez argumentu: wszystkie warianty wyglądu; z numerem (0-15): jeden (test.sh uruchamia je równolegle).
 int main(int argc, char** argv) {
   const int only = argc > 1 ? atoi(argv[1]) : -1;
-  for (int v = 0; v < 8; v++) {
+  for (int v = 0; v < 16; v++) {
     if (only >= 0 && v != only) continue;
+    static const int HIDDEN[4] = {8, 0, 14, 5};  // linie zasłonięte przez obudowę
     Screen::style.field = v & 1;
     Screen::style.wxAll = v & 2;
     Lang::pl = !(v & 4);
-    Screen::style.top = v & 4 ? 0 : 8;
+    Screen::style.window(HIDDEN[v / 4]);
     all(THEME_PRESETS[v % THEME_PRESET_COUNT].t);
   }
   printf("odświeżanie: %d porównań, błędów: %d\n", checks, failures);

@@ -8,7 +8,12 @@ namespace Screen {
   struct Style {
     bool field = false;  // kierunek: false = "Obwód" (pierścień przy krawędzi), true = "Pole" (płaszczyzna koloru)
     bool wxAll = false;  // ekran pogody: false = duży zegar i trzy strony danych, true = wszystko naraz
-    int top = 8;         // pierwszy widoczny wiersz (settings.shiftY): od niego liczony jest pierścień
+    // Widoczne wiersze obrazu [top, bottom): wiersz top trafia na górną krawędź matrycy, a pod bottom jest obudowa.
+    int top, bottom;
+    // hidden: ile dolnych linii matrycy zasłania obudowa. Pierścień i poziom pola zajmują całą widoczną część,
+    // a treść (stałe współrzędne, wiersze ok. 26-225) zostaje na jej środku.
+    void window(int hidden);
+    Style() { window(8); }
     bool snapshot = false;  // rysowanie podglądu dla panelu, nie na wyświetlaczu
   };
   extern Style style;

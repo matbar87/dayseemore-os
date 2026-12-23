@@ -451,9 +451,9 @@ void pageData(Canvas& c, const ScreenState& s, const WeatherData& w, const Color
 void Screen::drawClock(Canvas& c, const ScreenState& s, const Theme& t) {
   const Colors k(t), z = zone(c, k, k.accent, cutY(), false);
   char buf[8];
-  dayRing(c, s, k);
   formatClock(buf, sizeof buf, s);
   put(c, buf, mx() - 1, style.wxAll ? 62 : 87, style.wxAll ? FONT_MID : FONT_HERO, z.accent, z, LEFT, style.wxAll ? 110 : 169);
+  dayRing(c, s, k);  // po zegarze: tło pola cyfr sięga narożnika pierścienia
 }
 
 void Screen::drawInfoLine(Canvas& c, const ScreenState& s, const Theme& t) {
@@ -486,11 +486,12 @@ void Screen::drawPage(Canvas& c, const ScreenState& s, const Theme& t) {
   if (!w) return;
   const Colors k(t);
   const int y = dataY();
+  // Czyszczone jest tylko pole treści: znacznik pory dnia w rogu sięga tuż obok niego.
   if (style.wxAll) {
-    c.fillRect(139, y + 38, 87, 35, k.bg);
+    c.fillRect(139, y + 38, 101 - mx(), 34, k.bg);
     airOrUv(c, s, *w, k);
   } else {
-    c.fillRect(14, y, 212, 48, k.bg);
+    c.fillRect(mx(), y, 240 - 2 * mx(), 46, k.bg);
     pageData(c, s, *w, k);
   }
 }
@@ -500,7 +501,7 @@ void Screen::drawAll(Canvas& c, const ScreenState& s, const Theme& t) {
   const WeatherData* w = data(s);
   const int x0 = mx(), x1 = 240 - x0, y = nowY();
   char buf[48];
-  if (w) weatherIcon(c, x1 - 34, style.wxAll ? 22 : 35, 42, w->code, w->isDay, z);
+  if (w) weatherIcon(c, x1 - 34, style.wxAll ? 26 : 35, 42, w->code, w->isDay, z);
   drawClock(c, s, t);
   drawInfoLine(c, s, t);
   if (!w) {

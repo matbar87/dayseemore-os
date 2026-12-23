@@ -6,11 +6,6 @@ class TftCanvas : public RasterCanvas {
  public:
   TftCanvas() {}  // ekran
   ~TftCanvas() override { delete[] px_; }
-  void fillRect(int x, int y, int w, int h, uint16_t c) override {
-    // Prostokąt sięgający dolnej krawędzi zamalowuje też pas odsłonięty przez przesunięcie.
-    if (dy_ > 0 && y + h >= h_) h += dy_;
-    rect(x, y, w, h, c);
-  }
   void rect(int x, int y, int w, int h, uint16_t c) override;
   Canvas* createLayer(int w, int h) override { return newLayer(w, h); }
   void pushLayer(Canvas* layer, int x, int y) override;

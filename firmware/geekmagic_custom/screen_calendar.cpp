@@ -132,7 +132,7 @@ void Screen::drawCalendar(Canvas& c, const ScreenState& s, const CalendarData& c
   // Następna pozycja (co kilka sekund): w "Obwodzie" czyszczony jest tylko środek, bez pierścienia.
   const Colors z = zone(c, k, rgb565(e.color), 156, full || style.field);
   const int x0 = mx(), x1 = 240 - x0, w = x1 - x0;
-  if (!full && !style.field) c.fillRect(15, 48, 210, 178, k.bg);
+  if (!full && !style.field) c.fillRect(x0, 48, w, 177, k.bg);
   header(c, s, name, z);
   if (s.timeValid) {
     formatDate(buf, sizeof buf, s.wday, s.mday, s.mon);

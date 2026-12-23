@@ -19,17 +19,22 @@ class Preview(context: Context, private val look: Look, private val turn: (Int) 
     private val box = RectF()
 
     fun show(p: Proto.Picture) {
+        val old = bitmap
         bitmap = Bitmap.createBitmap(p.argb, p.width, p.height, Bitmap.Config.ARGB_8888)
+        if (old?.height != p.height) requestLayout()
         invalidate()
     }
 
+    /** Obraz ma proporcje widocznej części ekranu (bez linii zasłoniętych przez obudowę). */
     override fun onMeasure(w: Int, h: Int) {
         val side = minOf(MeasureSpec.getSize(w), look.dp(264))
-        setMeasuredDimension(side, side)
+        val edges = 2 * look.dp(EDGE)
+        val p = bitmap
+        setMeasuredDimension(side, if (p == null) side else edges + (side - edges) * p.height / p.width)
     }
 
     override fun onDraw(canvas: Canvas) {
-        val edge = look.dp(10).toFloat()
+        val edge = look.dp(EDGE).toFloat()
         box.set(0f, 0f, width.toFloat(), height.toFloat())
         paint.color = Color.BLACK
         canvas.drawRoundRect(box, look.dp(20).toFloat(), look.dp(20).toFloat(), paint)
@@ -48,4 +53,6 @@ class Preview(context: Context, private val look: Look, private val turn: (Int) 
 
     @SuppressLint("ClickableViewAccessibility")  // to samo robią przyciski obok podglądu
     override fun onTouchEvent(e: MotionEvent): Boolean = gestures.onTouchEvent(e) || super.onTouchEvent(e)
+
+    private companion object { const val EDGE = 10 }
 }

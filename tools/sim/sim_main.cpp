@@ -24,7 +24,7 @@ static Theme preset(const char* name) {
 }
 
 static void render(const char* out, const ScreenState& s, const Theme& t0) {
-  HostCanvas c(240, 240);
+  Shot c;
   const Theme& t = t0;
   Screen::drawAll(c, s, t);
   c.writePpm(out);
@@ -106,38 +106,38 @@ int main(int argc, char** argv) {
     TimerView tv; tv.active = true; tv.remaining = 4 * 60 + 59; tv.total = 10 * 60;
     snprintf(tv.status, sizeof tv.status, Lang::pl ? "Odliczanie" : "Counting down");
     snprintf(tv.info, sizeof tv.info, Lang::pl ? "ustawiono 00:10:00" : "set to 00:10:00");
-    HostCanvas c(240, 240); Screen::drawTimer(c, s, tv, preset("Granat"), true);
+    Shot c; Screen::drawTimer(c, s, tv, preset("Granat"), true);
     c.writePpm(path("11_minutnik").c_str());
 
     TimerView td; td.name = Lang::pl ? "Koniec pracy" : "End of work"; td.active = true; td.remaining = 2 * 3600 + 23 * 60 + 5;
     snprintf(td.status, sizeof td.status, Lang::pl ? "Do terminu: dziś 17:00" : "Until today 17:00");
     Schedule sc; sc.repeat = R_WORKDAYS; sc.hour = 17; sc.minute = 0; sc.describe(td.info, sizeof td.info);
-    HostCanvas c2(240, 240); Screen::drawTimer(c2, s, td, preset("Las"), true);
+    Shot c2; Screen::drawTimer(c2, s, td, preset("Las"), true);
     c2.writePpm(path("12_minutnik_do_terminu").c_str());
 
     TimerView tp; tp.name = Lang::pl ? "Pranie" : "Laundry"; tp.remaining = 45 * 60; tp.total = 45 * 60;  // planowany start, czeka
     snprintf(tp.status, sizeof tp.status, Lang::pl ? "Start: jutro 07:00" : "Starts tomorrow 07:00");
     Schedule sp; sp.repeat = R_DAILY; sp.hour = 7; sp.minute = 0;
     sp.describe(tp.info, sizeof tp.info);
-    HostCanvas c7(240, 240); Screen::drawTimer(c7, s, tp, preset("Grafit"), true);
+    Shot c7; Screen::drawTimer(c7, s, tp, preset("Grafit"), true);
     c7.writePpm(path("12b_minutnik_planowany_start").c_str());
 
     StopwatchView sv; sv.running = true; sv.elapsed = 3 * 86400 + 5 * 3600 + 7 * 60 + 42; sv.name = Lang::pl ? "Bez papierosa" : "Smoke-free";
     snprintf(sv.status, sizeof sv.status, Lang::pl ? "Liczy od 14.12 08:00" : "Counting since 12/14 08:00");
     snprintf(sv.info, sizeof sv.info, Lang::pl ? "jednorazowo" : "once");
-    HostCanvas c3(240, 240); Screen::drawStopwatch(c3, s, sv, preset("Zmierzch"), true);
+    Shot c3; Screen::drawStopwatch(c3, s, sv, preset("Zmierzch"), true);
     c3.writePpm(path("13_stoper_od_terminu").c_str());
 
     StopwatchView sw; sw.waiting = true; sw.untilStart = 41 * 60 + 9; sw.name = Lang::pl ? "Trening" : "Workout";
     snprintf(sw.status, sizeof sw.status, Lang::pl ? "Start za" : "Starts in");
     Schedule s2c; s2c.repeat = R_DAILY; s2c.hour = 15; s2c.minute = 18; s2c.describe(sw.info, sizeof sw.info);
-    HostCanvas c4(240, 240); Screen::drawStopwatch(c4, s, sw, preset("Grafit"), true);
+    Shot c4; Screen::drawStopwatch(c4, s, sw, preset("Grafit"), true);
     c4.writePpm(path("14_stoper_oczekuje").c_str());
 
     TimerView ta; ta.alarm = true; ta.name = Lang::pl ? "Herbata" : "Tea";
-    HostCanvas c5(240, 240); Screen::drawAlarm(c5, ta, preset("Granat"), true);
+    Shot c5; Screen::drawAlarm(c5, ta, preset("Granat"), true);
     c5.writePpm(path("15_alarm_a").c_str());
-    HostCanvas c6(240, 240); Screen::drawAlarm(c6, ta, preset("Granat"), false);
+    Shot c6; Screen::drawAlarm(c6, ta, preset("Granat"), false);
     c6.writePpm(path("16_alarm_b").c_str());
   }
 
@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
     ev(a, "Spotkanie zespołu w sprawie budżetu na przyszły rok", 14, 0, 15, 30, 0x60A5FA);
     ev(a, "Trening", 17, 0, 18, 0, 0x34D399);
     ev(a, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
-    HostCanvas c1(240, 240); Screen::drawCalendar(c1, s, a, now, preset("Granat"), true);
+    Shot c1; Screen::drawCalendar(c1, s, a, now, preset("Granat"), true);
     c1.writePpm(path("17_kalendarz_teraz").c_str());
 
     CalendarData b; b.configured = b.valid = true;
@@ -170,15 +170,15 @@ int main(int argc, char** argv) {
     ev(b, "Trening", 17, 0, 18, 0, 0x34D399);
     ev(b, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
     ev(b, "Serial", 21, 0, 22, 0, 0xA78BFA);
-    HostCanvas c2(240, 240); Screen::drawCalendar(c2, s, b, now, preset("Las"), true);
+    Shot c2; Screen::drawCalendar(c2, s, b, now, preset("Las"), true);
     c2.writePpm(path("18_kalendarz_za_chwile").c_str());
 
     CalendarData e0; e0.configured = e0.valid = true;
-    HostCanvas c3(240, 240); Screen::drawCalendar(c3, s, e0, now, preset("Grafit"), true);
+    Shot c3; Screen::drawCalendar(c3, s, e0, now, preset("Grafit"), true);
     c3.writePpm(path("19_kalendarz_pusty").c_str());
 
     CalendarData nc;
-    HostCanvas c4(240, 240); Screen::drawCalendar(c4, s, nc, now, preset("Jasny"), true);
+    Shot c4; Screen::drawCalendar(c4, s, nc, now, preset("Jasny"), true);
     c4.writePpm(path("20_kalendarz_niepolaczony").c_str());
 
     // Wydarzenie wielodniowe: od wczoraj 9:00 do jutra 17:00 (o 20:58 dziś).
@@ -188,31 +188,31 @@ int main(int argc, char** argv) {
     md.ev[0].end = day + 86400 + 17 * 3600;
     ev(md, "Kolacja", 21, 30, 22, 30, 0xFBBF24);
     ScreenState s2 = s; s2.hour = 20; s2.minute = 58;
-    HostCanvas c5(240, 240); Screen::drawCalendar(c5, s2, md, day + 20 * 3600 + 58 * 60, preset("Granat"), true);
+    Shot c5; Screen::drawCalendar(c5, s2, md, day + 20 * 3600 + 58 * 60, preset("Granat"), true);
     c5.writePpm(path("24_kalendarz_wielodniowy").c_str());
 
     // Rotacja: druga pozycja w karcie (page 1)
-    HostCanvas c6(240, 240); Screen::drawCalendar(c6, s, a, now, preset("Granat"), true, 1);
+    Shot c6; Screen::drawCalendar(c6, s, a, now, preset("Granat"), true, 1);
     c6.writePpm(path("25_kalendarz_pozycja_2").c_str());
 
     // Długi komunikat błędu (zawijany)
     CalendarData er; er.configured = true;
     snprintf(er.error, sizeof er.error, "awaria pobierania (brak pamięci?), ponowię za 10 min");
-    HostCanvas c7(240, 240); Screen::drawCalendar(c7, s, er, now, preset("Granat"), true);
+    Shot c7; Screen::drawCalendar(c7, s, er, now, preset("Granat"), true);
     c7.writePpm(path("26_kalendarz_blad").c_str());
 
     // Ekran "Następne wydarzenie": daleko (akcent), < 30 min (ciepły), < 10 min (czerwony), trwające.
-    HostCanvas n1(240, 240); Screen::drawNextEvent(n1, s, a, now, preset("Granat"), true);
+    Shot n1; Screen::drawNextEvent(n1, s, a, now, preset("Granat"), true);
     n1.writePpm(path("27_nastepne_za_2h").c_str());
-    HostCanvas n2(240, 240); Screen::drawNextEvent(n2, s, b, now, preset("Las"), true);
+    Shot n2; Screen::drawNextEvent(n2, s, b, now, preset("Las"), true);
     n2.writePpm(path("28_nastepne_za_33min").c_str());
     const long long now2 = day + 15 * 3600 + 3 * 60 + 12;
     ScreenState s3 = s; s3.hour = 15; s3.minute = 3;
-    HostCanvas n3(240, 240); Screen::drawNextEvent(n3, s3, b, now2, preset("Grafit"), true);
+    Shot n3; Screen::drawNextEvent(n3, s3, b, now2, preset("Grafit"), true);
     n3.writePpm(path("29_nastepne_za_6min").c_str());
     CalendarData og; og.configured = og.valid = true;
     ev(og, "Spotkanie zespołu", 14, 0, 15, 30, 0x60A5FA);
-    HostCanvas n4(240, 240); Screen::drawNextEvent(n4, s, og, now, preset("Jasny"), true);
+    Shot n4; Screen::drawNextEvent(n4, s, og, now, preset("Jasny"), true);
     n4.writePpm(path("30_nastepne_trwa").c_str());
   }
 
@@ -220,17 +220,17 @@ int main(int argc, char** argv) {
   {
     PomoView p; p.phase = POMO_WORK; p.running = true; p.total = 25 * 60; p.remaining = 14 * 60 + 59;
     p.done = 2; p.goal = 4; p.focusSec = 62 * 60;
-    HostCanvas c1(240, 240); Screen::drawPomodoro(c1, s, p, preset("Granat"), true);
+    Shot c1; Screen::drawPomodoro(c1, s, p, preset("Granat"), true);
     c1.writePpm(path("31_pomodoro_skupienie").c_str());
     PomoView q = p; q.phase = POMO_BREAK; q.running = false; q.total = 5 * 60; q.remaining = 3 * 60 + 12; q.done = 4;
     q.focusSec = 100 * 60;
-    HostCanvas c2(240, 240); Screen::drawPomodoro(c2, s, q, preset("Las"), true);
+    Shot c2; Screen::drawPomodoro(c2, s, q, preset("Las"), true);
     c2.writePpm(path("32_pomodoro_przerwa_pauza").c_str());
     PomoView r; r.total = r.remaining = 50 * 60; r.goal = 8; r.done = 0;
-    HostCanvas c3(240, 240); Screen::drawPomodoro(c3, s, r, preset("Jasny"), true);
+    Shot c3; Screen::drawPomodoro(c3, s, r, preset("Jasny"), true);
     c3.writePpm(path("33_pomodoro_gotowy").c_str());
     PomoView f = p; f.phase = POMO_LONG; f.total = f.remaining = 15 * 60; f.flash = true; f.done = 4;
-    HostCanvas c4(240, 240); Screen::drawPomodoro(c4, s, f, preset("Granat"), true);
+    Shot c4; Screen::drawPomodoro(c4, s, f, preset("Granat"), true);
     c4.writePpm(path("34_pomodoro_koniec_fazy").c_str());
   }
 
@@ -243,13 +243,13 @@ int main(int argc, char** argv) {
     snprintf(m.m[1].subj, sizeof m.m[1].subj, "Twoja paczka jest w drodze");
     snprintf(m.m[2].from, sizeof m.m[2].from, "Zespół projektu SmallTV");
     snprintf(m.m[2].subj, sizeof m.m[2].subj, "Re: spotkanie w czwartek");
-    HostCanvas c1(240, 240); Screen::drawMail(c1, s, m, true, preset("Granat"), true);
+    Shot c1; Screen::drawMail(c1, s, m, true, preset("Granat"), true);
     c1.writePpm(path("35_gmail").c_str());
     MailData e; snprintf(e.error, sizeof e.error, Lang::pl ? "zaktualizuj skrypt (instrukcja w panelu)" : "update the script (see the panel)");
-    HostCanvas c2(240, 240); Screen::drawMail(c2, s, e, true, preset("Jasny"), true);
+    Shot c2; Screen::drawMail(c2, s, e, true, preset("Jasny"), true);
     c2.writePpm(path("36_gmail_blad").c_str());
     MailData q = m; q.today = 0;
-    HostCanvas cq(240, 240); Screen::drawMail(cq, s, q, true, preset("Granat"), true);
+    Shot cq; Screen::drawMail(cq, s, q, true, preset("Granat"), true);
     cq.writePpm(path("36b_gmail_nic_nowego").c_str());
 
     WeatherData a = w; a.aqi = 34; a.pm25 = 14; a.pm10 = 22; a.no2 = 31; a.o3 = 48;
@@ -257,12 +257,12 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 12; i++) a.aqiNext[i] = nx[i];
     a.bestHour = 1; a.bestAqi = 22;
     ScreenState as = s; as.wx = &a;
-    HostCanvas c3(240, 240); Screen::drawAir(c3, as, preset("Granat"), true);
+    Shot c3; Screen::drawAir(c3, as, preset("Granat"), true);
     c3.writePpm(path("37_powietrze").c_str());
     a.aqi = 86; a.pm25 = 58; a.pm10 = 91; a.no2 = 44; a.o3 = 12; a.bestHour = 3; a.bestAqi = 35;
     const int16_t nx2[12] = {86, 92, 104, 98, 80, 70, 61, 52, 44, 38, 35, -1};
     for (int i = 0; i < 12; i++) a.aqiNext[i] = nx2[i];
-    HostCanvas c4(240, 240); Screen::drawAir(c4, as, preset("Grafit"), true);
+    Shot c4; Screen::drawAir(c4, as, preset("Grafit"), true);
     c4.writePpm(path("38_powietrze_smog").c_str());
 
     FxData fx; fx.valid = true; fx.count = 4;
@@ -274,10 +274,10 @@ int main(int argc, char** argv) {
       it.rate = rate[i]; it.prev = prev[i]; it.n = 30;
       for (int j = 0; j < 30; j++) it.hist[j] = (uint8_t)(128 + 100 * sin(j * 0.35 + i) * (i == 3 ? 0.5 + j / 60.0 : 1) );
     }
-    HostCanvas c5(240, 240); Screen::drawFx(c5, s, fx, preset("Granat"), true);
+    Shot c5; Screen::drawFx(c5, s, fx, preset("Granat"), true);
     c5.writePpm(path("39_kursy").c_str());
     fx.count = 2;
-    HostCanvas c6(240, 240); Screen::drawFx(c6, s, fx, preset("Jasny"), true);
+    Shot c6; Screen::drawFx(c6, s, fx, preset("Jasny"), true);
     c6.writePpm(path("40_kursy_2").c_str());
   }
 
@@ -289,21 +289,21 @@ int main(int argc, char** argv) {
     f.days[1].valid = true; f.days[1].code = 2; f.days[1].tmin = -6.0f; f.days[1].tmax = 1.0f;
     f.days[1].hasDay = true; f.days[1].tday = -0.4f; f.days[1].pop = 5; f.days[1].precip = 0; f.days[1].windMax = 12;
     ScreenState fs = s; fs.wx = &f;
-    HostCanvas c1(240, 240); Screen::drawForecast(c1, fs, preset("Granat"), true);
+    Shot c1; Screen::drawForecast(c1, fs, preset("Granat"), true);
     c1.writePpm(path("21_prognoza").c_str());
     f.days[0].code = 73; f.days[0].pop = 95; f.days[0].precip = 12; f.days[1].code = 65; f.days[1].tmin = 11; f.days[1].tmax = 18;
     f.days[1].tday = 16.3f; f.days[1].pop = 70; f.days[1].precip = 0.4f;
-    HostCanvas c2(240, 240); Screen::drawForecast(c2, fs, preset("Jasny"), true);
+    Shot c2; Screen::drawForecast(c2, fs, preset("Jasny"), true);
     c2.writePpm(path("22_prognoza_jasny").c_str());
     // Mróz i pewne opady: najdłuższe teksty (w obu kartach znika suma mm), brak danych o opadach w jednej z kart.
     f.days[0].tday = -11.8f; f.days[0].tmin = -15; f.days[0].tmax = -10; f.days[0].pop = 100; f.days[0].precip = 14;
-    HostCanvas c4(240, 240); Screen::drawForecast(c4, fs, preset("Grafit"), true);
+    Shot c4; Screen::drawForecast(c4, fs, preset("Grafit"), true);
     c4.writePpm(path("22b_prognoza_mroz").c_str());
     f.tmin = -12; f.tmax = -10; f.popToday = 100; f.temp = -12; f.feels = -18;
-    HostCanvas c5(240, 240); Screen::drawAll(c5, fs, preset("Granat"));
+    Shot c5; Screen::drawAll(c5, fs, preset("Granat"));
     c5.writePpm(path("06b_mroz_opady").c_str());
     ScreenState ns = s; ns.wx = nullptr;
-    HostCanvas c3(240, 240); Screen::drawForecast(c3, ns, preset("Las"), true);
+    Shot c3; Screen::drawForecast(c3, ns, preset("Las"), true);
     c3.writePpm(path("23_prognoza_brak").c_str());
   }
 
@@ -317,10 +317,10 @@ int main(int argc, char** argv) {
     snprintf(td.items[2].title, sizeof td.items[2].title, "Kupić prezenty"); td.items[2].overdue = false;
     snprintf(td.items[3].title, sizeof td.items[3].title, "Zadzwonić do mamy"); td.items[3].overdue = false;
     snprintf(td.nextTitle, sizeof td.nextTitle, "Przegląd auta"); td.nextDue = now + 3 * 86400;
-    HostCanvas c1(240, 240); Screen::drawTasks(c1, s, td, true, now, preset("Granat"), true);
+    Shot c1; Screen::drawTasks(c1, s, td, true, now, preset("Granat"), true);
     c1.writePpm(path("41_zadania").c_str());
     TasksData te; te.valid = true; te.open = 4;
-    HostCanvas c2(240, 240); Screen::drawTasks(c2, s, te, true, now, preset("Jasny"), true);
+    Shot c2; Screen::drawTasks(c2, s, te, true, now, preset("Jasny"), true);
     c2.writePpm(path("42_zadania_puste").c_str());
 
     ReminderView rv;
@@ -329,17 +329,17 @@ int main(int argc, char** argv) {
     rv.it[1].name = "Podlać storczyki"; rv.it[1].pending = false; rv.it[1].when = now + 3600 * 5;
     rv.it[2].name = "Wynieść śmieci"; rv.it[2].pending = false; rv.it[2].when = now + 86400;
     rv.it[3].name = "Opłacić czynsz"; rv.it[3].pending = false; rv.it[3].when = now + 86400 * 9;
-    HostCanvas c3(240, 240); Screen::drawReminders(c3, s, rv, now, preset("Granat"), true);
+    Shot c3; Screen::drawReminders(c3, s, rv, now, preset("Granat"), true);
     c3.writePpm(path("43_przypomnienie").c_str());
     rv.flash = true;
-    HostCanvas c4(240, 240); Screen::drawReminders(c4, s, rv, now, preset("Granat"), true);
+    Shot c4; Screen::drawReminders(c4, s, rv, now, preset("Granat"), true);
     c4.writePpm(path("44_przypomnienie_miga").c_str());
     rv.it[0].pending = false; rv.it[0].when = now + 25 * 60; rv.flash = false;
-    HostCanvas c5(240, 240); Screen::drawReminders(c5, s, rv, now, preset("Las"), true);
+    Shot c5; Screen::drawReminders(c5, s, rv, now, preset("Las"), true);
     c5.writePpm(path("45_przypomnienie_nastepne").c_str());
 
     ScreenState ds = s; ds.year = 2026; ds.yday = 350;
-    HostCanvas c6(240, 240); Screen::drawDayOfYear(c6, ds, preset("Granat"), true);
+    Shot c6; Screen::drawDayOfYear(c6, ds, preset("Granat"), true);
     c6.writePpm(path("46_dzien_roku").c_str());
 
     NetData nd;
@@ -347,10 +347,10 @@ int main(int argc, char** argv) {
     const int h[] = {16, 18, 22, 17, 19, 25, 140, 21, 18, -1, 17, 16, 20, 18, 19, 22, 17, 85, 18, 16, 17, 19, 21, 18, 17, 20, 230, 18, 17, 18};
     for (int v : h) nd.hist[nd.n++] = v;
     nd.lost = 1;
-    HostCanvas c7(240, 240); Screen::drawNet(c7, s, nd, preset("Granat"), true);
+    Shot c7; Screen::drawNet(c7, s, nd, preset("Granat"), true);
     c7.writePpm(path("47_internet").c_str());
     nd.netMs = -1; nd.upSec = -1; nd.lost = 3;
-    HostCanvas c8(240, 240); Screen::drawNet(c8, s, nd, preset("Jasny"), true);
+    Shot c8; Screen::drawNet(c8, s, nd, preset("Jasny"), true);
     c8.writePpm(path("48_internet_brak").c_str());
   }
 
@@ -372,7 +372,7 @@ int main(int argc, char** argv) {
     d.n = 24; d.mark = 14;
     for (int i = 0; i < 24; i++) { d.bar[i] = h[i] * 255 / 66; if (h[i] > 45) d.warm |= 1u << i; }
     auto card = [&](const char* n, const CardData* cd, const char* th) {
-      HostCanvas c(240, 240); Screen::drawCard(c, s, cd, preset(th), true); c.writePpm(path(n).c_str());
+      Shot c; Screen::drawCard(c, s, cd, preset(th), true); c.writePpm(path(n).c_str());
     };
     card("60_karta_wykres", &d, "Granat");
     card("60b_karta_wykres_jasny", &d, "Jasny");
@@ -389,7 +389,7 @@ int main(int argc, char** argv) {
 
     NoticeView v; v.title = "Pralka"; v.text = "Pranie gotowe"; v.from = "Home Assistant"; v.left = 30;
     auto note = [&](const char* n, const char* th) {
-      HostCanvas c(240, 240); Screen::drawNotice(c, s, v, preset(th), true); c.writePpm(path(n).c_str());
+      Shot c; Screen::drawNotice(c, s, v, preset(th), true); c.writePpm(path(n).c_str());
     };
     note("65_powiadomienie", "Granat");
     v.high = true; v.title = "Czujnik dymu"; v.text = "Wykryto dym w kuchni. Sprawdź kuchenkę i otwórz okno, zanim włączy się alarm."; v.ago = 130; v.left = 170;
@@ -403,7 +403,7 @@ int main(int argc, char** argv) {
       for (; i < RainData::N; i++) r.mm10[i] = 0;
       r.snow = snow;
       RainView rv; RainCalc::view(r, 1000000 + now, rv);
-      HostCanvas c(240, 240); Screen::drawRain(c, s, rv, preset(th), true); c.writePpm(path(n).c_str());
+      Shot c; Screen::drawRain(c, s, rv, preset(th), true); c.writePpm(path(n).c_str());
     };
     rain("68_deszcz", "Granat", 300, {0, 0, 4, 9, 7, 2, 0, 0}, 0);
     rain("69_deszcz_pada", "Las", 420, {12, 26, 18, 5, 1, 0, 0, 3}, 0);
@@ -411,7 +411,7 @@ int main(int argc, char** argv) {
     rain("71_bez_opadow", "Zmierzch", 60, {}, 0);
 
     ScreenState n = s; n.hour = 2; n.minute = 14;
-    HostCanvas c(240, 240); Screen::drawNight(c, n); c.writePpm(path("72_zegar_nocny").c_str());
+    Shot c; Screen::drawNight(c, n); c.writePpm(path("72_zegar_nocny").c_str());
   }
   return 0;
 }

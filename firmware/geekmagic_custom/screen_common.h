@@ -5,7 +5,7 @@
 //             (północ na dole, południe u góry) z porą dnia, światłem dziennym lub wydarzeniami;
 //  B "Pole":  górna część ekranu na płaszczyźnie koloru, a odliczania to poziom: pole wypełnia ekran
 //             od dołu i opada razem z czasem (tekst zmienia kolor dokładnie na granicy).
-// Widoczne są wiersze od style.top (zwykle 8) do 239: pierwszy wiersz tekstu ma linię bazową 41.
+// Widoczne są wiersze od style.top do style.bottom (zwykle 8-239): pierwszy wiersz tekstu ma linię bazową 41.
 #pragma once
 #include <stddef.h>
 #include "canvas.h"
@@ -131,7 +131,7 @@ int level(Canvas& c, const Colors& upper, const Colors& lower, int cut, bool ful
 template <class F>
 void gauge(Canvas& c, const Colors& k, uint16_t col, int left, bool full, F body) {
   if (!Screen::style.field) {
-    if (full) c.fillRect(0, 0, 240, 240, k.bg);
+    if (full) c.fillRect(0, 0, 240, SCREEN_END, k.bg);
     const Arc a{0, left, col};
     ring(c, &a, left > 0, k);
     body(c, k);
@@ -140,8 +140,8 @@ void gauge(Canvas& c, const Colors& k, uint16_t col, int left, bool full, F body
   const Colors z = k.on(col);
   const bool head = left < 0;  // bez postępu: w kolorze tylko nagłówek
   const Colors &upper = head ? z : k, &lower = head ? k : z;
-  const int cut = level(c, upper, lower, head ? HEAD : 240 - (240 - Screen::style.top) * left / 1440, full);
-  Band a(c, 0, cut), b(c, cut, 240);
+  const int cut = level(c, upper, lower, head ? HEAD : Screen::style.bottom - (Screen::style.bottom - Screen::style.top) * left / 1440, full);
+  Band a(c, 0, cut), b(c, cut, SCREEN_END);
   body(a, upper);
   body(b, lower);
 }

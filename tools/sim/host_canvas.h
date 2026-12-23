@@ -2,6 +2,8 @@
 #pragma once
 #include <vector>
 #include "canvas_raster.h"
+#include "canvas_tft.h"
+#include "screen.h"
 
 class HostCanvas : public RasterCanvas {
  public:
@@ -26,4 +28,17 @@ class HostCanvas : public RasterCanvas {
   }
   int w_, h_;
   std::vector<uint16_t> px_;
+};
+
+// Widoczna część matrycy (Screen::style.window), jak w podglądzie w panelu: ekran rysuje w swoich współrzędnych.
+class Shot : public ShiftedCanvas {
+ public:
+  Shot() : Shot(Screen::style.top, Screen::style.bottom) {}
+  int height() const { return h_.height(); }
+  uint16_t pixel(int x, int y) const { return h_.pixel(x, y); }  // y od górnej krawędzi matrycy
+  bool writePpm(const char* path) const { return h_.writePpm(path); }
+
+ private:
+  Shot(int top, int bottom) : ShiftedCanvas(h_, top), h_(240, bottom - top) {}
+  HostCanvas h_;
 };

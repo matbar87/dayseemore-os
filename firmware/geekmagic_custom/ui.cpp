@@ -155,7 +155,7 @@ bool nightClock() {
 void applyStyle() {
   Screen::style.field = settings.scrStyle == 1;
   Screen::style.wxAll = settings.wxLayout == 1;
-  Screen::style.top = settings.shiftY;
+  Screen::style.window(settings.shiftY);
 }
 
 // Ekran niezależny od rotacji: własna karta (z bieżącej strony) albo deszcz.
@@ -300,10 +300,11 @@ void Ui::loop() {
   lastRunMs = millis();
   TftCanvas& c = Display::canvas();
   const Theme& th = settings.theme;
+  applyStyle();
   static int shiftY = -1;
   if (shiftY != settings.shiftY) {
     shiftY = settings.shiftY;
-    c.setShift(shiftY);
+    c.setShift(Screen::style.top);
     needFull = true;
   }
   static int style = -1;
@@ -311,7 +312,6 @@ void Ui::loop() {
     style = settings.scrStyle * 2 + settings.wxLayout;
     needFull = true;
   }
-  applyStyle();
   static int gamma = -1;
   if (gamma != settings.lcdGamma) {
     gamma = settings.lcdGamma;

@@ -23,9 +23,9 @@ for p in sorted(glob.glob(os.path.join(src, "*.ppm"))):
     im = Image.open(p)
     name = os.path.splitext(os.path.basename(p))[0]
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(out, name + ".png"))
-    if im.size == (240, 240):
+    if im.size == (240, 232):  # widoczna część matrycy, gdy obudowa zasłania 8 dolnych linii
         shots += 1
-        chosen[name.split("_")[0]] = im.crop((0, 8, 240, 240))  # 8 dolnych linii zasłania obudowa
+        chosen[name.split("_")[0]] = im
 cols, pad = 6, 10
 rows = (len(KEY) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * (240 + pad) + pad, rows * (232 + pad) + pad), (96, 96, 102))

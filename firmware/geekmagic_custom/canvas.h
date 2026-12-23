@@ -13,6 +13,9 @@ enum TextDatum : uint8_t {
 // Dla kształtów wygładzanych: "tło" = odczytaj piksel spod spodu (tylko na warstwie/sprite'cie!).
 static const uint32_t BG_READ = 0x00FFFFFF;
 
+// Koniec tła całego ekranu: obraz jest przesuwany w górę (najwyżej o 12 px), więc tło sięga poniżej wiersza 239.
+static const int SCREEN_END = 256;
+
 class Canvas {
  public:
   virtual ~Canvas() {}

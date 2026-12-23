@@ -27,6 +27,7 @@
 #include "panel_file.h"
 #include "rain.h"
 #include "safe_boot.h"
+#include "screen.h"
 #include "settings.h"
 #include "stock_fw.h"
 #include "themes.h"
@@ -311,13 +312,15 @@ static void handleScan() {
 
 // Zrzut bieżącego ekranu jako BMP 16 bit (RGB565). Ekran rysowany jest ponownie pasami po 16 linii do sprite'a,
 // bo pamięci obrazu ST7789 nie da się odczytać (brak linii MISO), a cały ekran (115 KB) nie zmieści się w RAM.
+// Obraz to dokładnie widoczna część matrycy: bez linii zasłoniętych przez obudowę.
 static void handleScreenshot() {
   if (!auth()) return;
   if (rescueMode) {
     server.send(404, F("text/plain"), F("tryb ratunkowy"));
     return;
   }
-  const int W = 240, H = 240, STRIP = 16;
+  Screen::style.window(settings.shiftY);
+  const int W = 240, H = Screen::style.bottom - Screen::style.top, STRIP = 16;
   TftCanvas* strip = TftCanvas::newLayer(W, STRIP);
   if (!strip) {
     server.send(503, F("text/plain"), F("za mało pamięci"));
@@ -353,9 +356,9 @@ static void handleScreenshot() {
   uint8_t* row = rowBuf.get();
   for (int y0 = 0; y0 < H && server.client().connected(); y0 += STRIP) {
     strip->rect(0, 0, W, STRIP, 0);
-    ShiftedCanvas sc(*strip, y0);
+    ShiftedCanvas sc(*strip, y0 + Screen::style.top);
     Ui::render(sc);
-    for (int y = 0; y < STRIP; y++) {
+    for (int y = 0; y < STRIP && y0 + y < H; y++) {
       for (int x = 0; x < W; x++) {
         const uint16_t c = strip->pixel(x, y);
         row[2 * x] = c & 0xFF;
@@ -572,7 +575,8 @@ void setup() {
 
   if (!rescueMode) {
     Display::begin();
-    Display::canvas().setShift(settings.shiftY);
+    Screen::style.window(settings.shiftY);
+    Display::canvas().setShift(Screen::style.top);
     Display::splash(TR("v" FW_VERSION " · łączenie z Wi-Fi...", "v" FW_VERSION " · connecting to Wi-Fi..."), settings.theme);
     Display::setBrightness(settings.brightness);
   }

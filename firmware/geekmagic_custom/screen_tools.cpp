@@ -53,7 +53,7 @@ void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase
   const Colors n(t);
   Colors k = n.on(phase ? n.warm : n.bg);
   if (!phase) k.text = k.line = n.warm;
-  c.fillRect(0, 0, 240, 240, k.bg);
+  c.fillRect(0, 0, 240, SCREEN_END, k.bg);
   ring(c, nullptr, 0, k);
   char name[64];
   snprintf_P(name, sizeof name, PSTR("%s"), v.name);
@@ -79,6 +79,6 @@ void Screen::drawColorTest(Canvas& c) {
   }
   for (int i = 0; i < 8; i++) {  // szarości od czerni do bieli
     const uint8_t v = i * 255 / 7;
-    c.fillRect(i * 30, 200, 30, 40, rgb565((uint32_t)v << 16 | (uint32_t)v << 8 | v));
+    c.fillRect(i * 30, 200, 30, SCREEN_END - 200, rgb565((uint32_t)v << 16 | (uint32_t)v << 8 | v));
   }
 }
