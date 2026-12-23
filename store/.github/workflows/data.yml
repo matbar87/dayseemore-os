@@ -1,0 +1,58 @@
+# Makes the catalogue and the ready data for the devices, every hour, and puts them in the branch "data" (always one commit).
+name: data
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Ask every source again, also when the previous files are still good (true/false)"
+        default: "true"
+
+permissions:
+  contents: write
+  actions: write     # only to keep the schedule on
+
+concurrency:
+  group: data
+
+jobs:
+  data:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Previous files
+        run: |
+          git fetch --depth 1 origin data && git worktree add ../old FETCH_HEAD || mkdir -p ../old
+
+      - name: Build
+        env:
+          STORE_FULL: ${{ (github.event_name == 'push' || inputs.full == 'true') && '1' || '' }}
+        run: node build.js ../old ../out
+
+      - name: Publish (branch "data")
+        run: |
+          cd ../out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Data of $(date -u +'%F %H:%M') UTC, made from $GITHUB_SHA"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' '${{ github.token }}' | base64 -w0)" \
+            push -q --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data
+
+      - name: Keep the schedule on
+        # GitHub turns schedules off in repositories without changes for 60 days.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/data.yml/enable" --silent

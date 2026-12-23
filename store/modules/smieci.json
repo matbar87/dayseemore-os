@@ -1,0 +1,39 @@
+{
+ "id": "smieci",
+ "v": 1,
+ "order": 160,
+ "cat": "dom",
+ "name": {
+  "pl": "Wywóz śmieci",
+  "en": "Trash collection"
+ },
+ "about": {
+  "pl": "Dziś albo jutro, według wydarzeń w Twoim kalendarzu.",
+  "en": "Today or tomorrow, from the events in your calendar."
+ },
+ "source": {
+  "name": {
+   "pl": "Kalendarz Google",
+   "en": "Google Calendar"
+  },
+  "url": "https://calendar.google.com/"
+ },
+ "every": 60,
+ "set": [
+  {
+   "id": "slowa",
+   "name": {
+    "pl": "Słowa w tytule wydarzenia",
+    "en": "Words in the event title"
+   },
+   "def": {
+    "pl": "śmieci, odpad, wywóz, plastik, zmieszane, gabaryt, papier, szkło, bio",
+    "en": "trash, garbage, rubbish, recycling, refuse, waste, bins, compost"
+   },
+   "max": 200
+  }
+ ],
+ "def": {
+  "grp": "BASE"
+ }
+}

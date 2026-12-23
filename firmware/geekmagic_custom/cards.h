@@ -27,6 +27,6 @@ namespace Cards {
   void number(char* dst, size_t n, float v);  // najwyżej 2 miejsca po przecinku, bez zer na końcu
   // Pola karty z JSON-a; pole podane w step zastępuje to z base (krok osi czasu gotowych danych), a napis może mieć
   // dwie wersje: {"pl": "…", "en": "…"}. Pole id zostaje bez zmian.
-  void fill(CardData& d, JsonVariantConst base, JsonVariantConst step = JsonVariantConst());
+  void fill(CardData& d, JsonVariantConst fields);
   void fieldsJson(String& out, const CardData& d);  // "title":…,"value":…,"unit":…,"text":…
 }

@@ -511,6 +511,7 @@ constexpr Route ROUTES[] PROGMEM = {
           server.send(500, F("application/json"), F("{\"ok\":false,\"error\":\"Nie udało się zapisać ustawień\"}"));
           return;
         }
+        for (int i = 0; i < MODULE_COUNT; i++) Modules::save(i, String());
         sendOk();
         restartAt = millis() + 800;
       }},

@@ -89,15 +89,13 @@ input[type=time]{min-width:0}
 .banner.info{background:#0f2a3a;border-color:#1f5a7a;color:#d5efff}
 .hms{display:flex;gap:6px;align-items:center}.hms input{text-align:center}
 .note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
-.tile{cursor:pointer}.tile:hover{border-color:#34446a}
-.tile .msg{margin-top:4px}
 .ovShot{display:none}
 .evs .ev{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
 .evs .ev:first-child{border-top:0}
 .evs .ev i{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
 .evs .ev b{font-weight:600;min-width:84px;font-variant-numeric:tabular-nums}
 .evs .ev.now b{color:var(--warn)}
-.steps{margin:4px 0 0;padding-left:20px}.steps li{margin:6px 0}
+.steps{margin:4px 0 0;padding-left:20px}.steps li{margin:6px 0}.steps .msg:not(:empty){margin-left:8px}
 .win{grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);margin:-6px 0 4px 30px}
 .win input{width:auto;padding:3px 6px;font-size:12.5px}
 .bars{display:flex;gap:6px;align-items:flex-end;height:96px;margin-top:12px}
@@ -114,8 +112,17 @@ pre.code{background:var(--field);border:1px solid var(--line);border-radius:10px
 details summary{cursor:pointer;color:var(--acc);margin-top:10px}
 .cals label{display:flex;align-items:center;color:var(--text);font-size:14px;margin:8px 0}
 .cals i{width:10px;height:10px;border-radius:50%;margin-right:8px;display:inline-block}
+textarea.code{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical;margin-top:10px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.mod{padding:0;text-align:left;border-radius:12px;background:var(--field);white-space:normal;display:flex;flex-direction:column}
+.mod.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+.pic{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:240/226;background:#000;border-radius:11px 11px 0 0;overflow:hidden;color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mod>span{padding:8px 10px 10px;font-size:14px;font-weight:600;line-height:1.25}.mod small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}.mod small.ok{color:var(--ok)}.mod small.bad{color:var(--bad)}
+.mdl{display:grid;grid-template-columns:200px 1fr;gap:18px}.mdl .pic{border-radius:10px;align-self:start}.mdl h2{font-size:18px;margin:0 0 4px}.mdl p{margin:0 0 10px}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:860px){
+  #modBox{scroll-margin-top:62px}.mod>span{font-size:12.5px;padding:7px 8px 9px}.mod small{font-size:11.5px}
   .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   nav.side{position:sticky;top:0;height:auto;flex-direction:row;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);z-index:10;gap:8px}
   .brand,.mini{display:none}
@@ -138,6 +145,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   .view{padding:16px 14px 50px}
   .grid2{grid-template-columns:1fr}
   .ovShot{display:block}
+  .mdl{grid-template-columns:96px 1fr;gap:12px}.mdl>div:last-child{display:contents}.mdl .mhd{grid-column:2}.mdl .mhd~*{grid-column:1/-1;margin-top:0}
+  .mods{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
 }
 </style>
 </head>
@@ -146,57 +155,33 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <nav class="side">
   <div class="brand"><svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#7dd3fc" stroke-width="3.4"/><circle cx="16" cy="16" r="5" fill="#fb923c"/></svg><b>Dayseemore <span style="color:var(--acc)">OS</span><small style="display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:500">SMART DISPLAY FIRMWARE</small></b></div>
   <div class="menu" id="menu">
-    <a href="#przeglad" data-v="przeglad"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Przegląd</a>
     <a href="#pogoda" data-v="pogoda"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg>Pogoda</a>
     <a href="#zegar" data-v="zegar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zegar</a>
     <a href="#minutnik" data-v="minutnik"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></svg>Minutnik<span class="dot" id="dotTm" hidden></span></a>
     <a href="#stoper" data-v="stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 10v4M10 2h4M18 7l1.5-1.5"/></svg>Stoper<span class="dot" id="dotSw" hidden></span></a>
-    <a href="#pomodoro" data-v="pomodoro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>Pomodoro<span class="dot" id="dotPm" hidden></span></a>
-    <a href="#przypomnienia" data-v="przypomnienia"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Przypomnienia<span class="dot alarm" id="dotRm" hidden></span></a>
-    <a href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
-    <a href="#gmail" data-v="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Gmail</a>
-    <a href="#zadania" data-v="zadania"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Zadania</a>
-    <a href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
+    <a hidden href="#kalendarz" data-v="kalendarz"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</a>
+    <a hidden href="#zadania" data-v="zadania"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Zadania</a>
+    <a hidden href="#gmail" data-v="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Gmail</a>
+    <a hidden href="#pomodoro" data-v="pomodoro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>Pomodoro<span class="dot" id="dotPm" hidden></span></a>
+    <a hidden href="#przypomnienia" data-v="przypomnienia"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Przypomnienia<span class="dot alarm" id="dotRm" hidden></span></a>
+    <a hidden href="#kursy" data-v="kursy"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8M15 8h5v5"/></svg>Kursy NBP</a>
+    <a hidden href="#powiadomienia" data-v="powiadomienia"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Powiadomienia</a>
     <a href="#karty" data-v="karty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16v-3M11 16V9M15 16v-5M19 16v-2"/></svg>Własne karty</a>
-    <a href="#powiadomienia" data-v="powiadomienia"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Powiadomienia</a>
+    <a href="#moduly" data-v="moduly"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Moduły</a>
     <a href="#ekrany" data-v="ekrany"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V9"/></svg>Ekrany</a>
     <a href="#wyglad" data-v="wyglad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/></svg>Wygląd</a>
-    <a href="#urzadzenie" data-v="urzadzenie"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Urządzenie<span class="dot" id="dotUp" hidden></span></a>
+    <a href="#ustawienia" data-v="ustawienia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/></svg>Ustawienia<span class="dot" id="dotUp" hidden></span></a>
   </div>
   <div class="mini"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div><div class="cap" id="shotCap">podgląd ekranu</div></div>
 </nav>
 
 <div class="content">
-<div class="top"><h1 id="title">Przegląd</h1><span class="sp"></span><span class="pill" id="pNet">…</span><span class="pill" id="pTime">--:--</span></div>
+<div class="top"><h1 id="title">Pogoda</h1><span class="sp"></span><span class="pill" id="pNet">…</span><span class="pill" id="pTime">--:--</span></div>
 <div class="view" style="padding-bottom:0" hidden><div class="banner" id="rescue"></div></div>
 <div class="view" style="padding-bottom:0" id="bkBar" hidden><div class="banner info"><b>Ustawienia urządzenia są puste.</b> W tej przeglądarce jest kopia: <span id="bkDate"></span>.<div class="btns"><button class="pri" id="bkRestore">Przywróć ustawienia</button><button id="bkSkip">Nie teraz</button><span class="msg"></span></div></div></div>
 
-<!-- ============ PRZEGLĄD ============ -->
-<section class="view" id="v-przeglad">
-  <div class="card ovShot"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div></div>
-  <div class="card">
-    <h2>Na ekranie teraz</h2>
-    <div class="chips" id="ovScreens">
-    </div>
-    <label>Jasność <span id="brtV"></span></label>
-    <input type="range" min="0" max="100" id="brtQuick">
-  </div>
-  <div class="grid2">
-    <div class="card tile" data-go="pogoda"><h2>Pogoda <small id="ovWxCity"></small></h2><div class="wx" id="ovWx"></div></div>
-    <div class="card tile" data-go="kalendarz"><h2>Kalendarz <small id="ovCalSt"></small></h2><div id="ovCal" class="evs"></div></div>
-    <div class="card tile" data-go="minutnik"><h2 id="ovTmName">Minutnik</h2><div class="big" id="ovTm">--:--:--</div><div class="msg" id="ovTmSt"></div>
-      <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-tm="start">Start</button><button data-tm="pause">Pauza</button><button data-tm="reset">Zeruj</button><button class="danger" data-tm="dismiss" hidden>Wycisz alarm</button></div></div>
-    <div class="card tile" data-go="stoper"><h2 id="ovSwName">Stoper</h2><div class="big" id="ovSw">--:--:--</div><div class="msg" id="ovSwSt"></div>
-      <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-sw="start">Start</button><button data-sw="pause">Pauza</button><button data-sw="reset">Zeruj</button></div></div>
-    <div class="card tile" data-go="pomodoro"><h2>Pomodoro <small id="ovPmGoal"></small></h2><div class="big" id="ovPm">--:--</div><div class="msg" id="ovPmSt"></div>
-      <div class="btns" onclick="event.stopPropagation()"><button class="pri" data-pm="start">Start</button><button data-pm="pause">Pauza</button><button data-pm="skip">Pomiń</button></div></div>
-    <div class="card tile" data-go="kursy" id="ovFxBox" hidden><h2>Kursy NBP</h2><div class="fx" id="ovFx"></div></div>
-    <div class="card tile" data-go="urzadzenie"><h2>Urządzenie</h2><div class="kv" id="ovDev"></div></div>
-  </div>
-</section>
-
 <!-- ============ POGODA ============ -->
-<section class="view" id="v-pogoda" hidden>
+<section class="view" id="v-pogoda">
   <div class="card">
     <h2>Teraz <small id="wxAgo"></small></h2>
     <div class="wx" id="wxNow"></div>
@@ -360,7 +345,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <!-- ============ KALENDARZ ============ -->
 <section class="view" id="v-kalendarz" hidden>
-  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#ustawienia" data-to="google">Ustawienia → Konto Google</a>.</div>
   <div class="card">
     <h2>Dziś <small id="calAgo"></small></h2>
     <div id="calList" class="evs"></div>
@@ -386,7 +371,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <!-- ============ GMAIL ============ -->
 <section class="view" id="v-gmail" hidden>
   <p class="lead">Dzisiejsze nieprzeczytane: liczba oraz nadawca i temat trzech ostatnich. Treść wiadomości nie trafia do urządzenia.</p>
-  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#ustawienia" data-to="google">Ustawienia → Konto Google</a>.</div>
   <div class="card">
     <h2>Dziś <small id="mailSt"></small></h2>
     <div id="mailList" class="evs"></div>
@@ -394,17 +379,15 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card">
     <h2>Ustawienia</h2>
-    <label class="check"><input type="checkbox" id="mail_en">Pokazuj nowe wiadomości</label>
     <label>Odświeżanie</label>
     <select id="mail_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
-    <div class="btns"><button class="pri" data-save="mail_en,mail_int">Zapisz</button><span class="msg"></span></div>
-    <p class="note">Po włączeniu zaktualizuj skrypt: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
+    <div class="btns"><button class="pri" data-save="mail_int">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
 <!-- ============ ZADANIA ============ -->
 <section class="view" id="v-zadania" hidden>
-  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+  <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#ustawienia" data-to="google">Ustawienia → Konto Google</a>.</div>
   <div class="card">
     <h2>Zadania <small id="tkSt"></small></h2>
     <div id="tkList" class="evs"></div>
@@ -412,11 +395,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card">
     <h2>Ustawienia</h2>
-    <label class="check"><input type="checkbox" id="tasks_en">Pokazuj zadania</label>
     <label>Odświeżanie</label>
     <select id="tasks_int"><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option><option value="360">co 6 godzin</option></select>
-    <div class="btns"><button class="pri" data-save="tasks_en,tasks_int">Zapisz</button><span class="msg"></span></div>
-    <p class="note">Po włączeniu zaktualizuj skrypt: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
+    <div class="btns"><button class="pri" data-save="tasks_int">Zapisz</button><span class="msg"></span></div>
   </div>
 </section>
 
@@ -448,12 +429,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card">
     <h2>Ze skryptu Google</h2>
-    <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#urzadzenie" data-to="google">Urządzenie → Konto Google</a>.</div>
+    <div class="banner info gneed" hidden>Najpierw połącz konto Google: <a href="#ustawienia" data-to="google">Ustawienia → Konto Google</a>.</div>
     <label class="check"><input type="checkbox" id="cards_en">Pobieraj karty ze skryptu Google</label>
     <label>Odświeżanie</label>
     <select id="cards_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
     <div class="btns"><button class="pri" data-save="cards_en,cards_int">Zapisz</button><button data-gref>Odśwież teraz</button><span class="msg"></span></div>
-    <p class="note">W Apps Script dodaj plik (Pliki + → Skrypt) z funkcją <b>cards()</b>, uruchom <b>authorize</b> i wdróż nową wersję: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
+    <p class="note">W Apps Script dodaj plik (Pliki + → Skrypt) z funkcją <b>cards()</b>, uruchom <b>authorize</b> i wdróż nową wersję: <a href="#ustawienia" data-to="gUpd">Ustawienia → Konto Google</a>.</p>
     <pre class="code" id="cdScript"></pre>
   </div>
   <div class="card">
@@ -492,8 +473,23 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
+<!-- ============ MODUŁY ============ -->
+<section class="view" id="v-moduly" hidden>
+  <div class="card" id="modBox" data-dyn hidden></div>
+  <div class="card"><h2>Zainstalowane <small id="modCnt"></small></h2><div class="mods" id="modOn" data-dyn></div></div>
+  <div class="card" id="modInBox"><h2>Wbudowane</h2><div class="mods" id="modIn" data-dyn></div></div>
+  <div class="card"><h2>Do pobrania</h2><div class="mods" id="modGet" data-dyn></div><p class="msg" id="modErr" hidden></p></div>
+  <div class="card">
+    <h2>Własny moduł</h2>
+    <p class="note" style="margin-top:0">Opis karty w JSON: skąd wziąć dane i co z nich pokazać. <a href="https://github.com/matbar87/dayseemore-os/blob/main/docs/MODULES.md" id="modDoc" target="_blank" rel="noopener">Jak go napisać</a></p>
+    <textarea class="code" id="ownDef" rows="9" spellcheck="false" autocapitalize="off"></textarea>
+    <div class="btns"><button class="pri" id="ownPut">Zapisz i pokaż</button><button id="ownEx">Wstaw przykład</button><span class="msg"></span></div>
+  </div>
+</section>
+
 <!-- ============ EKRANY ============ -->
 <section class="view" id="v-ekrany" hidden>
+  <div class="card ovShot"><div class="screen"><img class="shot" alt="Podgląd ekranu urządzenia"></div></div>
   <div class="card">
     <h2>Ekrany</h2>
     <label class="check"><input type="checkbox" id="rot">Przełączaj ekrany automatycznie</label>
@@ -504,7 +500,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <input type="hidden" id="scr_order">
     <p class="note">Ekran pojawia się tylko w podanych godzinach. Takie same godziny = zawsze.</p>
     <p class="note">Ekrany bez danych są pomijane, np. zatrzymany minutnik. Alarmy i powiadomienia pojawiają się zawsze.</p>
-    <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><span class="msg"></span></div>
+    <div class="btns"><button class="pri" id="scrSave" data-save="rot,scr_order">Zapisz</button><a href="#moduly"><button>Dodaj moduł</button></a><span class="msg"></span></div>
   </div>
 </section>
 
@@ -568,8 +564,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </section>
 
-<!-- ============ URZĄDZENIE ============ -->
-<section class="view" id="v-urzadzenie" hidden>
+<!-- ============ USTAWIENIA ============ -->
+<section class="view" id="v-ustawienia" hidden>
   <div class="card">
     <h2>Język / Language</h2>
     <div class="row"><select id="lang"><option value="en">English</option><option value="pl">Polski</option></select><button class="pri" data-save="lang" style="flex:none">Zapisz</button></div>
@@ -579,7 +575,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <h2>Stan</h2>
     <div class="kv" id="dev"></div>
   </div>
-  <div class="card">
+  <div class="card" id="netCard" hidden>
     <h2>Internet <small id="netSt"></small></h2>
     <div class="kv" id="netKv"></div>
     <div class="bars net" id="netHist"></div>
@@ -587,11 +583,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div class="card" id="google">
     <h2>Konto Google <small id="gSt"></small></h2>
-    <p class="note" style="margin-top:0">Kalendarz, Gmail i Zadania działają przez skrypt na Twoim koncie Google. Skrypt tylko odczytuje dane.</p>
+    <p class="note" style="margin-top:0">Kalendarz, Gmail, Zadania i inne karty Google działają przez skrypt na Twoim koncie. Skrypt tylko odczytuje dane.</p>
     <ol class="steps">
       <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> i zaloguj się kontem z kalendarzem.</li>
       <li>Zastąp kod skryptem (przycisk <b>Kopiuj skrypt</b>) i zapisz.</li>
-      <li>Gdy włączone są Zadania: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.</li>
+      <li class="gsvc" data-dyn hidden></li>
       <li>U góry wybierz funkcję <b>authorize</b> → <b>Uruchom</b> i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu: <i>Zaawansowane → Przejdź do…</i></li>
       <li><b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>. Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
       <li>Skopiuj <b>URL aplikacji internetowej</b> (kończy się na <code>/exec</code>) i wklej poniżej.</li>
@@ -601,7 +597,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <p class="note" id="gSvc"></p>
     <div class="btns"><button class="pri" data-copy>Kopiuj skrypt</button><span class="msg"></span></div>
     <details><summary>Pokaż skrypt</summary><pre class="code" id="calScript"></pre></details>
-    <textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
     <label>URL aplikacji internetowej</label><input id="cal_url" placeholder="https://script.google.com/macros/s/…/exec" maxlength="200" spellcheck="false">
     <div class="btns"><button class="pri" data-save="cal_url,cal_token">Zapisz i połącz</button><span class="msg"></span></div>
     <div class="upd" id="gUpd"></div>
@@ -683,23 +678,23 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="alarmBar" hidden><b>Czas minął!</b><span class="msg" id="alarmHint"></span><button class="danger" data-tm="dismiss">Wycisz alarm</button></div>
+<textarea id="calCopyBuf" style="position:absolute;left:-9999px;top:0" aria-hidden="true" tabindex="-1"></textarea>
 <script>
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const REP=()=>P(['jednorazowo','codziennie','w dni robocze (pn–pt)','co tydzień','co miesiąc','co roku'],['once','daily','weekdays (Mon–Fri)','weekly','monthly','yearly']);
-const TITLES={przeglad:'Przegląd',pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',karty:'Własne karty',powiadomienia:'Powiadomienia',ekrany:'Ekrany',wyglad:'Wygląd',urzadzenie:'Urządzenie'};
+const TITLES={pogoda:'Pogoda',zegar:'Zegar',minutnik:'Minutnik',stoper:'Stoper',pomodoro:'Pomodoro',przypomnienia:'Przypomnienia',kalendarz:'Kalendarz',gmail:'Gmail',zadania:'Zadania',kursy:'Kursy NBP',karty:'Własne karty',powiadomienia:'Powiadomienia',ekrany:'Ekrany',wyglad:'Wygląd',moduly:'Moduły',ustawienia:'Ustawienia'};
 const SCR=['Pogoda','Minutnik','Stoper','Kalendarz','Prognoza','Następne','Pomodoro','Gmail','Powietrze','Kursy','Zadania','Przypomnienia','Dzień roku','Internet','Własna karta','Deszcz'];
 const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, pojutrze)','Następne wydarzenie (odliczanie)','Pomodoro','Gmail','Jakość powietrza','Kursy NBP','Zadania Google','Przypomnienia','Dzień roku','Status internetu','Własne karty','Deszcz (2 godziny)'];
-// Wiersze ekranów (włączony, czas, okno czasowe, kolejność) i przyciski w Przeglądzie - z jednej listy.
+// Wiersze ekranów (włączony, czas, okno czasowe, kolejność); ostatnie 8 to moduły ze Store, widoczne po zainstalowaniu.
 (()=>{let h='<span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>',keys=['rot','scr_order'];
-  SCRL.forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
+  [...SCRL,...Array(8).fill('')].forEach((n,i)=>{h+=`<div class="srow" data-id="${i}"><label class="check"><input type="checkbox" id="s${i}_en">${n||`<span id="sn${i}" data-dyn></span>`}</label><input type="number" id="s${i}_sec" min="3" max="3600"><button data-show="${i}">Pokaż</button><span class="mv"><button data-mv="-1" title="Wyżej">▲</button><button data-mv="1" title="Niżej">▼</button></span>`+
     `<div class="win"><span>godziny</span><input type="time" id="s${i}_from"><span>–</span><input type="time" id="s${i}_to"></div></div>`;
     keys.push(`s${i}_en`,`s${i}_sec`,`s${i}_from`,`s${i}_to`)});
   document.getElementById('scrList').innerHTML=h;document.getElementById('scrSave').dataset.save=keys.join(',');
   // Jeden czas i włączenie wszystkich: wypełnia wiersze (zanim zadziała zapis) i od razu zapisuje.
   for(const [id,end,put] of [['secSet','_sec',e=>e.value=document.getElementById('secAll').value],['onSet','_en',e=>e.checked=true]]){
     const b=document.getElementById(id),k=keys.filter(x=>x.endsWith(end));b.dataset.save=k.join(',');
-    b.addEventListener('click',e=>{if(id==='secSet'&&!document.getElementById('secAll').reportValidity())return e.stopImmediatePropagation();k.forEach(x=>put(document.getElementById(x)))},true)}
-  document.getElementById('ovScreens').innerHTML=SCR.map((n,i)=>`<button data-show="${i}">${n}</button>`).join('')})();
+    b.addEventListener('click',e=>{if(id==='secSet'&&!document.getElementById('secAll').reportValidity())return e.stopImmediatePropagation();k.forEach(x=>put(document.getElementById(x)))},true)}})();
 // Wiersze przypomnień (nazwa, termin, powtarzanie, co ile dni).
 (()=>{let h='',keys=[];for(let i=0;i<6;i++){h+=`<div class="rrow"><input id="rm${i}_name" maxlength="24" placeholder="np. Leki"><input type="datetime-local" id="rm${i}_at"><select id="rm${i}_rep" class="rep rep6"></select><input type="number" id="rm${i}_n" min="1" max="365" title="co ile dni"></div>`;
   keys.push(`rm${i}_name`,`rm${i}_at`,`rm${i}_rep`,`rm${i}_n`)}
@@ -711,13 +706,14 @@ const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d
 const toMin=v=>{const[a,b]=(v||'0:0').split(':');return (+a)*60+(+b)};
 const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={},saved={},st=null;
+let S={},saved={},st=null,MODS=Array(8).fill(null);
 // ---- język: angielski domyślnie; tłumaczenie statycznego HTML przez słownik PL->EN ----
 let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
 const P=(pl,en)=>LANG==='pl'?pl:en;
-const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'Timer','Stoper':'Stopwatch','Kalendarz':'Calendar','Ekrany':'Screens','Wygląd':'Appearance','Urządzenie':'Device',
+const EN={'Pogoda':'Weather','Zegar':'Clock','Minutnik':'Timer','Stoper':'Stopwatch','Kalendarz':'Calendar','Ekrany':'Screens','Wygląd':'Appearance','Moduły':'Modules','Zainstalowane':'Installed','Wbudowane':'Built in','Do pobrania':'Available to add','Własny moduł':'Your own module','Dodaj moduł':'Add a module',
+'Opis karty w JSON: skąd wziąć dane i co z nich pokazać.':'A card described in JSON: where to get the data and what to show.','Jak go napisać':'How to write one','Zapisz i pokaż':'Save and show','Wstaw przykład':'Insert an example',
 'Podgląd ekranu urządzenia':'Device screen preview','podgląd ekranu':'screen preview','Ustawienia urządzenia są puste.':'Device settings are empty.','W tej przeglądarce jest kopia:':'This browser has a copy:',
-'Przywróć ustawienia':'Restore settings','Nie teraz':'Not now','Na ekranie teraz':'On screen now','Prognoza':'Forecast','Jasność':'Brightness','Pauza':'Pause','Zeruj':'Reset','Wycisz alarm':'Silence alarm',
+'Przywróć ustawienia':'Restore settings','Nie teraz':'Not now','Prognoza':'Forecast','Jasność':'Brightness','Pauza':'Pause','Zeruj':'Reset','Wycisz alarm':'Silence alarm',
 'Teraz':'Now','Odśwież teraz':'Refresh now','Lokalizacja':'Location',
 'Szukaj miejscowości':'Search for a place','np. Kraków':'e.g. London','Szukaj':'Search','Nazwa na ekranie':'Name on screen','Szerokość geogr.':'Latitude','Długość geogr.':'Longitude',
 'co 5 min':'every 5 min','co 10 min':'every 10 min','co 15 min':'every 15 min','co 20 min':'every 20 min','co 30 min':'every 30 min','co godzinę':'every hour',
@@ -772,11 +768,10 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Uruchom przyciskiem Start.':'Start it with the Start button.',
 'Pokazuje, ile zostało do terminu, i wtedy włącza alarm.':'Shows the time left until the date, then sets off the alarm.',
 'Sam zacznie odliczać w wybranym terminie, np. codziennie o 7:00.':'Starts by itself at the chosen time, e.g. daily at 7:00.'};
-Object.assign(EN,{'Po włączeniu zaktualizuj skrypt:':'After turning this on, update the script:','Urządzenie → Konto Google':'Device → Google account'});
-Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", 'Np. leki albo podlewanie roślin. Przypomnienie czeka na potwierdzenie do 24 godzin.':'E.g. medicines or watering plants. A reminder waits up to 24 hours for you to confirm it.', 'Pusta nazwa wyłącza przypomnienie.':'An empty name turns the reminder off.', "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
+Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", 'Np. leki albo podlewanie roślin. Przypomnienie czeka na potwierdzenie do 24 godzin.':'E.g. medicines or watering plants. A reminder waits up to 24 hours for you to confirm it.', 'Pusta nazwa wyłącza przypomnienie.':'An empty name turns the reminder off.', "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
 Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", 'Sesje skupienia na zmianę z przerwami.':'Focus sessions alternating with breaks.', "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", 'wybierz i zapisz':'pick one and save', "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", 'Dzienny cel w sesjach (0 = bez celu)':'Daily goal in sessions (0 = none)', "Kolejna faza startuje sama": "Start the next phase automatically", 'Puste pole wyłącza kursy.':'An empty field turns rates off.', 'Ekran pojawia się tylko w podanych godzinach. Takie same godziny = zawsze.':'A screen appears only within its hours. Same hours = always.', 'Ekrany bez danych są pomijane, np. zatrzymany minutnik. Alarmy i powiadomienia pojawiają się zawsze.':'Screens with nothing to show are skipped, e.g. a stopped timer. Alarms and notifications always appear.'});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
-Object.assign(EN,{"Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", 'Dzisiejsze nieprzeczytane: liczba oraz nadawca i temat trzech ostatnich. Treść wiadomości nie trafia do urządzenia.':'Today’s unread mail: the count plus sender and subject of the latest three. Message text never reaches the device.', 'Pokazuj nowe wiadomości':'Show new messages', 'Pokazuj zadania':'Show tasks', "Konto Google": "Google account", 'Kalendarz, Gmail i Zadania działają przez skrypt na Twoim koncie Google. Skrypt tylko odczytuje dane.':'Calendar, Gmail and Tasks work through a script in your Google account. The script only reads data.', "Zastąp kod skryptem (przycisk": "Replace the code with the script (the", ") i zapisz.": " button) and save.", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu:": "and allow access. The warning is about your own script:", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", 'Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „wrong token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.':'Even with “Anyone”, without the token the script only answers “wrong token”, so keep the token to yourself. Google requires a broad permission for Gmail, but the script only reads and never sends message text. Revoke access at myaccount.google.com → Security → Third-party apps & services.', 'Średnie kursy w złotych i wykres 30 ostatnich notowań. Nowe kursy: w dni robocze po 12:00.':'National Bank of Poland average rates in PLN with a chart of the last 30. New rates: working days after 12:00.', 'Waluty: do 4 kodów (GOLD = 1 g złota)':'Currencies: up to 4 codes (GOLD = 1 g of gold)'});
+Object.assign(EN,{"Najpierw połącz konto Google:": "First connect your Google account:", "Ustawienia → Konto Google": "Settings → Google account", "Kalendarze": "Calendars", 'Dzisiejsze nieprzeczytane: liczba oraz nadawca i temat trzech ostatnich. Treść wiadomości nie trafia do urządzenia.':'Today’s unread mail: the count plus sender and subject of the latest three. Message text never reaches the device.', "Konto Google": "Google account", 'Kalendarz, Gmail, Zadania i inne karty Google działają przez skrypt na Twoim koncie. Skrypt tylko odczytuje dane.':'Calendar, Gmail, Tasks and other Google cards work through a script in your account. The script only reads data.', "Zastąp kod skryptem (przycisk": "Replace the code with the script (the", ") i zapisz.": " button) and save.", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu:": "and allow access. The warning is about your own script:", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", 'Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „wrong token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.':'Even with “Anyone”, without the token the script only answers “wrong token”, so keep the token to yourself. Google requires a broad permission for Gmail, but the script only reads and never sends message text. Revoke access at myaccount.google.com → Security → Third-party apps & services.', 'Średnie kursy w złotych i wykres 30 ostatnich notowań. Nowe kursy: w dni robocze po 12:00.':'National Bank of Poland average rates in PLN with a chart of the last 30. New rates: working days after 12:00.', 'Waluty: do 4 kodów (GOLD = 1 g złota)':'Currencies: up to 4 codes (GOLD = 1 g of gold)'});
 Object.assign(EN,{"Własne karty":"Custom cards","Powiadomienia":"Notifications","Własna karta":"Custom card","Deszcz (2 godziny)":"Rain (2 hours)","Deszcz":"Rain",
 'Do 6 własnych ekranów z danymi ze skryptu Google lub zapytań HTTP.':'Up to 6 screens of your own, fed by a Google script or HTTP requests.',
 "Na urządzeniu":"On the device","Wyślij przykładową kartę":"Send a sample card",
@@ -806,25 +801,27 @@ function i18n(){
 function setLang(l){if(l!=='pl'&&l!=='en'||l===LANG)return;LANG=l;try{localStorage.setItem('gmLang',l)}catch(e){}
   i18n();route();if(S.tm_mode!==undefined)fill();if(st)render();loadInfo();loadStock();loadThemes()}
 
+const fail=async r=>{let e='HTTP '+r.status;try{e=(await r.json()).error||e}catch(x){}return new Error(e)};
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:'POST',body:new URLSearchParams(body)});
-  if(!r.ok)throw new Error('HTTP '+r.status);
+  if(!r.ok)throw await fail(r);
   const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();
 }
 // Komunikat obok przycisku; 'run' zostaje do następnego (długa operacja), pozostałe znikają.
 function flash(btn,text,cls){const m=btn.parentNode.querySelector('.msg');if(!m)return;m.textContent=text;m.className='msg '+(cls||'');clearTimeout(m._t);if(cls!=='run')m._t=setTimeout(()=>m.textContent='',4000+text.length*50)}
 
 // ---- widoki ----
+const OLD={przeglad:'pogoda',urzadzenie:'ustawienia'};   // adresy z poprzednich wersji panelu
 function route(){
-  const v=TITLES[location.hash.slice(1)]?location.hash.slice(1):'przeglad';
+  let v=location.hash.slice(1);v=OLD[v]||(TITLES[v]?v:'pogoda');
+  const off=S.mods!==undefined&&BI.find(m=>m.id===v&&!biOn(m));if(off){sel=v;v='moduly'}   // strona funkcji, której nie ma w menu
   $$('.view[id]').forEach(e=>e.hidden=e.id!=='v-'+v);
   $$('#menu a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   $('title').textContent=tr(TITLES[v]);document.title='Dayseemore OS – '+tr(TITLES[v]);
   const a=$$('#menu a').find(a=>a.dataset.v===v);if(a&&a.scrollIntoView&&innerWidth<860)a.scrollIntoView({inline:'center',block:'nearest'});
-  scrollTo(0,0);
+  scrollTo(0,0);if(v==='moduly'){loadCat();drawMods()}if(st)loadMods();
 }
 addEventListener('hashchange',route);
-$$('[data-go]').forEach(e=>e.onclick=()=>location.hash=e.dataset.go);
 
 // ---- odczyt / zapis pól ----
 function val(k){
@@ -859,21 +856,19 @@ function fill(){
   $('mqtt_pass').placeholder=S.has_mqtt?P('(bez zmian)','(unchanged)'):P('(brak)','(none)');
   $('pass').placeholder=S.has_pass?P('(bez zmian)','(unchanged)'):P('(brak)','(none)');
   $('admin').placeholder=S.has_admin?P('(ustawione – bez zmian)','(set – unchanged)'):P('(brak hasła)','(no password)');
-  $('brtQuick').value=S.brightness;
   if(!$('cal_token').value)$('cal_token').value=genToken();
-  showScript();
-  scrOrderFill();modes();marks();presetMarks();extraHelp();
+  scrOrderFill();modUi();modes();marks();presetMarks();extraHelp();
 }
 // Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
-function scrOrderFill(){$('secAll').value=SCR.every((_,i)=>S[`s${i}_sec`]===S.s0_sec)?S.s0_sec||'':'';
-  const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCR.length);
-  SCR.forEach((_,i)=>{if(!ids.includes(''+i))ids.push(''+i)});
+function scrOrderFill(){$('secAll').value=SCRI.every(i=>!scrOn(i)||S[`s${i}_sec`]===S.s0_sec)?S.s0_sec||'':'';
+  const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCRI.length);
+  SCRI.forEach(i=>{if(!ids.includes(''+i))ids.push(''+i)});
   const L=$('scrList');[...new Set(ids)].forEach(i=>{const r=L.querySelector('.srow[data-id="'+i+'"]');if(r)L.appendChild(r)});scrOrderSync()}
-function scrOrderSync(){const rows=[...$$('#scrList .srow')];$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
-  rows.forEach((r,i)=>{r.querySelector('[data-mv="-1"]').disabled=i===0;r.querySelector('[data-mv="1"]').disabled=i===rows.length-1})}
-$$('#scrList [data-mv]').forEach(b=>b.onclick=()=>{const r=b.closest('.srow'),L=$('scrList');
-  if(+b.dataset.mv<0){const p=r.previousElementSibling;if(p&&p.classList.contains('srow'))L.insertBefore(r,p)}
-  else{const n=r.nextElementSibling;if(n)L.insertBefore(n,r)}scrOrderSync()});
+function scrOrderSync(){const rows=$$('#scrList .srow');$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
+  rows.filter(r=>!r.hidden).forEach((r,i,l)=>{r.querySelector('[data-mv="-1"]').disabled=i===0;r.querySelector('[data-mv="1"]').disabled=i===l.length-1})}
+$$('#scrList [data-mv]').forEach(b=>b.onclick=()=>{const r=b.closest('.srow'),up=+b.dataset.mv<0;let x=r;
+  do x=up?x.previousElementSibling:x.nextElementSibling;while(x&&x.hidden);
+  if(x&&x.classList.contains('srow'))up?x.before(r):x.after(r);scrOrderSync()});
 function modes(){
   const tm=$('tm_mode').value,sw=$('sw_mode').value==='1';
   $('tmDurBox').hidden=tm==='1';$('tmAtBox').hidden=tm==='0';$('swAtBox').hidden=!sw;
@@ -887,7 +882,7 @@ function modes(){
 }
 // Nazwa trafia do adresu .local i tematów MQTT: tylko litery bez ogonków, cyfry i myślniki.
 $('hostname').onchange=e=>{e.target.value=e.target.value.replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'')||'dayseemore'};
-function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
+function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
 
 $$('[data-save]').forEach(b=>b.onclick=async()=>{
   const body={};for(const k of b.dataset.save.split(','))body[k]=val(k);
@@ -920,12 +915,10 @@ $('themeUndo').onclick=async()=>{const b={nosave:1,theme:saved.theme};for(const 
 // ---- jasność ----
 let bt;
 function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80)}
-$('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
 $('colorTest').onclick=async()=>{await api('/api/colortest',{});setTimeout(shot,400)};
 $('lcd_gamma').onchange=e=>api('/api/settings',{nosave:1,lcd_gamma:e.target.value});
 ['scr_style','wx_layout','wx_cycle'].forEach(k=>$(k).onchange=async e=>{await api('/api/settings',{nosave:1,[k]:e.target.value});setTimeout(shot,400)});
 let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}).then(shot),150)};
-$('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};
 $('night_brt').oninput=e=>{marks();brt(e.target.value)};
 ['tm_mode','sw_mode','night_en'].forEach(k=>$(k).addEventListener('change',modes));
@@ -1004,27 +997,32 @@ $('factory').onclick=()=>{const k=$('keepWifi').checked;
 
 // ---- kalendarz ----
 const APPS_SCRIPT=/*APPS_SCRIPT*/"";
-function scriptText(){let t=APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''));
-  // Bez Gmaila skrypt nie odwołuje się do poczty, więc Google nie prosi o dostęp do niej.
-  // Bez zadań - bez usługi Tasks (inaczej skrypt wymaga jej włączenia).
-  for(const[k,id]of[['MAIL','mail_en'],['TASKS','tasks_en']])t=$(id).checked?t.replace(new RegExp('^.*//(?:'+k+'\\{|\\}'+k+').*\n','gm'),''):t.replace(new RegExp('\n?[ \t]*//'+k+'\\{[\\s\\S]*?//\\}'+k,'g'),'');
-  return t}
+const SVC={TASKS:'Google Tasks API',DRIVE:'Google Drive API',YOUTUBE:'YouTube Data API v3'};
+// Części skryptu potrzebne zainstalowanym funkcjom; bez pozostałych Google nie prosi o dostęp np. do poczty.
+const gParts=()=>new Set([S.mail_en==='1'&&'MAIL',S.tasks_en==='1'&&'TASKS',...MODS.map(m=>m&&m.def.grp)].filter(Boolean));
+const gStore=()=>MODS.some(m=>m&&m.def.grp);
+function scriptText(){const on=gParts();
+  return (APPS_SCRIPT.replace('__TOKEN__',($('cal_token').value||'__TOKEN__').replace(/[\\']/g,''))+(gStore()?'\n'+GS:''))
+    .replace(/\n?[ \t]*\/\/([A-Z]+)\{[\s\S]*?\/\/\}\1/g,(m,k)=>on.has(k)?m:'').replace(/^.*\/\/(?:[A-Z]+\{|\}[A-Z]+).*\n/gm,'')}
 function showScript(){$('calScript').textContent=scriptText();
-  $('gSvc').textContent=P('Skrypt obejmuje: ','The script covers: ')+[tr('Kalendarz'),$('mail_en').checked&&'Gmail',$('tasks_en').checked&&tr('Zadania')].filter(Boolean).join(', ')+'.'}
-// Instrukcja aktualizacji skryptu po włączeniu Gmaila / Zadań (w ich widokach).
-function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Aktualizacja skryptu (po zmianie tokenu albo włączeniu Gmaila, Zadań lub kart):','Updating the script (after changing the token or turning on Gmail, Tasks or cards):')+'</b></p><ol class="steps"><li>'+
-  P('Zapisz ustawienia, potem ','Save the settings, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w Apps Script w miejsce starego, zapisz.','and paste it over the old one in Apps Script, save.')+'</li>'+
-  '<li>'+P('Tylko dla Zadań, raz: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','For Tasks only, once: on the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>'+
+  $('gSvc').textContent=P('Skrypt obejmuje: ','The script covers: ')+[tr('Kalendarz'),S.mail_en==='1'&&'Gmail',S.tasks_en==='1'&&tr('Zadania'),...MODS.map(m=>m&&m.def.grp&&modName(m))].filter(Boolean).join(', ')+'.';updFill()}
+// Instrukcja aktualizacji skryptu, gdy dojdzie funkcja, która potrzebuje jego nowej części.
+function updFill(){const sv=[...gParts()].map(k=>SVC[k]).filter(Boolean),
+    add=sv.length?P('Raz: po lewej <b>Usługi +</b> → ','Once: on the left <b>Services +</b> → ')+sv.map(x=>`<b>${x}</b>`).join(P(' i ',' and '))+' → <b>'+P('Dodaj','Add')+'</b>.':'';
+  $$('.gsvc').forEach(e=>{e.hidden=!add;e.innerHTML=add});
+  $$('.upd').forEach(d=>{const h='<p class="note"><b>'+P('Aktualizacja skryptu (po zmianie tokenu albo dodaniu karty Google):','Updating the script (after changing the token or adding a Google card):')+'</b></p><ol class="steps"><li>'+
+  '<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w Apps Script w miejsce starego, zapisz.','and paste it over the old one in Apps Script, save.')+'</li>'+(add?'<li>'+add+'</li>':'')+
   '<li>'+P('U góry wybierz funkcję <b>authorize</b> → <b>Uruchom</b> i zezwól na dostęp.','At the top choose the function <b>authorize</b> → <b>Run</b> and allow access.')+'</li><li>'+
-  P('<b>Wdróż → Zarządzaj wdrożeniami → Edytuj</b> (ołówek) → <b>Wersja: Nowa wersja</b> → <b>Wdróż</b>. Adres /exec się nie zmienia.','<b>Deploy → Manage deployments → Edit</b> (pencil) → <b>Version: New version</b> → <b>Deploy</b>. The /exec address stays the same.')+'</li></ol>'});$$('[data-copy]').forEach(b=>b.onclick=copyScript)}
+  P('<b>Wdróż → Zarządzaj wdrożeniami → Edytuj</b> (ołówek) → <b>Wersja: Nowa wersja</b> → <b>Wdróż</b>. Adres /exec się nie zmienia.','<b>Deploy → Manage deployments → Edit</b> (pencil) → <b>Version: New version</b> → <b>Deploy</b>. The /exec address stays the same.')+'</li></ol>';if(d._h!==h)d.innerHTML=d._h=h});$$('[data-copy]').forEach(b=>b.onclick=copyScript)}
 $$('[data-to]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>$(a.dataset.to).scrollIntoView(),60)));
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}
-$('cal_token').addEventListener('input',showScript);$('mail_en').addEventListener('change',showScript);$('tasks_en').addEventListener('change',showScript);
+$('cal_token').addEventListener('input',()=>$('calScript').textContent=scriptText());
 $('calTokGen').onclick=()=>{if(S.cal_token&&!confirm(P('Po zmianie tokenu trzeba ponownie wkleić i wdrożyć skrypt. Zmienić?','After changing the token you must paste and deploy the script again. Change it?')))return;$('cal_token').value=genToken();showScript()};
-function copyScript(e){const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
+function copyScript(e){if(gStore()&&!GS){flash(e.target,P('Brak kart ze Store: sprawdź internet w tej przeglądarce','Store cards missing: check this browser’s internet access'),'bad');loadCat();return}
+  const t=$('calCopyBuf');t.value=scriptText();t.select();let ok=false;
   try{ok=document.execCommand('copy')}catch(x){}
   if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>flash(e.target,P('Skopiowano','Copied'),'ok'));return}
-  flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt” (Urządzenie → Konto Google)','Failed – copy it from “Show script” (Device → Google account)'),ok?'ok':'bad')}
+  flash(e.target,ok?P('Skopiowano – wklej w edytorze Apps Script','Copied – paste it in the Apps Script editor'):P('Nie udało się – skopiuj z „Pokaż skrypt” (Ustawienia → Konto Google)','Failed – copy it from “Show script” (Settings → Google account)'),ok?'ok':'bad')}
 $$('[data-gref]').forEach(b=>b.onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)});
 $('calRefresh').onclick=async e=>{await api('/api/calendar/refresh',{});flash(e.target,P('Pobieram…','Fetching…'));setTimeout(poll,5000)};
 let calIds=[];
@@ -1046,22 +1044,142 @@ $('calSel').onclick=async e=>{const ids=$$('#calCals [data-ci]').filter(x=>x.che
 function dayHm(d){const t=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate());
   const days=Math.round((a-b)/864e5),hm=pad(d.getHours())+':'+pad(d.getMinutes());
   return !days?hm:Math.abs(days)<7?P(['nd','pn','wt','śr','cz','pt','sb'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[d.getDay()]+' '+hm:P(pad(d.getDate())+'.'+pad(d.getMonth()+1),pad(d.getMonth()+1)+'/'+pad(d.getDate()))+' '+hm}
-function evHtml(c,max){
-  if(!c.configured)return '<span class="msg">'+P('Kalendarz nie jest połączony – <a href="#urzadzenie">połącz konto Google</a>.','The calendar is not connected – <a href="#urzadzenie">connect your Google account</a>.')+'</span>';
+function evHtml(c){
+  if(!c.configured)return '<span class="msg">'+P('Kalendarz nie jest połączony – <a href="#ustawienia">połącz konto Google</a>.','The calendar is not connected – <a href="#ustawienia">connect your Google account</a>.')+'</span>';
   if(!c.valid)return `<span class="msg ${c.error?'bad':''}">${esc(c.error||P('Pobieranie…','Loading…'))}</span>`;
   const now=Date.now()/1000,ev=c.events.filter(e=>e.e>now);
   if(!ev.length)return '<span class="msg">'+P('Brak kolejnych wydarzeń dziś.','No more events today.')+'</span>';
-  return ev.slice(0,max).map(e=>{const cur=!e.a&&e.s<=now;const d=new Date(e.s*1000),d2=new Date(e.e*1000);
+  return ev.slice(0,8).map(e=>{const cur=!e.a&&e.s<=now;const d=new Date(e.s*1000),d2=new Date(e.e*1000);
     const tm=e.a?P('cały dzień','all day'):(cur?P('teraz','now'):dayHm(d))+'–'+dayHm(d2);
     return `<div class="ev ${cur?'now':''}"><i style="background:${esc(e.c)}"></i><b>${tm}</b><span>${esc(e.t||P('(bez tytułu)','(no title)'))}</span></div>`}).join('');
 }
+
+// ---- moduły: wbudowane funkcje i karty ze Store (docs/MODULES.md) ----
+// Napis w dwóch językach: [pl, en] albo {pl, en}; zwykły tekst zostaje bez zmian.
+const L=x=>x==null?'':typeof x!=='object'?String(x):Array.isArray(x)?P(x[0],x[1]):String(P(x.pl,x.en)??x.en??x.pl??'');
+// Wbudowane: b = bit ustawienia „mods” albo k = klucz; s = ekrany, v = ma stronę w menu, g = potrzebuje skryptu Google,
+// old = czy kopia ustawień ze starszej wersji używała tej funkcji.
+const GP=['nic poza Twoim kontem Google','nothing outside your Google account'],FEW=['co kilka minut','every few minutes'],LIVE=['na bieżąco','live'],CLK=['zegar urządzenia','the device clock'];
+const BI=[
+{id:'kalendarz',b:1,v:1,s:[3,5],g:1,name:['Kalendarz','Calendar'],about:['Dzisiejsze wydarzenia i odliczanie do następnego.','Today’s events and a countdown to the next one.'],src:['Kalendarz Google','Google Calendar'],each:FEW,sends:GP,old:d=>d.cal_url},
+{id:'zadania',k:'tasks_en',v:1,s:[10],g:1,name:['Zadania','Tasks'],about:['Zadania na dziś, zaległe i otwarte.','Tasks due today, overdue and open.'],src:['Zadania Google','Google Tasks'],each:FEW,sends:GP},
+{id:'gmail',k:'mail_en',v:1,s:[7],g:1,name:'Gmail',about:['Liczba nowych wiadomości i trzy ostatnie tematy.','New message count and the latest three subjects.'],src:'Gmail',each:FEW,sends:GP},
+{id:'pomodoro',b:2,v:1,s:[6],name:'Pomodoro',about:['Skupienie i przerwy na zmianę, z podsumowaniem dnia.','Focus and breaks in turns, with a daily summary.'],src:CLK,each:LIVE,old:()=>+S.mods&2},
+{id:'przypomnienia',b:4,v:1,s:[11],name:['Przypomnienia','Reminders'],about:['Najbliższe terminy, jednorazowe i powtarzane.','Upcoming reminders, one-off and repeating.'],src:['to, co wpiszesz w panelu','what you enter in the panel'],each:LIVE,old:d=>[0,1,2,3,4,5].some(i=>d['rm'+i+'_name'])},
+{id:'kursy',b:8,v:1,s:[9],name:['Kursy NBP','NBP rates'],about:['Kursy wybranych walut i złota w złotych.','Rates of chosen currencies and gold in Polish zloty.'],src:['Narodowy Bank Polski','National Bank of Poland'],each:['kilka razy dziennie','a few times a day'],old:d=>d.s9_en==='1'&&d.fx_codes},
+{id:'dzien',b:16,s:[12],name:['Dzień roku','Day of year'],about:['Numer dnia i tygodnia oraz ile roku już minęło.','Day and week number, and how much of the year has passed.'],src:CLK,each:LIVE,old:d=>d.s12_en==='1'},
+{id:'internet',b:32,s:[13],name:'Internet',about:['Opóźnienie i straty połączenia oraz siła Wi-Fi.','Connection delay and loss, and Wi-Fi strength.'],src:['ping do routera i 1.1.1.1','ping to the router and 1.1.1.1'],each:['co 20 sekund','every 20 seconds'],old:d=>d.s13_en==='1'},
+{id:'powiadomienia',b:64,v:1,s:[],name:['Powiadomienia','Notifications'],about:['Wiadomości z telefonu, Home Assistant i MQTT na całym ekranie.','Full-screen messages from your phone, Home Assistant and MQTT.'],src:['Twoje urządzenia i programy','your devices and apps'],each:['od razu','right away'],old:()=>1}];
+const biOn=m=>m.k?S[m.k]==='1':!!(+S.mods&m.b);
+const SCRI=[...Array(24).keys()],scrOn=i=>i>15?!!MODS[i-16]:!BI.some(m=>m.s.includes(i)&&!biOn(m));
+const modName=m=>L(m.def.p&&m.def.p.name||m.def.name||m.def.id),scrName=i=>i>15?MODS[i-16]?modName(MODS[i-16]):P('Moduł ','Module ')+(i-15):tr(SCR[i]);
+const STORE=(()=>{try{return localStorage.getItem('gmStore')}catch(e){}})()||'https://raw.githubusercontent.com/matbar87/dayseemore-store/data/';
+let CAT=[],GS='',catErr='',catBusy=false,modsOk=false,modsAt=0,sel='',modNote='',modKey='';
+async function loadCat(){
+  if(catBusy||CAT.length&&GS)return;catBusy=true;
+  const get=(f,k)=>fetch(STORE+f,{cache:'no-cache'}).then(r=>r.ok?r[k]():Promise.reject(new Error('GitHub '+r.status)));
+  try{const[c,g]=await Promise.all([get('catalog.json','json'),get('google.gs','text')]);CAT=c.modules;GS=g;catErr=''}
+  catch(e){catErr=P('Nie udało się pobrać listy ze Store. Sprawdź internet w tej przeglądarce.','Could not load the Store list. Check this browser’s internet access.')}
+  catBusy=false;showScript();drawMods()}
+async function loadMods(){modsAt=Date.now();const l=await api('/api/modules');if(!Array.isArray(l))return;
+  const key=x=>JSON.stringify(x.map(m=>m&&m.def)),same=key(l)===key(MODS)&&modsOk;MODS=l;modsOk=true;
+  if(!same){modUi();bkStore()}modState()}
+// Menu, wiersze w „Ekranach” i skrypt Google zależą od tego, co jest zainstalowane.
+function modUi(){if(S.mods===undefined)return;
+  BI.forEach(m=>{if(m.v)$$(`#menu a[data-v=${m.id}]`)[0].hidden=!biOn(m)});$('netCard').hidden=!biOn(BI.find(m=>m.id==='internet'));
+  $$('#scrList .srow').forEach(r=>{const i=+r.dataset.id;r.hidden=!scrOn(i);if(i>15)$('sn'+i).textContent=scrName(i)});scrOrderSync();
+  if(gStore())loadCat();showScript();drawMods();
+  const v=BI.find(m=>!$('v-'+m.id)?.hidden&&m.v&&!biOn(m));if(v)route()}
+const everyTxt=n=>n>=1440?P('raz na dobę','once a day'):n===60?P('co godzinę','every hour'):n===1?P('co minutę','every minute'):n%60?P('co ','every ')+n+' min':P('co ','every ')+n/60+' h';
+// Co i dokąd wysyła moduł: wynika z jego definicji, a nie z opisu.
+function modSends(d){if(d.g!==undefined||d.grp)return P(...GP);const u=d.url||'',h=(u.match(/^https?:\/\/([^\/:?]+)/)||[])[1]||'';
+  if(/^(\$|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|\d+\.\d+\.\d+\.\d+$)/.test(h))return P('nic poza Twoją siecią','nothing outside your network');
+  return /\$l(at|on)\b/.test(u)?P('przybliżone położenie do ','approximate location to ')+h:P('nic','nothing')}
+function modSel(){const b=BI.find(m=>m.id===sel);if(b)return{c:b,on:biOn(b),i:-1};
+  if(/^s\d$/.test(sel)){const i=+sel[1],m=MODS[i];if(!m)return;const c=CAT.find(c=>c.id===m.def.id);return{c:c||{id:m.def.id,name:m.def.name,every:m.def.every,def:m.def},own:!c,m,on:true,i}}
+  const c=CAT.find(c=>'get:'+c.id===sel);return c&&{c,on:false,i:-1}}
+const pic=(id,name)=>`<span class="pic">${esc(name)}<img src="${esc(STORE)}img/${LANG}/${esc(id)}.png" alt="" loading="lazy" onerror="this.remove()"></span>`;
+function drawMods(){
+  if($('v-moduly').hidden||S.mods===undefined)return;
+  const tile=(key,id,name,sub)=>`<button class="mod${sel===key?' on':''}" data-mod="${esc(key)}">${pic(id,name)}<span>${esc(name)}${sub}</span></button>`,n=MODS.filter(Boolean).length;
+  $('modOn').innerHTML=[...BI.filter(biOn).map(m=>tile(m.id,m.id,L(m.name),'')),...MODS.map((m,i)=>m?tile('s'+i,m.def.id,modName(m),`<small data-ms="${i}"></small>`):'')].join('')||`<span class="msg" style="grid-column:1/-1">${P('Wybierz coś z listy poniżej.','Pick something from the lists below.')}</span>`;
+  $('modCnt').textContent=n?P('ze Store: ','from the Store: ')+n+' / 8':'';
+  const off=BI.filter(m=>!biOn(m));$('modInBox').hidden=!off.length;$('modIn').innerHTML=off.map(m=>tile(m.id,m.id,L(m.name),'')).join('');
+  const ver=st&&st.version||'99',l=CAT.filter(c=>(c.many||!MODS.some(m=>m&&m.def.id===c.id))&&!(c.min&&newer(c.min,ver)));
+  if(LANG!=='pl')l.sort((a,b)=>!!a.pl-!!b.pl);   // moduły tylko dla Polski na końcu
+  $('modGet').innerHTML=l.map(c=>tile('get:'+c.id,c.id,L(c.name),`<small>${esc(L(c.cat))}${c.pl?' · '+P('Polska','Poland'):''}${c.def.grp?' · Google':''}</small>`)).join('');
+  $('modErr').hidden=!catErr&&(CAT.length||!catBusy);$('modErr').textContent=catErr||P('Pobieram listę…','Loading the list…');
+  $('modDoc').href='https://github.com/matbar87/dayseemore-os/blob/main/docs/MODULES'+P('-PL','')+'.md';drawMod();modState()}
+// Szczegóły wybranego modułu; formularz rysuje się od nowa tylko wtedy, gdy coś się zmieniło (a nie co odczyt stanu).
+function drawMod(){const x=modSel(),box=$('modBox');box.hidden=!x;if(!x){modKey='';return}
+  const{c,m,on}=x,d=c.def||{},key=[sel,on,LANG,m&&JSON.stringify(m.def),modNote,x.own].join('|');if(key===modKey)return;modKey=key;
+  const src=c.source?`<a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(L(c.source.name))}</a>${c.source.license?' ('+esc(L(c.source.license))+')':''}`:esc(L(c.src)||((d.url||'').match(/^https?:\/\/([^\/]+)/)||[])[1]||P('własny opis','your own definition'));
+  const set=(c.set||[]).map(s=>{const v=m&&m.def.p&&m.def.p[s.id]!==undefined?m.def.p[s.id]:L(s.def),a=`id="ms_${esc(s.id)}"`;
+    return `<div><label for="ms_${esc(s.id)}">${esc(L(s.name))}</label>`+(s.opt?`<select ${a}>${s.opt.map(o=>`<option value="${esc(o[0])}"${String(v)===String(o[0])?' selected':''}>${esc(L(o[1]))}</option>`).join('')}</select>`:
+      `<input ${a} value="${esc(v)}" maxlength="${s.max||120}"${s.type==='number'?` type="number" step="any"${s.min!==undefined?` min="${s.min}"`:''}`:s.type==='host'?' pattern="[A-Za-z0-9.\\-]+(:[0-9]+)?" autocapitalize="off" spellcheck="false"':''}${s.empty?'':' required'}>`)+(s.hint?`<p class="note" style="margin-top:4px">${esc(L(s.hint))}</p>`:'')+'</div>'}).join('');
+  const g=c.g||d.grp,up=m&&!x.own&&c.v!==m.def.v;
+  box.innerHTML=`<div class="mdl">${pic(c.id,m?modName(m):L(c.name))}<div><div class="mhd"><h2>${esc(m?modName(m):L(c.name))}</h2><p>${esc(L(c.about))}</p></div>`+
+    `<div class="kv"><span>${P('Dane','Data')}</span><span>${src}</span><span>${P('Odświeżanie','Refresh')}</span><span>${esc(c.each?L(c.each):everyTxt((m?m.def:c).every||60))}</span><span>${P('Wysyła','Sends')}</span><span>${esc(c.each?L(c.sends)||P('nic','nothing'):modSends(m?m.def:d))}</span></div>`+
+    (c.note?`<p class="note">${esc(L(c.note))}</p>`:'')+(set?`<div class="row" style="margin-top:6px;align-items:start">${set}</div>`:'')+
+    `<div class="btns">${!on?`<button class="pri" data-act="add">${P('Zainstaluj','Install')}</button>`:(up?`<button class="pri" data-act="save">${P('Zaktualizuj','Update')}</button>`:set?`<button class="pri" data-act="save">${P('Zapisz','Save')}</button>`:'')+
+      (m||c.s.length?`<button data-act="show">${P('Pokaż na ekranie','Show on screen')}</button>`:'')+(c.v===1&&!c.def&&c.each?`<a href="#${c.id}"><button>${P('Ustawienia','Settings')}</button></a>`:'')+(x.own?`<button data-act="edit">${P('Edytuj opis','Edit definition')}</button>`:'')+`<button class="danger" data-act="del">${P('Odinstaluj','Uninstall')}</button>`}<span class="msg"></span></div>`+
+    `<p class="msg" id="modSt" style="margin-top:10px">${esc(modNote)}</p>`+
+    (g&&on?`<div class="banner info gneed" hidden>${P('Najpierw połącz konto Google:','First connect your Google account:')} <a href="#ustawienia" data-to="google">${P('Ustawienia → Konto Google','Settings → Google account')}</a>.</div><details id="modUpd"><summary>${P('Aktualizacja skryptu Google','Updating the Google script')}</summary><div class="upd"></div></details>`:'')+'</div></div>';
+  if(g&&on){updFill();box.querySelector('[data-to]').onclick=()=>setTimeout(()=>$('google').scrollIntoView(),60)}}
+// Bieżący stan: co moduł pokazuje albo dlaczego nic.
+function modState(){if($('v-moduly').hidden)return;
+  $$('[data-ms]').forEach(e=>{const m=MODS[+e.dataset.ms];if(!m)return;e.textContent=m.error||(m.on?[m.value,m.unit].filter(Boolean).join(' ')||m.title:m.text);e.className=m.error?'bad':m.on?'ok':''});
+  const x=modSel(),o=$('modSt');if(!x||!o)return;const cal=st&&st.calendar||{},m=x.m;let bad='';
+  if(m){bad=m.error;o.textContent=bad||(m.on?P('Na ekranie: ','On screen: ')+[m.title,[m.value,m.unit].filter(Boolean).join(' '),m.text].filter(Boolean).join(' · '):m.text);o.className='msg '+(bad?'bad':m.on?'ok':'')}
+  else if(x.on&&x.c.g&&cal.configured){bad=(x.c.id==='gmail'?cal.mail||{}:x.c.id==='zadania'?cal.tasks||{}:cal).error||'';if(bad||!modNote)o.textContent=bad;o.className='msg '+(bad?'bad':'')}
+  $$('#modBox .gneed').forEach(b=>b.hidden=!!cal.configured);const u=$('modUpd');if(u){u.hidden=!cal.configured;if(bad&&!u.dataset.e)u.open=true;u.dataset.e=bad?1:''}}
+function modLive(){if(!$('v-moduly').hidden&&Date.now()-modsAt>3000&&modsOk)loadMods().catch(()=>{});else modState()}
+// Definicja dla urządzenia: opis z katalogu z wpisanymi ustawieniami.
+function defOf(c,p){const d=Object.assign({id:c.id,v:c.v,name:c.name,every:c.every||60},c.def),set=c.set||[];
+  if(set.length)d.p=p;
+  if(d.url){set.slice().sort((a,b)=>b.id.length-a.id.length).forEach(s=>d.url=d.url.split('$'+s.id).join(s.opt||s.type==='host'?p[s.id]:encodeURIComponent(p[s.id])));if(!/^https?:/.test(d.url))d.url=STORE+d.url}
+  if(d.grp)d.g=c.id+(set.length?'~'+encodeURIComponent(JSON.stringify(p)):'');
+  return d}
+const formOf=c=>Object.fromEntries((c.set||[]).map(s=>{const e=$('ms_'+s.id),v=e.value.trim();return[s.id,s.type==='number'?+v:v]}));
+async function modPut(d,i){
+  if(i<0){i=MODS.findIndex(m=>!m);if(i<0)throw new Error(P('Masz już 8 modułów ze Store. Odinstaluj któryś, aby dodać następny.','You already have 8 modules from the Store. Uninstall one to add another.'));
+    // Ekran nowego modułu: włączony, 6 s, bez ograniczenia godzin, na końcu kolejności.
+    const n=16+i,o=$('scr_order').value.split(',').filter(x=>x&&+x!==n);await api('/api/settings',{[`s${n}_en`]:1,[`s${n}_sec`]:6,[`s${n}_from`]:0,[`s${n}_to`]:0,scr_order:[...o,n].join(',')})}
+  await api('/api/modules',{i,def:JSON.stringify(d)});await loadMods();await loadSettings();return i}
+// Po zapisaniu urządzenie od razu pobiera dane; gdy karta jest gotowa, pokazuje się na ekranie.
+async function modShow(i){for(let k=0;k<15&&MODS[i];k++){if(MODS[i].on){await api('/api/screen',{id:16+i});setTimeout(shot,400);poll();return}if(MODS[i].error)return;await new Promise(r=>setTimeout(r,1000));await loadMods()}}
+async function biSet(m,on){const b=m.k?{[m.k]:on?1:0}:{mods:on?+S.mods|m.b:+S.mods&~m.b};if(on)m.s.forEach(i=>b[`s${i}_en`]=1);
+  if(on&&m.id==='kursy'&&!S.fx_codes)b.fx_codes='EUR,GBP,USD,GOLD';
+  await api('/api/settings',b);if(!on&&m.id==='pomodoro')await api('/api/pomodoro',{a:'reset'});await loadSettings();saved=Object.assign({},S)}
+$('v-moduly').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-mod]');if(t){sel=sel===t.dataset.mod?'':t.dataset.mod;modNote='';drawMods();if(sel)$('modBox').scrollIntoView({block:innerWidth<860?'start':'nearest',behavior:'smooth'});return}
+  const b=e.target.closest('[data-act]'),x=modSel();if(!b||!x)return;const a=b.dataset.act,{c,i,m}=x;
+  if(a==='edit'){$('ownDef').value=JSON.stringify(m.def,null,1);$('ownDef').scrollIntoView({block:'center'});$('ownDef').focus();return}
+  if((a==='add'||a==='save')&&(c.set||[]).some(s=>!$('ms_'+s.id).reportValidity()))return;
+  b.disabled=true;
+  try{
+    if(a==='show'){await api('/api/screen',{id:m?16+i:c.s[0]});poll();setTimeout(shot,300)}
+    else if(m&&a==='del'){await api('/api/modules',{i,def:''});sel='';await loadMods();drawMods()}
+    else if(a==='del'){await biSet(c,false);modNote=P('Odinstalowano. Ustawienia zostały zapamiętane.','Uninstalled. Your settings are kept.');drawMods()}
+    else if(c.each){await biSet(c,true);modNote=c.g?P('Zainstalowano. Karta pojawi się, gdy skrypt Google odpowie.','Installed. The card appears once the Google script answers.'):c.v?P('Zainstalowano. Ustawienia są już w menu.','Installed. Its settings are now in the menu.'):P('Zainstalowano. Ekran jest już włączony.','Installed. Its screen is on.');drawMods()}
+    else{const n=await modPut(defOf(c,formOf(c)),i);sel='s'+n;drawMods();b.disabled=false;return modShow(n)}
+  }catch(z){flash(b,P('Błąd: ','Error: ')+z.message,'bad')}b.disabled=false});
+const OWN_EX={id:'weekend',name:{pl:'Weekend',en:'Weekend'},every:30,let:['wd==0||wd==6 ? 0 : 6-wd'],card:{title:{pl:'Do weekendu',en:'Until the weekend'},value:'=A',unit:{pl:"{A==1?'dzień':'dni'}",en:"{A==1?'day':'days'}"},text:{pl:"{A?'jeszcze trochę':'już jest'}",en:"{A?'not long now':'it is here'}"}}};
+$('ownEx').onclick=()=>{$('ownDef').value=JSON.stringify(OWN_EX,null,1)};
+$('ownPut').onclick=async e=>{const b=e.target;let d;
+  try{d=JSON.parse($('ownDef').value);if(!d||typeof d!=='object'||!d.id)throw new Error(P('brak pola id','the id field is missing'));
+    if(d.def)d=defOf(d,Object.fromEntries((d.set||[]).map(s=>[s.id,L(s.def)])))}   // wpis przygotowany do katalogu Store
+  catch(x){flash(b,P('Błąd w JSON: ','JSON error: ')+x.message,'bad');return}
+  b.disabled=true;
+  try{const n=await modPut(d,MODS.findIndex(m=>m&&m.def.id===d.id));flash(b,P('Zapisano','Saved'),'ok');sel='s'+n;modNote='';drawMods();$('modBox').scrollIntoView({block:'nearest'});await modShow(n)}
+  catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 
 // ---- stan ----
 const WMO_ICON=c=>c<=1?'☀️':c<=2?'⛅':c<=3?'☁️':c<=48?'🌫️':c<=67||c>=80&&c<=82?'🌧️':c<=77||c>=85&&c<=86?'🌨️':'⛈️';
 const hm=m=>m<0?'--:--':pad(Math.floor(m/60))+':'+pad(m%60);
 const AQC=a=>a<0?'#8a9bb8':a<=20?'#34d399':a<=40?'#a3e635':a<=60?'#facc15':a<=80?'#fb923c':a<=100?'#f43f5e':'#c026d3';
 function wxHtml(w){
-  if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?P('Pobieranie danych…','Loading data…'):P('Ustaw lokalizację w zakładce Pogoda.','Set the location in the Weather tab.')))}</span>`;
+  if(!w.valid)return `<span class="msg ${w.error?'bad':''}">${esc(w.error||(S.lat?P('Pobieranie danych…','Loading data…'):P('Podaj swoją miejscowość poniżej.','Enter your place below.')))}</span>`;
   return `<span class="ic">${WMO_ICON(w.code)}</span><span class="t">${Math.round(w.temp)}°</span><div>${esc(w.desc)}<div class="msg">${P('odczuwalna','feels like')} ${Math.round(w.feels)}° · min ${Math.round(w.tmin)}° · max ${Math.round(w.tmax)}°</div></div>`;
 }
 const DAYN=()=>P(['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'],['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']);
@@ -1081,13 +1199,9 @@ function render(){
   $('pNet').className='pill '+(n.connected?'ok':n.ap?'warn':'');
   $('pTime').textContent=n.time_valid?n.time.slice(11,16):'--:--';
   if(n.rescue){$('rescue').parentNode.hidden=false;$('rescue').innerHTML='<b>'+P('Tryb ratunkowy','Rescue mode')+'</b> ('+esc(n.rescue)+'). '+P('Działa tylko Wi-Fi i aktualizacja. Aby wrócić, uruchom ponownie.','Only Wi-Fi and updates work. Restart to go back.')}
-  // przegląd
-  $$('#ovScreens [data-show]').forEach(b=>b.classList.toggle('pri',+b.dataset.show===n.screen));
   $$('.scr [data-show]').forEach(b=>b.classList.toggle('on',+b.dataset.show===n.screen));
-  $('shotCap').textContent=P('na ekranie: ','on screen: ')+tr(SCR[n.screen]).toLowerCase();
-  const d1=w.valid&&w.days&&w.days[0];$('ovWx').innerHTML=wxHtml(w)+(d1&&d1.valid?`<div class="msg" style="flex-basis:100%">${P('Jutro','Tomorrow')}: ${WMO_ICON(d1.code)} ${esc(d1.desc.toLowerCase())}, ${Math.round(d1.tmin)}…${Math.round(d1.tmax)}°${d1.pop>=0?P(', opady ',', rain ')+d1.pop+'%':''}</div>`:'');$('ovWxCity').textContent=S.city||'';
+  $('shotCap').textContent=P('na ekranie: ','on screen: ')+scrName(n.screen);
   const devKv=`<span>${P('Adres','Address')}</span><span>${n.ip}</span><span>${P('Sieć','Network')}</span><span>${n.connected?esc(n.wifi)+' ('+n.rssi+' dBm)':n.ap?P('punkt dostępowy','access point'):P('łączenie…','connecting…')}</span><span>${P('Działa od','Uptime')}</span><span>${hms(n.uptime)}</span>`;
-  $('ovDev').innerHTML=devKv+`<span>Firmware</span><span>${n.version}</span>`;
   $('dev').innerHTML=devKv+`<span>${P('Czas','Time')}</span><span>${n.time_valid?n.time:P('brak synchronizacji','not synchronized')}</span><span>${P('Wolna pamięć','Free memory')}</span><span>${n.heap} B</span><span>${P('Jasność teraz','Brightness now')}</span><span>${n.brightness_now}%</span>`;
   // pogoda
   $('wxNow').innerHTML=wxHtml(w);
@@ -1099,29 +1213,27 @@ function render(){
   $('wxAgo').textContent=ago(w.ago);
   // kalendarz
   const c=n.calendar;
-  $('calList').innerHTML=evHtml(c,8);$('ovCal').innerHTML=evHtml(c,4);
+  $('calList').innerHTML=evHtml(c);
   $('calAgo').textContent=ago(c.ago);
   $$('.gneed').forEach(b=>b.hidden=c.configured);
   $('gSt').textContent=!c.configured?P('nie połączono','not connected'):c.error?P('błąd','error'):c.valid?P('połączono','connected'):'…';$('gSt').className=c.configured&&!c.error&&c.valid?'ok':c.error?'bad':'';
-  $('ovCalSt').textContent=c.valid&&c.error?P('błąd odświeżania','refresh error'):'';
   // zegar
   $('clkNow').textContent=n.time_valid?n.time.slice(11):'--:--:--';
   $('clkSt').textContent=n.time_valid?n.time.slice(0,10)+P(' · zsynchronizowany',' · synchronized'):P('czekam na synchronizację czasu (potrzebny internet)','waiting for time sync (internet needed)');
   // minutnik / stoper
   const tmTxt=t.remaining<0?'--:--:--':hms(t.remaining),tmSt=[t.alarm?P('ALARM – czas minął!','ALARM – time’s up!'):t.status,t.info].filter(Boolean).join(' · ');
-  $('tmBig').textContent=$('ovTm').textContent=tmTxt;$('tmStatus').textContent=$('ovTmSt').textContent=tmSt;
+  $('tmBig').textContent=tmTxt;$('tmStatus').textContent=tmSt;
   $('tmState').classList.toggle('alarm',t.alarm);$('alarmBar').hidden=!t.alarm;alarmSound(t.alarm);$$('[data-tm=dismiss]').forEach(b=>b.hidden=!t.alarm);
   const swSt=[s.status,s.info].filter(Boolean).join(' · ');
-  $('swBig').textContent=$('ovSw').textContent=hms(s.elapsed);$('swStatus').textContent=$('ovSwSt').textContent=swSt;
-  $('ovTmName').textContent=S.tm_name||tr('Minutnik');$('ovSwName').textContent=S.sw_name||tr('Stoper');
+  $('swBig').textContent=hms(s.elapsed);$('swStatus').textContent=swSt;
   $('dotTm').hidden=!(t.active&&!t.paused||t.alarm);$('dotTm').classList.toggle('alarm',t.alarm);
   $('dotSw').hidden=!s.running;
   // pomodoro
   const pm=n.pomodoro;if(pm){const PH=[P('Gotowy','Ready'),P('Skupienie','Focus'),P('Przerwa','Break'),P('Długa przerwa','Long break')];
     const mm=x=>pad(Math.floor(x/60))+':'+pad(x%60),fm=x=>{const m=Math.round(x/60);return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min'};
     const ph=PH[pm.phase]+(pm.phase&&!pm.running?P(' · pauza',' · paused'):'');
-    $('pmBig').textContent=$('ovPm').textContent=mm(pm.remaining);$('pmPhase').textContent=$('ovPmSt').textContent=ph;
-    const goal=pm.goal?pm.done+' / '+pm.goal:''+pm.done;$('ovPmGoal').textContent=goal;
+    $('pmBig').textContent=mm(pm.remaining);$('pmPhase').textContent=ph;
+    const goal=pm.goal?pm.done+' / '+pm.goal:''+pm.done;
     $('pmSt').textContent=P('sesje dziś: ','sessions today: ')+goal+' · '+P('skupienie dziś ','focus today ')+fm(pm.focus);
     $('dotPm').hidden=!pm.running;
     const days=[{d:pm.today,n:pm.done,f:pm.focus,on:1},...pm.hist].slice(0,8).reverse(),mx=Math.max(1,pm.goal,...days.map(d=>d.n));
@@ -1132,12 +1244,12 @@ function render(){
     if(pmSeq!==null&&pm.seq!==pmSeq&&sndOn())beep();pmSeq=pm.seq}
   // gmail
   const ml=n.calendar.mail;
-  $('mailList').innerHTML=!ml||!ml.on?'<span class="msg">'+P('Wyłączone – włącz poniżej.','Off – turn it on below.')+'</span>':!c.configured?'':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+  $('mailList').innerHTML=!ml||!c.configured?'':ml.error?`<span class="msg bad">${esc(ml.error)}</span>`:!ml.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
     `<div class="ev"><b>${ml.t}</b><span>${P('nowe dziś · nieprzeczytane razem: ','new today · unread in total: ')}${ml.n}</span></div>`+ml.m.map(m=>`<div class="ev"><b>${esc(m.f)}</b><span>${esc(m.s)}</span></div>`).join('');
   $('mailSt').textContent=ml&&ml.on&&ml.valid?ml.t+P(' nowych',' new'):'';
   // zadania
   const tk=n.calendar.tasks;
-  $('tkList').innerHTML=!tk||!tk.on?'<span class="msg">'+P('Wyłączone – włącz poniżej.','Off – turn it on below.')+'</span>':!c.configured?'':tk.error?`<span class="msg bad">${esc(tk.error)}</span>`:!tk.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
+  $('tkList').innerHTML=!tk||!c.configured?'':tk.error?`<span class="msg bad">${esc(tk.error)}</span>`:!tk.valid?'<span class="msg">'+P('Pobieranie…','Loading…')+'</span>':
     `<div class="ev"><b>${tk.td} / ${tk.od} / ${tk.n}</b><span>${P('na dziś / zaległe / otwarte','today / overdue / open')}</span></div>`+tk.i.map(t=>`<div class="ev${t.o?' now':''}"><b>${t.o?P('zaległe','overdue'):P('dziś','today')}</b><span>${esc(t.t)}</span></div>`).join('')+
     (tk.nd?`<div class="ev"><b>${new Date(tk.nd*1000).toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})}</b><span>${P('następne: ','next: ')}${esc(tk.nx)}</span></div>`:'');
   $('tkSt').textContent=tk&&tk.on&&tk.valid?tk.n+P(' otwartych',' open'):'';
@@ -1157,7 +1269,6 @@ function render(){
       return `<svg viewBox="0 0 100 32" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span class="r"><b>${it.r.toFixed(g?2:4).replace('.',P(',','.'))}</b> <small>zł</small><br><span class="${cl}">${ch>0.005?'▲':ch<-0.005?'▼':''}${Math.abs(ch).toFixed(2).replace('.',P(',','.'))}%</span></span>`};
     const rows=fx.items.map(it=>`<div><b>${it.c==='GOLD'?P('Złoto','Gold'):esc(it.c)}</b>${fxH(it)}</div>`).join('');
     $('fxList').innerHTML=(fx.error?`<p class="msg bad">${esc(fx.error)}</p>`:'')+(rows||'<span class="msg">'+(S.fx_codes?P('Pobieranie…','Loading…'):P('Wpisz kody walut poniżej.','Enter currency codes below.'))+'</span>');
-    $('ovFx').innerHTML=rows;$('ovFxBox').hidden=!fx.valid;
     const d=fx.items.find(i=>i.d);$('fxAgo').textContent=(d?P('notowanie ','quote of ')+d.d+' · ':'')+ago(fx.ago)}
   // własne karty, deszcz, MQTT
   const cd=n.cards;if(cd){const ce=c.cards&&c.cards.on&&c.cards.error;
@@ -1165,6 +1276,7 @@ function render(){
     $('cdSt').textContent=cd.length?cd.length+' / 6':''}
   if(n.rain)$('rnNow').textContent=rainText(n.rain);
   const mq=n.mqtt;if(mq){$('mqSt').textContent=!mq.on?P('wyłączone','off'):mq.connected?P('połączono','connected')+(mq.error?' · '+mq.error:''):mq.error||P('łączenie…','connecting…');$('mqSt').className=mq.connected?'ok':mq.on&&mq.error?'bad':''}
+  modLive();
 }
 let pmSeq=null,rmSeq=null;
 const dt=u=>{const d=new Date(u*1000),t=new Date();return (d.toDateString()===t.toDateString()?'':d.toLocaleDateString(LANG,{weekday:'short',day:'numeric',month:'short'})+' ')+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -1189,7 +1301,7 @@ function alarmSound(on){
 $('snd').checked=sndOn();
 $('snd').onchange=e=>{try{localStorage.setItem('gmSnd',e.target.checked?'1':'0')}catch(x){}if(e.target.checked)audio();else alarmSound(false)};
 $('sndTest').onclick=e=>{const a=audio();Promise.resolve(a&&a.resume?a.resume():0).catch(()=>{}).then(()=>{const ok=beep();flash(e.target,ok?P('Słychać?','Can you hear it?'):P('Przeglądarka zablokowała dźwięk','The browser blocked the sound'),ok?'ok':'bad')})};
-async function poll(){clearTimeout(pollT);try{st=await api('/api/state');render()}catch(e){$('pNet').textContent=P('Brak połączenia z urządzeniem','No connection to the device');$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm||st.pomodoro&&st.pomodoro.running)?2000:10000)}
+async function poll(){clearTimeout(pollT);try{const first=!st;st=await api('/api/state');render();if(first)drawMods()}catch(e){$('pNet').textContent=P('Brak połączenia z urządzeniem','No connection to the device');$('pNet').className='pill bad'}pollT=setTimeout(poll,!document.hidden?1000:sndOn()&&st&&st.timers&&(st.timers.timer.active||st.timers.timer.alarm||st.pomodoro&&st.pomodoro.running)?2000:10000)}
 let shotT;
 function shot(){clearTimeout(shotT);if(st&&st.rescue)return;const img=new Image();
   img.onload=()=>$$('.shot').forEach(e=>e.src=img.src);
@@ -1199,17 +1311,21 @@ async function loadSettings(){S=await api('/api/settings');if(S.lang&&S.lang!==L
 // ---- kopia ustawień w przeglądarce ----
 const BK='gmBackup',NOBK=['ssid','hostname','has_pass','has_admin','fresh'];
 function bkData(o){const r={};for(const k in o)if(!NOBK.includes(k)&&typeof o[k]==='string')r[k]=o[k];return r}
+// Moduły ze Store są w kopii jako tekst JSON z definicjami, każda na swoim miejscu.
+const bkAll=()=>Object.assign(bkData(S),{modules:JSON.stringify(MODS.map(m=>m&&m.def))});
 function bkGet(){try{return JSON.parse(localStorage.getItem(BK))}catch(e){return null}}
-function bkStore(){if(S.fresh||bkHold)return;try{localStorage.setItem(BK,JSON.stringify({t:Date.now(),s:bkData(S)}))}catch(e){}}
+function bkStore(){if(S.fresh||bkHold||!modsOk||!('mods' in S))return;try{localStorage.setItem(BK,JSON.stringify({t:Date.now(),s:bkAll()}))}catch(e){}}
 let bkAsked=false,bkHold=false;
 function bkOffer(){const b=bkGet();const show=!!(S.fresh&&!bkAsked&&b&&b.s&&Object.keys(b.s).some(k=>k in S&&b.s[k]!==S[k]));
   $('bkBar').hidden=!show;if(show)bkHold=true;if(show)$('bkDate').textContent=new Date(b.t).toLocaleString(P('pl-PL','en-GB'),{dateStyle:'short',timeStyle:'short'})}
 async function bkApply(data,btn){btn.disabled=true;bkHold=false;
-  try{await api('/api/settings',bkData(data));flash(btn,P('Przywrócono','Restored'),'ok');await loadSettings();saved=Object.assign({},S);shot();poll()}
+  try{const d=bkData(data),l=d.modules&&JSON.parse(d.modules);delete d.modules;
+    if(!('mods' in d))d.mods=BI.reduce((a,m)=>a|(m.b&&(m.id==='powiadomienia'||m.old&&m.old(d))?m.b:0),0);   // kopia sprzed 0.10.0: używane funkcje zostają
+    await api('/api/settings',d);await loadMods();if(l)for(let i=0;i<8;i++)if(l[i]||MODS[i])await api('/api/modules',{i,def:l[i]?JSON.stringify(l[i]):''});await loadMods();flash(btn,P('Przywrócono','Restored'),'ok');await loadSettings();saved=Object.assign({},S);shot();poll()}
   catch(e){flash(btn,P('Błąd: ','Error: ')+e.message,'bad')}btn.disabled=false}
 $('bkRestore').onclick=async e=>{const b=bkGet();if(b&&b.s){await bkApply(b.s,e.target);bkAsked=true;$('bkBar').hidden=true}};
 $('bkSkip').onclick=()=>{bkAsked=true;$('bkBar').hidden=true};
-$('bkExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bkData(S),null,1)],{type:'application/json'}));
+$('bkExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(bkAll(),null,1)],{type:'application/json'}));
   a.download=P('smalltv-ustawienia.json','smalltv-settings.json');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('bkImportBtn').onclick=()=>$('bkImport').click();
 $('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
@@ -1218,7 +1334,7 @@ $('bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
 // ---- własne karty, powiadomienia, MQTT ----
 const CARD_EX=()=>({id:'prad',title:P('Prąd teraz','Power price'),value:'42',unit:'gr/kWh',text:P('najtaniej do 16:00','cheapest until 16:00'),chart:[22,20,18,17,17,20,34,48,52,44,34,24,18,14,16,24,38,58,66,60,48,38,30,26],mark:14,warn:45});
 async function postJson(path,o){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
-  if(!r.ok){let e='HTTP '+r.status;try{e=(await r.json()).error||e}catch(x){}throw new Error(e)}}
+  if(!r.ok)throw await fail(r)}
 async function send(b,path,o,ok){b.disabled=true;try{await postJson(path,o);flash(b,ok,'ok');poll();setTimeout(shot,500)}catch(e){flash(b,P('Błąd: ','Error: ')+e.message,'bad')}b.disabled=false}
 $('cdTest').onclick=async e=>{await send(e.target,'/api/card',CARD_EX(),P('Wysłano','Sent'));await api('/api/screen',{id:14});poll()};
 $('cdList').onclick=async e=>{const b=e.target.closest('[data-cd]');if(!b)return;await postJson('/api/card',{id:st.cards[+b.dataset.cd].id,remove:true});poll()};
@@ -1317,7 +1433,7 @@ async function loadInfo(){try{const i=INFO=await api('/api/info');upShow();const
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}
 i18n();
 route();
-(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes();loadInfo().then(()=>upCheck());loadStock();setTimeout(shot,300)})();
+(async()=>{try{await loadSettings();saved=Object.assign({},S);await loadMods();route()}catch(e){}poll();loadThemes();loadInfo().then(()=>upCheck());loadStock();setTimeout(shot,300)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
 </script>
 </body>

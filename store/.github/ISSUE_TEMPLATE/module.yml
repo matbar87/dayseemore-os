@@ -1,0 +1,22 @@
+name: Idea for a module / Pomysł na moduł
+description: You do not have to write code / Nie trzeba umieć programować
+title: "Module: "
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should the card show? / Co ma pokazywać karta?
+      placeholder: "Title, the big value, one line below / Tytuł, duża wartość, jeden wiersz pod nią"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where is the data? / Skąd wziąć dane?
+      description: The address of open data, if you know it / Adres otwartych danych, jeśli go znasz
+  - type: input
+    id: licence
+    attributes:
+      label: Licence or terms of the data / Licencja albo regulamin danych
+      description: Only data that may be used without asking for consent / Tylko dane, których można użyć bez pytania o zgodę

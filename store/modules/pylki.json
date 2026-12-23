@@ -1,0 +1,107 @@
+{
+ "id": "pylki",
+ "v": 1,
+ "order": 70,
+ "cat": "niebo",
+ "name": {
+  "pl": "Pyłki",
+  "en": "Pollen"
+ },
+ "about": {
+  "pl": "Stężenie pyłku w tej godzinie i pora, gdy jest go najmniej. Poza sezonem karta znika. Tylko Europa.",
+  "en": "Pollen level this hour and the time of day with the least. Hidden out of season. Europe only."
+ },
+ "source": {
+  "name": "CAMS, Open-Meteo.com",
+  "url": "https://open-meteo.com/en/docs/air-quality-api",
+  "license": "CC BY 4.0"
+ },
+ "every": 60,
+ "set": [
+  {
+   "id": "g",
+   "name": {
+    "pl": "Roślina",
+    "en": "Plant"
+   },
+   "def": "0",
+   "opt": [
+    [
+     "0",
+     {
+      "pl": "najsilniej pyląca",
+      "en": "the strongest now"
+     }
+    ],
+    [
+     "1",
+     {
+      "pl": "olsza",
+      "en": "alder"
+     }
+    ],
+    [
+     "2",
+     {
+      "pl": "brzoza",
+      "en": "birch"
+     }
+    ],
+    [
+     "3",
+     {
+      "pl": "trawy",
+      "en": "grasses"
+     }
+    ],
+    [
+     "4",
+     {
+      "pl": "bylica",
+      "en": "mugwort"
+     }
+    ],
+    [
+     "5",
+     {
+      "pl": "ambrozja",
+      "en": "ragweed"
+     }
+    ]
+   ]
+  }
+ ],
+ "def": {
+  "url": "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&forecast_days=1&timezone=auto",
+  "filter": {
+   "hourly": true
+  },
+  "let": [
+   "max(0,24,d.hourly.alder_pollen[i])",
+   "max(0,24,d.hourly.birch_pollen[i])",
+   "max(0,24,d.hourly.grass_pollen[i])",
+   "max(0,24,d.hourly.mugwort_pollen[i])",
+   "max(0,24,d.hourly.ragweed_pollen[i])",
+   "p.g>0 ? p.g-1 : imax(0,5,i==0?A:i==1?B:i==2?C:i==3?D:E)",
+   "F==0?A:F==1?B:F==2?C:F==3?D:E"
+  ],
+  "if": "G>=10",
+  "card": {
+   "title": {
+    "pl": "Pyłki: {F==0?'olsza':F==1?'brzoza':F==2?'trawy':F==3?'bylica':'ambrozja'}",
+    "en": "Pollen: {F==0?'alder':F==1?'birch':F==2?'grasses':F==3?'mugwort':'ragweed'}"
+   },
+   "value": "{d.hourly[F==0?'alder_pollen':F==1?'birch_pollen':F==2?'grass_pollen':F==3?'mugwort_pollen':'ragweed_pollen'][h]}",
+   "unit": {
+    "pl": "ziaren/m³",
+    "en": "grains/m³"
+   },
+   "text": {
+    "pl": "najmniej o {imin(h,24,d.hourly[F==0?'alder_pollen':F==1?'birch_pollen':F==2?'grass_pollen':F==3?'mugwort_pollen':'ragweed_pollen'][i])}:00",
+    "en": "lowest at {imin(h,24,d.hourly[F==0?'alder_pollen':F==1?'birch_pollen':F==2?'grass_pollen':F==3?'mugwort_pollen':'ragweed_pollen'][i])}:00"
+   },
+   "chart": "=list(0,24,d.hourly[F==0?'alder_pollen':F==1?'birch_pollen':F==2?'grass_pollen':F==3?'mugwort_pollen':'ragweed_pollen'][i])",
+   "mark": "=h"
+  }
+ }
+}

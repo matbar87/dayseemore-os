@@ -31,10 +31,9 @@ void copyField(char* dst, size_t n, JsonVariantConst v) {
 float optional(JsonVariantConst v) { return v.isNull() ? NAN : v.as<float>(); }
 
 struct Fields {
-  JsonVariantConst base, step;
+  JsonVariantConst all;
   JsonVariantConst operator[](const char* k) const {
-    JsonVariantConst v = step[k];
-    if (v.isNull()) v = base[k];
+    JsonVariantConst v = all[k];
     return v.is<JsonObjectConst>() ? v[Lang::pl ? "pl" : "en"] : v;
   }
 };
@@ -85,8 +84,8 @@ int Cards::count() { return used; }
 
 const CardData* Cards::at(int i) { return i >= 0 && i < used ? &slots[i]->d : nullptr; }
 
-void Cards::fill(CardData& d, JsonVariantConst base, JsonVariantConst step) {
-  const Fields o{base, step};
+void Cards::fill(CardData& d, JsonVariantConst fields) {
+  const Fields o{fields};
   copyField(d.title, sizeof d.title, o["title"]);
   copyField(d.value, sizeof d.value, o["value"]);
   copyField(d.unit, sizeof d.unit, o["unit"]);

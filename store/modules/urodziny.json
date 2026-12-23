@@ -1,0 +1,37 @@
+{
+ "id": "urodziny",
+ "v": 1,
+ "order": 170,
+ "cat": "kalendarz",
+ "name": {
+  "pl": "Urodziny",
+  "en": "Birthdays"
+ },
+ "about": {
+  "pl": "Najbliższe urodziny z kalendarza i Kontaktów Google.",
+  "en": "The next birthday from your calendar and Google Contacts."
+ },
+ "source": {
+  "name": {
+   "pl": "Kalendarz Google",
+   "en": "Google Calendar"
+  },
+  "url": "https://calendar.google.com/"
+ },
+ "every": 60,
+ "set": [
+  {
+   "id": "dni",
+   "name": {
+    "pl": "Ile dni naprzód",
+    "en": "Days ahead"
+   },
+   "def": "14",
+   "type": "number",
+   "min": 1
+  }
+ ],
+ "def": {
+  "grp": "BASE"
+ }
+}

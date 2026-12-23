@@ -1,0 +1,45 @@
+{
+ "id": "akcje",
+ "v": 1,
+ "order": 260,
+ "cat": "finanse",
+ "name": {
+  "pl": "Akcje",
+  "en": "Stocks"
+ },
+ "about": {
+  "pl": "Kursy spółek z GOOGLEFINANCE, opóźnione do 20 minut.",
+  "en": "Share prices from GOOGLEFINANCE, delayed up to 20 minutes."
+ },
+ "source": {
+  "name": {
+   "pl": "Twój Arkusz Google",
+   "en": "your Google Sheet"
+  },
+  "url": "https://docs.google.com/spreadsheets/"
+ },
+ "every": 15,
+ "set": [
+  {
+   "id": "arkusz",
+   "name": {
+    "pl": "Adres arkusza",
+    "en": "Spreadsheet address"
+   },
+   "def": "",
+   "empty": 1,
+   "max": 200,
+   "hint": {
+    "pl": "Puste: arkusz utworzy funkcja authorize, a jego adres pokaże w dzienniku.",
+    "en": "Empty: the authorize function creates one and shows its address in the log."
+   }
+  }
+ ],
+ "note": {
+  "pl": "Zakładka „Akcje”, kolumny: symbol, nazwa, kurs, zmiana %, waluta.",
+  "en": "Tab “Stocks”, columns: symbol, name, price, change %, currency."
+ },
+ "def": {
+  "grp": "SHEETS"
+ }
+}

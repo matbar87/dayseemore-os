@@ -1,0 +1,18 @@
+name: A module does not work / Moduł nie działa
+description: Wrong or old data, an error on the screen / Złe albo stare dane, błąd na ekranie
+title: "Problem: "
+labels: [problem]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Module and its settings / Moduł i jego ustawienia
+      description: Do not paste tokens, addresses or e-mails / Nie wklejaj tokenów, adresów ani maili
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What does it show, and what should it show? / Co pokazuje, a co powinien?
+    validations:
+      required: true

@@ -1,0 +1,50 @@
+{
+ "id": "kurs",
+ "v": 1,
+ "order": 40,
+ "cat": "finanse",
+ "name": {
+  "pl": "Kurs waluty",
+  "en": "Exchange rate"
+ },
+ "about": {
+  "pl": "Kurs jednej waluty i zmiana w ciągu miesiąca. Nowy w dni robocze ok. 16:00.",
+  "en": "The rate of one currency and its change over a month. New on working days around 16:00 CET."
+ },
+ "source": {
+  "name": {
+   "pl": "Europejski Bank Centralny, Frankfurter",
+   "en": "European Central Bank, Frankfurter"
+  },
+  "url": "https://frankfurter.dev/"
+ },
+ "every": 180,
+ "feed": "kurs",
+ "many": 1,
+ "set": [
+  {
+   "id": "z",
+   "name": {
+    "pl": "Waluta",
+    "en": "Currency"
+   },
+   "def": "EUR",
+   "opt": []
+  },
+  {
+   "id": "na",
+   "name": {
+    "pl": "Podana w",
+    "en": "Shown in"
+   },
+   "def": {
+    "pl": "PLN",
+    "en": "USD"
+   },
+   "opt": []
+  }
+ ],
+ "def": {
+  "url": "kurs/$z-$na.json"
+ }
+}

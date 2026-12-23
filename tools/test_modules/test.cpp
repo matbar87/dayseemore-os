@@ -68,7 +68,7 @@ void feed() {
   const char* URL = "https://raw.githubusercontent.com/x/prad.json";
   const std::string def = std::string(R"({"id":"prad","name":{"pl":"Prąd","en":"Power"},"every":60,"url":")") + URL + "\"}";
   world.net[URL] = "{\"v\":1,\"until\":" + std::to_string(T + 7200) + R"(,"card":{"title":{"pl":"Prąd teraz","en":"Power now"},"unit":"gr/kWh","chart":[3,1,2]},"at":[[)" + std::to_string(T - 100) +
-                   R"(,{"value":42,"mark":0}],[)" + std::to_string(T + 600) + R"(,{"value":7.5,"mark":1}],[)" + std::to_string(T + 1200) + ",null]]}";
+                   R"(,{"value":41,"mark":2}],[)" + std::to_string(T - 50) + R"(,{"value":42}],[)" + std::to_string(T - 10) + R"(,{"mark":0}],[)" + std::to_string(T + 600) + R"(,{"value":7.5,"mark":1}],[)" + std::to_string(T + 1200) + ",null]]}";
   check(!put(0, def), "zapis");
   check(!Modules::visible(0) && at(0)["title"] == "Prąd" && !at(0)["def"]["url"].isNull(), "przed pobraniem");
   step(2);
@@ -139,7 +139,7 @@ void google() {
   check(world.googleRefresh == r + 2 && Modules::googleMinutes() == 15, "odświeżenie skryptu");
   String q;
   Modules::googleQuery(q);
-  check(q == "&st=paczki&st=waga~%7B%7D", q);
+  check(q == "&st=paczki&st=waga~%7B%7D&pl=1&at=52.23,21.01", q);
   JsonDocument d;
   deserializeJson(d, R"([{"id":"paczki","title":"Paczki","value":2},{"id":"waga","hide":1}])");
   Modules::fromGoogle(d.as<JsonVariantConst>(), nullptr);

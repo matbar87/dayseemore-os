@@ -1,0 +1,67 @@
+{
+ "id": "budzet",
+ "v": 1,
+ "order": 230,
+ "cat": "google",
+ "name": {
+  "pl": "Budżet",
+  "en": "Budget"
+ },
+ "about": {
+  "pl": "Ile zostało z miesięcznego budżetu i wydatki z 14 dni.",
+  "en": "What is left of the monthly budget and 14 days of spending."
+ },
+ "source": {
+  "name": {
+   "pl": "Twój Arkusz Google",
+   "en": "your Google Sheet"
+  },
+  "url": "https://docs.google.com/spreadsheets/"
+ },
+ "every": 15,
+ "set": [
+  {
+   "id": "kwota",
+   "name": {
+    "pl": "Budżet na miesiąc",
+    "en": "Monthly budget"
+   },
+   "def": "2000",
+   "type": "number",
+   "min": 1
+  },
+  {
+   "id": "waluta",
+   "name": {
+    "pl": "Waluta",
+    "en": "Currency"
+   },
+   "def": {
+    "pl": "zł",
+    "en": "EUR"
+   },
+   "max": 5
+  },
+  {
+   "id": "arkusz",
+   "name": {
+    "pl": "Adres arkusza",
+    "en": "Spreadsheet address"
+   },
+   "def": "",
+   "empty": 1,
+   "max": 200,
+   "hint": {
+    "pl": "Puste: arkusz utworzy funkcja authorize, a jego adres pokaże w dzienniku.",
+    "en": "Empty: the authorize function creates one and shows its address in the log."
+   }
+  }
+ ],
+ "note": {
+  "pl": "Zakładka „Budżet”, kolumny: data, kwota.",
+  "en": "Tab “Budget”, columns: date, amount."
+ },
+ "def": {
+  "grp": "SHEETS"
+ }
+}

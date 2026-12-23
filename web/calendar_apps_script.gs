@@ -3,7 +3,7 @@
 //   Deploy → New deployment → Web app, "Execute as: Me", "Who has access: Anyone".
 // The script runs in your account; the device gets only today's events, and only when it sends
 // the correct TOKEN (use a long random string – the device panel suggests one).
-// The script only reads data (it sends, changes and deletes nothing).
+// The script only reads data (it sends, changes and deletes nothing; the Google Sheets cards create their own new spreadsheet).
 // After pasting a new version with more services, choose the function "authorize" at the top and click
 // "Run" – Google then asks for the new permissions (deploying a new version alone does not ask).
 const TOKEN = '__TOKEN__';
@@ -18,6 +18,7 @@ function authorize() {
   //TASKS{
   Tasks.Tasklists.list({ maxResults: 1 });
   //}TASKS
+  if (typeof STORE !== 'undefined') STORE.authorize();
   if (typeof cards === 'function') cards();
   Logger.log('OK – access granted. Now: Deploy → Manage deployments → Edit → Version: New version.');
 }
@@ -54,6 +55,8 @@ function doGet(e) {
   if (p.tasks) res.tasks = tasks();
   //}TASKS
   if (p.cards) res.cards = cardList();
+  // Cards from the Store (panel → Modules); their part of the script is at the end of this file.
+  if (p.st && typeof STORE !== 'undefined') res.st = STORE.answer(e.parameters.st, p);
   return out(res);
 }
 

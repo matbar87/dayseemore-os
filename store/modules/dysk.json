@@ -1,0 +1,37 @@
+{
+ "id": "dysk",
+ "v": 1,
+ "order": 270,
+ "cat": "google",
+ "name": {
+  "pl": "Miejsce na koncie Google",
+  "en": "Google storage"
+ },
+ "about": {
+  "pl": "Ostrzega, gdy kończy się miejsce na Dysku, w Gmailu i Zdjęciach.",
+  "en": "Warns when Drive, Gmail and Photos are running out of space."
+ },
+ "source": {
+  "name": {
+   "pl": "Dysk Google",
+   "en": "Google Drive"
+  },
+  "url": "https://one.google.com/storage"
+ },
+ "every": 60,
+ "set": [
+  {
+   "id": "od",
+   "name": {
+    "pl": "Pokazuj od zajętości (%)",
+    "en": "Show from (% used)"
+   },
+   "def": "80",
+   "type": "number",
+   "min": 0
+  }
+ ],
+ "def": {
+  "grp": "DRIVE"
+ }
+}

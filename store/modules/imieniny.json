@@ -1,0 +1,25 @@
+{
+ "id": "imieniny",
+ "v": 1,
+ "order": 100,
+ "cat": "kalendarz",
+ "pl": 1,
+ "name": {
+  "pl": "Imieniny",
+  "en": "Polish name days"
+ },
+ "about": {
+  "pl": "Kto obchodzi dziś i jutro.",
+  "en": "Whose name day it is today and tomorrow."
+ },
+ "source": {
+  "name": "imieniny",
+  "url": "https://www.npmjs.com/package/imieniny",
+  "license": "MIT"
+ },
+ "every": 720,
+ "feed": "imieniny",
+ "def": {
+  "url": "imieniny/pl.json"
+ }
+}

@@ -60,9 +60,9 @@ void hide(Slot& s, const char* why) {
   TextUtil::copy(s.card->text, sizeof s.card->text, why);
 }
 
-void show(Slot& s, uint32_t until, JsonVariantConst base, JsonVariantConst step = JsonVariantConst()) {
+void show(Slot& s, uint32_t until, JsonVariantConst card) {
   Watch w(s);
-  Cards::fill(*s.card, base, step);
+  Cards::fill(*s.card, card);
   s.until = until;
 }
 
@@ -171,7 +171,6 @@ void run(int slot, uint32_t now) {
       const char* e = recipe(s, m, d.as<JsonVariantConst>(), t, now + s.every * 180UL + 600, shown);
       if (e) err = e, s.until = 0;
     } else {
-      JsonVariantConst step;
       uint32_t until = d["until"] | 0;
       for (JsonVariantConst a : d["at"].as<JsonArrayConst>()) {  // krok osi czasu, który obowiązuje teraz
         const uint32_t from = a[0] | 0;
@@ -181,12 +180,12 @@ void run(int slot, uint32_t now) {
           until = min(until, from + 900);
           break;
         }
-        step = a[1];
-        shown = !step.isNull();
+        shown = !a[1].isNull();
+        for (JsonPairConst kv : a[1].as<JsonObjectConst>()) d["card"][kv.key()] = kv.value();  // krok zmienia tylko te pola
       }
       if (until <= now) err = TR("brak aktualnych danych", "no current data");
       else if (d["card"].isNull()) shown = false;
-      else if (shown) show(s, until, d["card"], step);
+      else if (shown) show(s, until, d["card"]);
     }
   }
   s.error = err;
@@ -279,12 +278,22 @@ int Modules::googleMinutes() {
 }
 
 void Modules::googleQuery(String& q) {
+  bool any = false;
   for (int i = 0; i < MODULE_COUNT; i++) {
     if (!slots[i].google) continue;
+    any = true;
     JsonDocument m;
     parseJson(Files::read(path(i)).c_str(), m);
     q += F("&st=");
     q += m["g"] | "";
+  }
+  if (!any) return;
+  if (Lang::pl) q += F("&pl=1");
+  if (settings.locationSet()) {
+    q += F("&at=");
+    q += String(settings.lat, 2);
+    q += ',';
+    q += String(settings.lon, 2);
   }
 }
 

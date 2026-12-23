@@ -1,0 +1,57 @@
+{
+ "id": "nawyk",
+ "v": 1,
+ "order": 240,
+ "cat": "google",
+ "name": {
+  "pl": "Nawyk",
+  "en": "Habit"
+ },
+ "about": {
+  "pl": "Ile dni z rzędu, według dat wpisanych w arkuszu.",
+  "en": "Days in a row, from the dates entered in a sheet."
+ },
+ "source": {
+  "name": {
+   "pl": "Twój Arkusz Google",
+   "en": "your Google Sheet"
+  },
+  "url": "https://docs.google.com/spreadsheets/"
+ },
+ "every": 15,
+ "set": [
+  {
+   "id": "nazwa",
+   "name": {
+    "pl": "Nazwa na ekranie",
+    "en": "Name on screen"
+   },
+   "def": {
+    "pl": "Ćwiczenia",
+    "en": "Exercise"
+   },
+   "max": 24
+  },
+  {
+   "id": "arkusz",
+   "name": {
+    "pl": "Adres arkusza",
+    "en": "Spreadsheet address"
+   },
+   "def": "",
+   "empty": 1,
+   "max": 200,
+   "hint": {
+    "pl": "Puste: arkusz utworzy funkcja authorize, a jego adres pokaże w dzienniku.",
+    "en": "Empty: the authorize function creates one and shows its address in the log."
+   }
+  }
+ ],
+ "note": {
+  "pl": "Zakładka „Nawyk”, kolumna: data.",
+  "en": "Tab “Habit”, column: date."
+ },
+ "def": {
+  "grp": "SHEETS"
+ }
+}
