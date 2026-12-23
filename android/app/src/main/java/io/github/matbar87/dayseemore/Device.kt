@@ -118,7 +118,18 @@ class Device(private val app: Context, val id: String) {
         if (!Proto.atLeast(it.optString("version"), 0, 7)) throw LinkError(LinkError.Kind.OLD_FIRMWARE)
     }
 
-    fun loadSettings(): JSONObject = JSONObject(String(get("/api/settings"))).also { settings = it }
+    fun loadSettings(): JSONObject = JSONObject(String(get("/api/settings"))).also {
+        if (it.has("mods")) it.put("slots", Proto.slots(String(get("/api/modules"))))
+        settings = it
+    }
+
+    /** Czy ekran jest zainstalowany i włączony. */
+    fun shows(screen: Int): Boolean {
+        val s = settings
+        return s.optString("s${screen}_en", "1") == "1" && Proto.installed(
+            screen, s.optString("mods").toIntOrNull(), s.optString("mail_en") == "1", s.optString("tasks_en") == "1", s.optInt("slots")
+        )
+    }
 
     /** Zapis ustawień. Po zmianie hasła do panelu aplikacja od razu używa nowego. */
     fun save(fields: List<Pair<String, String>>) {
@@ -152,7 +163,7 @@ class Device(private val app: Context, val id: String) {
     }
 
     companion object {
-        private val KEEP = Regex("c_.*|rm\\d_name|s\\d+_en|scr_order|rot|brightness|night_(en|from|to|brt)|[ts][mw]_(mode|name)|hostname")
+        private val KEEP = Regex("c_.*|rm\\d_name|s\\d+_en|scr_order|mods|slots|mail_en|tasks_en|rot|brightness|night_(en|from|to|brt)|[ts][mw]_(mode|name)|hostname")
 
         fun link(net: Network?) = Link { url -> (net?.openConnection(url) ?: url.openConnection()) as HttpURLConnection }
 

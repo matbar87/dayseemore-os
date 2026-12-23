@@ -40,6 +40,11 @@ jobs:
       - name: Test formularzy multipart (serwer WWW z rdzenia, na PC)
         run: tools/test_web_form/run.sh
 
+      - name: Testy modułów ze Store i gotowych kart (przepisy, gotowe dane, atrapy usług Google)
+        run: |
+          tools/test_modules/run.sh
+          TZ=Europe/Warsaw node tools/test_cards/test.js
+
       - name: Testy bootloadera (zanik zasilania przy każdej operacji na flash, PC i QEMU)
         run: tools/test_boot/run.sh
 

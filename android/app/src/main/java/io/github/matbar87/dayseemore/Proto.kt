@@ -8,6 +8,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
+import org.json.JSONArray
 
 /** Formaty używane przez urządzenie. Bez zależności od Androida, żeby dało się je testować na komputerze. */
 object Proto {
@@ -141,7 +142,23 @@ object Proto {
     /** Następna wartość przycisku − albo +: co [step], z dorównaniem do jego wielokrotności. */
     fun step(v: Int, up: Boolean, step: Int) = if (up) (Math.floorDiv(v, step) + 1) * step else Math.floorDiv(v - 1, step) * step
 
-    const val SCREENS = 16
+    const val SCREENS = 24
+    /** Ekrany od tego numeru to moduły ze Store. */
+    private const val STORE = 16
+    /** Bit ustawienia „mods” potrzebny wbudowanemu ekranowi. */
+    private val NEEDS = mapOf(3 to 1, 5 to 1, 6 to 2, 9 to 8, 11 to 4, 12 to 16, 13 to 32)
+
+    /** Czy ekran jest zainstalowany. [mods] = null: firmware sprzed modułów, ma 16 ekranów. [slots]: zajęte miejsca modułów, bit na każde. */
+    fun installed(id: Int, mods: Int?, mail: Boolean, tasks: Boolean, slots: Int): Boolean = when {
+        id >= STORE -> mods != null && slots shr (id - STORE) and 1 == 1
+        mods == null -> true
+        id == 7 -> mail
+        id == 10 -> tasks
+        else -> NEEDS[id]?.let { mods and it != 0 } ?: true
+    }
+
+    /** /api/modules: osiem miejsc, wolne to null. */
+    fun slots(json: String): Int = JSONArray(json).let { a -> (0 until a.length()).sumOf { if (a.isNull(it)) 0 else 1 shl it } }
 
     /** Kolejność ekranów z ustawienia scr_order; brakujące na końcu, jak w firmware. */
     fun order(setting: String): List<Int> {

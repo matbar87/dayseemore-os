@@ -125,8 +125,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.9.1 | ≈608 000 (`.gz`: ≈427 000) |
-| Free for OTA while our firmware 0.9.1 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816). With our bootloader: all the free space in LittleFS |
+| Our firmware 0.10.0 | ≈612 000 (`.gz`: ≈430 000) |
+| Free for OTA while our firmware 0.10.0 runs (as long as it is ≤ 614 400) | 434 176 → the next version installs directly, and stock comes back as `.bin.gz` (363 816). With our bootloader: all the free space in LittleFS |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -139,6 +139,8 @@ Conclusions:
   ≤ ~610 KB. Versions up to 0.6.3 (≈670 KB) did not meet that and went **through the stock firmware**; version 0.7.0 fits
   with a ~25 KB margin. That is because the web panel (≈41 KB gzipped) moved to the file system, and TFT_eSPI, ESP8266mDNS
   and elliptic curves in TLS (Google scripts use RSA) were replaced by smaller code of our own or by nothing.
+* What does not have to be in the image is not: the panel sits in the file system, theme colours in the panel, Store modules are short
+  descriptions, and `sscanf` from the C library (3 KB, needed only to read the time zone) is replaced by `tz_scan.cpp`.
 * The panel in the file system is checked (size and MD5 stored in the firmware). When it is missing or from another version,
   a small page inside the firmware image answers at `/` and downloads it. Updating never depends on the panel.
 * **From the stock firmware only the `.bin.gz` can be installed** (the raw `.bin` exceeds 536 576 B). The biggest items in the
@@ -169,7 +171,7 @@ Conclusions:
 
 ## 7. Going back to the stock firmware
 
-1. Panel → Device → **Restore stock**. The browser downloads
+1. Panel → Settings → **Restore stock**. The browser downloads
    [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip),
    turns it into a `.gz` (the same compressed data, other headers) and sends it; the device checks the MD5 built into the panel.
 2. Without the panel or the internet: open `http://<device IP>/update` (or `http://192.168.4.1/update` in AP mode), choose the

@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.8.4. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.10.0. Language: **English by default**, Polish selectable in the panel (Settings → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.9.1.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.10.0.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -21,6 +21,11 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 
 ## Features
 
+* **modules and the Store**: a new device starts with the weather, clock, timer, stopwatch and custom cards; you add the rest in the panel →
+  **Modules**. Calendar, Gmail, tasks, Pomodoro, reminders, NBP rates, day of year, internet status and notifications are built in;
+  another 28 come from the [Store](https://github.com/matbar87/dayseemore-store): electricity price, aurora, public holidays, frosty windscreen, pollen,
+  Shelly and Tasmota plugs, parcels, trash collection… New ones appear without a firmware update, and you can write your own:
+  [docs/MODULES.md](docs/MODULES.md),
 * **two screen styles** (panel → Appearance) with the same data: *Ring* shows countdown progress, the time of day or
   today's events along the edge of the screen; in *Field* the top of the screen is a plane of color and a countdown is
   a level that drops with time,
@@ -36,7 +41,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   events on screen rotate every few seconds (1–6 s), refresh from every 5 min to once a day,
   automatic retry after a failed fetch (10/20 min), after 3 failures in a row a pause until refreshed in the panel,
 * **forecast for tomorrow and the day after** (own screen): description and icon, min/max, average daytime
-  temperature (9–18), chance and amount of rain, max wind; the same data in the panel (Weather, tomorrow also in Overview),
+  temperature (9–18), chance and amount of rain, max wind; the same data in the panel (Weather),
 * **next event** with a countdown to its start (own screen),
 * **Pomodoro**: focus sessions and breaks, daily goal, 7-day statistics; the end of a phase takes over the screen,
 * **Gmail** (optional, same script): new unread messages from today, sender and subject of the 3 newest,
@@ -71,7 +76,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 * **one-click return to stock**: the panel downloads the original firmware from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)
   and installs it (the device checks its MD5); a copy can also be stored on the device for later,
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
-  weather interval, ready-made themes (Amber by default) and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
+  weather interval, 17 ready-made themes (Amber by default) and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
   and in a file, color test (dark greys and theme line colors) with a choice of the panel's gamma curve (when a
   dark background glows too much or gets a tint),
@@ -128,12 +133,12 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.9.1.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.10.0.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
    (or your own `build/geekmagic_custom.bin.gz`).
-   The raw `.bin` (≈610 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈430 KB) fits.
+   The raw `.bin` (≈612 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈430 KB) fits.
 3. After the restart open `http://<IP>/` (or `http://dayseemore.local/`).
    If the device does not join your Wi-Fi, scan the QR codes on its screen (they join the `Dayseemore-Setup` network
    and open the panel).
@@ -143,7 +148,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
 ## Going back to stock
 
-Panel → **Device → Return to the stock firmware → Restore stock**: the browser downloads the original firmware from the
+Panel → **Settings → Return to the stock firmware → Restore stock**: the browser downloads the original firmware from the
 vendor's GitHub page and the device installs it. With no internet in the browser, download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip)
 beforehand and choose it at `http://<IP>/update` (no need to unpack it), or store a copy on the device
 (**Save a copy on the device**, 364 KB) and restore from it at any time.
@@ -152,12 +157,12 @@ beforehand and choose it at `http://<IP>/update` (no need to unpack it), or stor
 
 Since version 0.7.0 a new version fits next to the running one and installs **directly**:
 
-* panel → **Device → Software → Check for updates → Update** (file from GitHub, MD5 checked on the device),
+* panel → **Settings → Software → Check for updates → Update** (file from GitHub, MD5 checked on the device),
 * or manually: `http://<IP>/update` and the file `release/dayseemore-os-v<version>.bin.gz`.
 
 After the update the browser stores the matching panel on the device by itself.
 
-**Update protection** (since 0.9.0): panel → Device → **Update protection → Turn on protection** replaces the startup program
+**Update protection** (since 0.9.0): panel → Settings → **Update protection → Turn on protection** replaces the startup program
 of the device (the first 4 KB of the flash) with a [permanent one](bootloader/boot.c). From then on:
 
 * an installation cut off by a power failure starts again and finishes by itself,
@@ -171,7 +176,7 @@ so download `/backup/flash.bin` first. Without protection updates work as before
 
 **From version 0.6.3 or older** (≈670 KB, only ≈377 KB free) the first update still takes two steps:
 
-1. panel → Device → **Restore stock** (the copy stored on the device earlier), or upload
+1. panel → Settings → **Restore stock** (the copy stored on the device earlier), or upload
    the original `FW-Smalltv-Ultra-V9.0.50.bin` at `/update`,
 2. on the stock firmware's `/update` page upload the new `release/dayseemore-os-v<version>.bin.gz` (stock limit 536 KB).
 
@@ -179,7 +184,7 @@ Settings (`/custom/config.txt`) and the stock copy usually stay in the device me
 sometimes disappears after going through the stock firmware. The panel therefore keeps a copy of the settings
 (without passwords) in the browser and, when the device reports empty settings, offers to restore them with one
 click (including the calendar URL and token – the Apps Script does not need to change). The settings file can also
-be downloaded and loaded in panel → Device → Settings backup. `build.sh` tells you whether a version updates
+be downloaded and loaded in panel → Settings → Settings backup. `build.sh` tells you whether a version updates
 directly or needs this path.
 Details and the UART emergency procedure: [docs/ANALYSIS.md](docs/ANALYSIS.md#7-going-back-to-the-stock-firmware).
 
@@ -192,6 +197,7 @@ firmware/geekmagic_custom/   firmware code:
   ui.cpp                       screen choice and rotation, refresh, alarm, night mode, when to show a QR code (qr.cpp)
   weather.cpp, rain.cpp        Open-Meteo: forecast, air quality, rain for 2 hours
   cards.cpp, notify.cpp        custom cards and notifications
+  modules.cpp, expr.cpp        modules from the Store and the expressions in their recipes
   mqtt.cpp                     MQTT and Home Assistant discovery
   calendar.cpp, fx.cpp         Google (calendar, Gmail, Tasks via Apps Script), NBP exchange rates
   timers.cpp, schedule.cpp     timer, stopwatch, dates with repetition
@@ -210,6 +216,8 @@ tools/sim/                   PC screen simulator (render.sh -> docs/img/) and te
 tools/test_web_form/         multipart form test: the core's web server running on a PC (run.sh)
 tools/test_boot/             bootloader tests: a power cut at every flash operation, on a PC and in QEMU (run.sh)
 tools/test_cards/            tests of the ready-made cards on simulated Google services (node test.js)
+tools/test_modules/          module tests on a PC: recipes, ready data, Google cards (run.sh)
+tools/test_panel/            tests of the web panel in a browser with a simulated device and Store (run.sh)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/update_app.sh          checks the signed Android app and copies it into release/
@@ -218,7 +226,7 @@ build.sh                     build with settings matching the stock firmware (4M
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
 android/                     Dayseemore App for Android phones (Kotlin)
 tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
-docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT), CARDS.md (ready-made cards); Polish versions: *-PL.md
+docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT), CARDS.md (ready-made cards), MODULES.md (modules and the Store); Polish versions: *-PL.md
 ```
 
 ## Licence and disclaimer

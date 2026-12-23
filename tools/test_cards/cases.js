@@ -30,11 +30,13 @@ module.exports = ({ world, check, format }) => {
   one(w, 'odjazdy', { title: 'Odjazd: 4', value: '8:42', text: 'Centrum. Potem 8:54 (17) · Mapy Google' });
   one(w, 'odjazdy', null, '2026-12-23T22:00:00Z');
 
-  const pdgsz = s => ({ value: s.map((x, h) => ({ dtime: `2026-12-23 ${String(h).padStart(2, '0')}:00`, usage_fcst: x })) }), hours = f => Array(24).fill(0).map((_, h) => f(h));
+  // ceny za 15 minut w EUR/MWh; doba w Warszawie zaczyna się o 23:00 UTC, kurs 4 zł, więc 100 EUR/MWh = 40 gr/kWh
+  const ceny = f => ({ 'energy-charts': { unix_seconds: Array(96).fill(0).map((_, i) => Date.parse('2026-12-22T23:00:00Z') / 1000 + i * 900), price: Array(96).fill(0).map((_, i) => f(Math.floor(i / 4))) }, frankfurter: { rates: { PLN: 4 } } });
   w = world('pl', T); const net = (k, v) => { w.net = { [k]: v }; };
-  net('pdgsz', pdgsz(hours(h => h >= 16 && h < 19 ? 2 : h === 12 ? 0 : 1))); one(w, 'oszczedzaj', { title: 'Oszczędzaj prąd', value: '16-19', text: 'Odłóż pranie i zmywarkę na później. Dobra pora: 12-13' });
-  net('pdgsz', pdgsz(hours(h => h >= 10 && h < 14 ? 0 : 1))); one(w, 'oszczedzaj', { title: 'Dużo prądu w sieci', value: '10-14' });
-  net('pdgsz', pdgsz(hours(h => h < 7 ? 2 : 1))); one(w, 'oszczedzaj', null);
+  w.net = ceny(h => h >= 16 && h < 19 ? 200 : h === 12 ? 20 : 100); one(w, 'oszczedzaj', { title: 'Oszczędzaj prąd', value: '16-19', text: 'Odłóż pranie i zmywarkę na później. Dobra pora: 12-13' });
+  one(w, 'prad', { title: 'Prąd teraz', value: 40, unit: 'gr/kWh', mark: 8, text: 'najtaniej 11:00–13:00' });
+  w.net = ceny(h => h >= 10 && h < 14 ? -5 : 100); one(w, 'oszczedzaj', { title: 'Tani prąd', value: '10-14' });
+  w.net = ceny(h => h < 7 ? 300 : 100); one(w, 'oszczedzaj', null); w.net = ceny(() => null); one(w, 'oszczedzaj', null); one(w, 'prad', null);
   const hydro = (stan, o = {}) => [{ id_stacji: '1', stacja: 'Inna', rzeka: 'Bug', lat: '52', lon: '21', stan_wody: '10' }, { id_stacji: '152210170', stacja: 'Warszawa - Bulwary'.replace(' - ', '-'), rzeka: 'Wisła', lat: '52.2', lon: '21', stan_wody: stan, stan_wody_data_pomiaru: w.now.slice(0, 10) + ' ' + w.now.slice(11, 19), stan_ostrzegawczy: '700', stan_alarmowy: '750', ...o }];
   for (let h = 0; h < 30; h++) { w.now = new Date(Date.parse(T) + h * 36e5).toISOString().slice(0, 19) + 'Z'; net('/hydro', hydro(String(690 + h * 2))); one(w, 'rzeka', h ? h > 5 ? { mark: Math.min(h, 23), warn: 700 } : {} : { value: 690, text: 'zmianę pokażę później' }); }
   one(w, 'rzeka', { title: 'Wisła', value: 748, unit: 'cm', text: 'Ostrzeżenie, +46 cm w 23 h' });

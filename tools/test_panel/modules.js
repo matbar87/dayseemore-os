@@ -1,4 +1,4 @@
-// Testy widoku „Moduły” i menu panelu: STORE_DATA=<wynik store/build.js> node tools/test_panel/test.js   (potrzebny Playwright i ./build.sh albo tools/make_web.py)
+// Panel: menu, „Moduły” i „Ekrany”, instalowanie ze Store, skrypt Google, kopia ustawień (uruchamia run.sh). Jeden test: node modules.js <część nazwy>
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), vm = require('vm'), { open, ROOT } = require('./device.js');
 const OUT = process.env.SHOTS, CATALOG = JSON.parse(fs.readFileSync(path.join(process.env.STORE_DATA, 'catalog.json'))).modules;
 let n = 0, bad = 0;

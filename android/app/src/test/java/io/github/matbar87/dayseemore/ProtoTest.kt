@@ -45,11 +45,20 @@ class ProtoTest {
     }
 
     @Test fun screens() {
-        assertEquals((0..15).toList(), Proto.order(""))
-        assertEquals(listOf(3, 1, 0, 2), Proto.order("3,1,99,3").take(4)); assertEquals(16, Proto.order("3,1").size)
+        assertEquals((0..23).toList(), Proto.order(""))
+        assertEquals(listOf(3, 1, 0, 2), Proto.order("3,1,99,3").take(4)); assertEquals(24, Proto.order("3,1").size)
         val o = Proto.order("2,0,1")
-        assertEquals(0, Proto.neighbour(o, 2, 1) { true }); assertEquals(15, Proto.neighbour(o, 2, -1) { true })
+        assertEquals(0, Proto.neighbour(o, 2, 1) { true }); assertEquals(23, Proto.neighbour(o, 2, -1) { true })
         assertEquals(1, Proto.neighbour(o, 2, 1) { it == 1 }); assertEquals(2, Proto.neighbour(o, 2, 1) { false })
+    }
+
+    @Test fun installed() {
+        val all = 0 until Proto.SCREENS
+        assertEquals((0..15).toList(), all.filter { Proto.installed(it, null, false, false, 255) })  // firmware sprzed modułów
+        assertEquals(listOf(0, 1, 2, 4, 8, 14, 15), all.filter { Proto.installed(it, 0, false, false, 0) })
+        assertEquals((0..23).toList(), all.filter { Proto.installed(it, 127, true, true, 255) })
+        assertEquals(listOf(6, 7, 10, 16, 18), all.filter { Proto.installed(it, 2, true, true, 5) } - listOf(0, 1, 2, 4, 8, 14, 15).toSet())
+        assertEquals(5, Proto.slots("[{\"def\":{\"id\":\"prad\"}},null,{\"def\":{}},null,null,null,null,null]")); assertEquals(0, Proto.slots("[null,null]"))
     }
 
     @Test fun texts() {

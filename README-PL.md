@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.8.4. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.10.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Settings → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.9.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.10.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
@@ -21,6 +21,11 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
 ## Co potrafi
 
+* **moduły i Store**: nowe urządzenie ma na początku pogodę, zegar, minutnik, stoper i własne karty; resztę dodajesz w panelu →
+  **Moduły**. Kalendarz, Gmail, zadania, Pomodoro, przypomnienia, kursy NBP, dzień roku, status internetu i powiadomienia są wbudowane;
+  kolejne 28 pochodzi ze [Store](https://github.com/matbar87/dayseemore-store): cena prądu, zorza, święta, szyby rano, pyłki,
+  gniazdka Shelly i Tasmota, paczki, wywóz śmieci… Nowe pojawiają się bez aktualizacji firmware, można też napisać własny:
+  [docs/MODULES-PL.md](docs/MODULES-PL.md),
 * **dwa style ekranów** (panel → Wygląd) z tymi samymi danymi: *Obwód* pokazuje postęp odliczania, porę dnia albo
   dzisiejsze wydarzenia przy krawędzi ekranu; w *Polu* góra ekranu jest płaszczyzną koloru, a odliczanie to poziom,
   który opada razem z czasem,
@@ -36,7 +41,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   wydarzenia na ekranie zmieniają się co ustawioną liczbę sekund, odświeżanie co 5 min … raz na dobę,
   po awarii pobierania automatyczne ponowienie (10/20 min), po 3 awariach z rzędu pauza do odświeżenia w panelu,
 * **prognoza na jutro i pojutrze** (osobny ekran): opis i ikona, min/max, średnia temperatura w dzień (9–18),
-  prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda, a jutro także w Przeglądzie),
+  prawdopodobieństwo i suma opadów, maks. wiatr; te same dane w panelu (Pogoda),
 * **następne wydarzenie** z odliczaniem do startu (osobny ekran),
 * **Pomodoro**: sesje skupienia i przerwy, dzienny cel, statystyki z 7 dni; koniec fazy przejmuje ekran,
 * **Gmail** (opcjonalnie, ten sam skrypt): nowe nieprzeczytane z dziś, nadawca i temat 3 najnowszych,
@@ -71,7 +76,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   tylko na widocznej części; podgląd w panelu i aplikacji pokazuje dokładnie tę część,
 * **powrót do oryginału jednym kliknięciem**: panel pobiera oryginalny firmware z [repozytorium producenta](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)
   i go wgrywa (urządzenie sprawdza sumę MD5); kopię można też zapisać na urządzeniu na później,
-* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy (domyślnie Bursztyn)
+* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, 17 gotowych motywów (domyślnie Bursztyn)
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
   test kolorów (ciemne szarości i kolory linii z motywów) z wyborem krzywej gamma matrycy (gdy ciemne tło świeci
@@ -127,7 +132,7 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`release/dayseemore-os-v<wersja>.bin.gz`**
    (albo własny `build/geekmagic_custom.bin.gz`).
-   Surowy `.bin` (≈610 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈430 KB) się mieści.
+   Surowy `.bin` (≈612 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈430 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://dayseemore.local/`).
    Jeśli urządzenie nie połączy się z WiFi, zeskanuj kody QR z jego ekranu (łączą z siecią `Dayseemore-Setup`
    i otwierają panel).
@@ -137,7 +142,7 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 ## Powrót do oryginału
 
-Panel → **Urządzenie → Powrót do oryginalnego firmware → Przywróć oryginał**: przeglądarka pobierze oryginalny firmware
+Panel → **Ustawienia → Powrót do oryginalnego firmware → Przywróć oryginał**: przeglądarka pobierze oryginalny firmware
 ze strony producenta na GitHubie, a urządzenie go wgra. Bez internetu w przeglądarce pobierz wcześniej [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip)
 i wybierz go na stronie `http://<IP>/update` (nie trzeba go rozpakowywać) albo zapisz kopię na urządzeniu
 (**Zapisz kopię na urządzeniu**, 364 KB) i przywracaj z niej w dowolnej chwili.
@@ -146,12 +151,12 @@ i wybierz go na stronie `http://<IP>/update` (nie trzeba go rozpakowywać) albo 
 
 Od wersji 0.7.0 nowa wersja mieści się obok działającej i wgrywa się **bezpośrednio**:
 
-* panel → **Urządzenie → Oprogramowanie → Sprawdź aktualizację → Zaktualizuj** (plik z GitHuba, suma MD5 sprawdzana na urządzeniu),
+* panel → **Ustawienia → Oprogramowanie → Sprawdź aktualizację → Zaktualizuj** (plik z GitHuba, suma MD5 sprawdzana na urządzeniu),
 * albo ręcznie: `http://<IP>/update` i plik `release/dayseemore-os-v<wersja>.bin.gz`.
 
 Po aktualizacji przeglądarka sama zapisuje na urządzeniu pasujący panel.
 
-**Ochrona aktualizacji** (od 0.9.0): panel → Urządzenie → **Ochrona aktualizacji → Włącz ochronę** wymienia program startowy
+**Ochrona aktualizacji** (od 0.9.0): panel → Ustawienia → **Ochrona aktualizacji → Włącz ochronę** wymienia program startowy
 urządzenia (pierwsze 4 KB pamięci flash) na [stały](bootloader/boot.c). Od tej chwili:
 
 * instalacja przerwana brakiem prądu zaczyna się od nowa i sama się dokańcza,
@@ -165,7 +170,7 @@ pobierz `/backup/flash.bin`. Bez ochrony aktualizacje działają tak jak dotąd.
 
 **Z wersji 0.6.3 lub starszej** (≈670 KB, wolne tylko ≈377 KB) pierwsza aktualizacja idzie jeszcze w dwóch krokach:
 
-1. panel → Urządzenie → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
+1. panel → Ustawienia → **Przywróć oryginał** (kopia zapisana wcześniej na urządzeniu) albo wgraj
    oryginalny `FW-Smalltv-Ultra-V9.0.50.bin` przez `/update`,
 2. na stronie `/update` oryginału wgraj nowy `release/dayseemore-os-v<wersja>.bin.gz` (limit oryginału 536 KB).
 
@@ -173,7 +178,7 @@ Ustawienia (`/custom/config.txt`) i kopia oryginału zwykle zostają w pamięci 
 że po przejściu przez oryginał plik ustawień znika. Panel trzyma więc kopię ustawień (bez haseł) w przeglądarce
 i gdy urządzenie zgłosi puste ustawienia, proponuje ich przywrócenie jednym kliknięciem (m.in. adres i token
 kalendarza – skryptu Apps Script nie trzeba wtedy zmieniać). Plik z ustawieniami można też pobrać i wczytać
-w panelu → Urządzenie → Kopia ustawień. `build.sh` wypisuje, czy
+w panelu → Ustawienia → Kopia ustawień. `build.sh` wypisuje, czy
 dana wersja zaktualizuje się bezpośrednio, czy wymaga drogi przez oryginał.
 Szczegóły i procedura awaryjna przez UART: [docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md#7-powrót-do-oryginalnego-firmware).
 
@@ -186,6 +191,7 @@ firmware/geekmagic_custom/   kod firmware:
   ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny, kiedy pokazać kod QR (qr.cpp)
   weather.cpp, rain.cpp        Open-Meteo: prognoza, jakość powietrza, deszcz na 2 godziny
   cards.cpp, notify.cpp        własne karty i powiadomienia
+  modules.cpp, expr.cpp        moduły ze Store i wyrażenia w ich przepisach
   mqtt.cpp                     MQTT i wykrywanie w Home Assistant
   timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
   settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
@@ -203,6 +209,8 @@ tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/) i t
 tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uruchomiony na PC (run.sh)
 tools/test_boot/             testy bootloadera: zanik zasilania przy każdej operacji na flash, na PC i w QEMU (run.sh)
 tools/test_cards/            testy gotowych kart na atrapach usług Google (node test.js)
+tools/test_modules/          testy modułów na PC: przepisy, gotowe dane, karty Google (run.sh)
+tools/test_panel/            testy panelu w przeglądarce z udawanym urządzeniem i Store (run.sh)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
@@ -211,7 +219,7 @@ build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
 android/                     Dayseemore App na telefony z Androidem (Kotlin)
 tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
-docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT), CARDS.md (gotowe karty); wersje polskie: *-PL.md
+docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT), CARDS.md (gotowe karty), MODULES.md (moduły i Store); wersje polskie: *-PL.md
 ```
 
 ## Licencja i zastrzeżenia

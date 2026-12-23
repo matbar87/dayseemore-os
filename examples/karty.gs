@@ -1,6 +1,6 @@
 // Dayseemore OS – gotowe własne karty: Kalendarz i Mapy Google oraz otwarte dane, bez kluczy.
 // Instalacja: docs/CARDS-PL.md (English version of the cards: examples/cards.gs, docs/CARDS.md).
-// Źródła: PSE S.A.; Deutscher Wetterdienst przez Bright Sky (CC BY 4.0, dane przetworzone); NOAA SWPC; nextbike (CC0);
+// Źródła: Bundesnetzagentur | SMARD.de przez energy-charts.info (CC BY 4.0, dane przetworzone), kurs EBC przez frankfurter.dev; Deutscher Wetterdienst przez Bright Sky (CC BY 4.0, dane przetworzone); NOAA SWPC; nextbike (CC0);
 // Open-Meteo.com (CC BY 4.0, do użytku niekomercyjnego, dane przetworzone).
 // Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy.
 // Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone.
@@ -29,6 +29,18 @@ const data = d => d.getDate() + ' ' + MIESIACE[d.getMonth()];      // d: doba be
 const dzien = t => { const [r, m, d] = t.slice(0, 10).split('-').map(Number); return new Date(r, m - 1, d); };
 const tekst = s => String(s).replace(/[^\u0020-\u007e]/g, c => 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°·–µ³−'.indexOf(c) >= 0 ? c : c.normalize('NFD').replace(/[^\u0020-\u007e]/g, '')).trim();   // ekran nie ma emoji ani liter spoza polskiego
 const godziny = (a, b) => a + ':00–' + b + ':00';
+// Ceny prądu na giełdzie na dziś, godzina po godzinie w gr/kWh. Dane: Bundesnetzagentur | SMARD.de przez energy-charts.info (CC BY 4.0), kurs EBC.
+const cenyAdresy = t => ['https://api.energy-charts.info/price?bzn=PL&start=' + czas(t, 'yyyy-MM-dd') + '&end=' + czas(t, 'yyyy-MM-dd'), 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=PLN'];
+const cenyPradu = ([d, kurs], t) => {
+  const suma = Array(24).fill(0), ile = Array(24).fill(0), dzis = czas(t, 'yyyy-MM-dd'), ceny = [];
+  d.unix_seconds.forEach((s, i) => {
+    const x = new Date(s * 1000), h = Number(czas(x, 'H'));
+    if (d.price[i] !== null && czas(x, 'yyyy-MM-dd') === dzis) { suma[h] += d.price[i] * kurs.rates.PLN / 10; ile[h]++; }   // EUR/MWh -> gr/kWh
+  });
+  if (!ile[Number(czas(t, 'H'))]) return null;
+  suma.forEach((s, h) => ceny.push(ile[h] ? Math.round(s / ile[h]) : ceny[h - 1] || 0));   // doba ze zmianą czasu nie ma godziny 2
+  return ceny;
+};
 
 // Karta: minuty = jak długo wynik jest ważny (najdalej do pełnej godziny, do 60), adresy = skąd dane z internetu,
 // rob = z danych robi kartę (null = nie pokazuj). Własne karty możesz dopisać w innym pliku jako const MOJE_KARTY = { nazwa: {…} }.
@@ -106,24 +118,25 @@ const KARTY_ZRODLA = {
     }
   },
 
-  // Godziny szczytu ogłoszone przez PSE (Energetyczny Kompas); zwykle nie ma czego pokazać. Dane: PSE S.A.
+  // Godziny, w których prąd na giełdzie jest dziś wyraźnie droższy albo tańszy niż średnio; zwykle nie ma czego pokazać. Dane jak w „prad”.
   oszczedzaj: {
-    minuty: 30,
-    adresy: t => ['https://api.raporty.pse.pl/api/pdgsz?$filter=' + encodeURIComponent('business_date eq ') + '%27' + czas(t, 'yyyy-MM-dd') + '%27' + encodeURIComponent(' and is_active eq true')],
-    rob: ([d], t) => {
-      const stan = [], teraz = Number(czas(t, 'H'));   // 0 = warto zużywać, 1 = normalnie, 2 = warto oszczędzać, 3 = trzeba ograniczać
-      d.value.forEach(x => stan[Number(x.dtime.slice(11, 13))] = x.usage_fcst);
+    minuty: 60,
+    adresy: cenyAdresy,
+    rob: (d, t) => {
+      const ceny = cenyPradu(d, t), teraz = Number(czas(t, 'H'));
+      if (!ceny) return null;
+      const srednia = ceny.reduce((a, b) => a + b, 0) / 24;
       const zakres = jaki => {
         let a = teraz;
-        while (a < 24 && !(stan[a] !== undefined && jaki(stan[a]))) a++;
+        while (a < 24 && !jaki(ceny[a])) a++;
         let b = a;
-        while (b < 24 && stan[b] !== undefined && jaki(stan[b])) b++;
+        while (b < 24 && jaki(ceny[b])) b++;
         return a < 24 ? a + '-' + b : null;
       };
-      const szczyt = zakres(x => x >= 2), nadmiar = zakres(x => x === 0);
-      if (!szczyt && !nadmiar) return null;
-      return szczyt ? { title: 'Oszczędzaj prąd', value: szczyt, text: 'Odłóż pranie i zmywarkę na później' + (nadmiar ? '. Dobra pora: ' + nadmiar : '') }
-        : { title: 'Dużo prądu w sieci', value: nadmiar, text: 'Dobra pora na pranie, zmywarkę i ładowanie' };
+      const drogo = zakres(x => x > srednia * 1.35), tanio = zakres(x => x < srednia * 0.5);
+      if (!drogo && !tanio) return null;
+      return drogo ? { title: 'Oszczędzaj prąd', value: drogo, text: 'Odłóż pranie i zmywarkę na później' + (tanio ? '. Dobra pora: ' + tanio : '') }
+        : { title: 'Tani prąd', value: tanio, text: 'Dobra pora na pranie, zmywarkę i ładowanie' };
     }
   },
 
@@ -151,21 +164,19 @@ const KARTY_ZRODLA = {
     }
   },
 
-  // Cena prądu na rynku (RCE) – dla taryf dynamicznych i prosumentów. Dane: PSE S.A.
+  // Cena prądu na giełdzie, bez podatków i opłat – dla taryf dynamicznych. Dane: Bundesnetzagentur | SMARD.de (CC BY 4.0).
   prad: {
-    minuty: 15,
-    adresy: t => ['https://api.raporty.pse.pl/api/rce-pln?$filter=' + encodeURIComponent('business_date eq ') + '%27' + czas(t, 'yyyy-MM-dd') + '%27'],
-    rob: ([d], t) => {
-      const suma = Array(24).fill(0), ile = Array(24).fill(0);
-      d.value.forEach(x => { const h = parseInt(x.period, 10); suma[h] += x.rce_pln / 10; ile[h]++; });  // zł/MWh -> gr/kWh
-      const ceny = [], teraz = Number(czas(t, 'H'));
-      suma.forEach((s, h) => ceny.push(ile[h] ? Math.round(s / ile[h]) : ceny[h - 1] || 0));  // doba ze zmianą czasu nie ma godziny 2
+    minuty: 60,
+    adresy: cenyAdresy,
+    rob: (d, t) => {
+      const ceny = cenyPradu(d, t), teraz = Number(czas(t, 'H'));
+      if (!ceny) return null;
       let tanio = -1;
       for (let h = teraz; h < 23; h++) if (tanio < 0 || ceny[h] + ceny[h + 1] < ceny[tanio] + ceny[tanio + 1]) tanio = h;
       return {
         title: 'Prąd teraz', value: ceny[teraz], unit: 'gr/kWh', chart: ceny, mark: teraz,
         warn: ceny.slice().sort((a, b) => a - b)[18],
-        text: tanio < 0 ? 'cena rynkowa RCE' : tanio === teraz ? 'teraz jest najtaniej' : 'najtaniej ' + godziny(tanio, tanio + 2)
+        text: tanio < 0 ? 'cena giełdowa' : tanio === teraz ? 'teraz jest najtaniej' : 'najtaniej ' + godziny(tanio, tanio + 2)
       };
     }
   },

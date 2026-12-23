@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testy na PC: ustawienia, harmonogramy, mDNS, MQTT, deszcz, wybór ekranu, odświeżanie ekranów, ikony pogody, obraz na matrycy i podgląd (z wykrywaniem wyjścia poza bufor).
+# Testy na PC: ustawienia, harmonogramy, strefy czasowe, mDNS, MQTT, deszcz, wybór ekranu, odświeżanie ekranów, ikony pogody, obraz na matrycy i podgląd (z wykrywaniem wyjścia poza bufor).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FW="$ROOT/firmware/geekmagic_custom"
@@ -17,9 +17,11 @@ CC=(g++ -std=c++17 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=u
 "${CC[@]}" -O1 "$ROOT"/tools/sim/{test_icons,host_canvas}.cpp "$FW"/screen*.cpp \
   "$FW"/{schedule,fonts,font_render,canvas_raster,rain_calc,qr}.cpp -o "$T/icons" &
 "${CC[@]:0:5}" -I"$ROOT/tools/sim/settings" "${CC[@]:5}" "$ROOT/tools/sim/test_settings.cpp" "$FW"/{settings,files,schedule}.cpp -o "$T/settings" &
-wait %1; wait %2; wait %3; wait %4; wait %5; wait %6; wait %7
+"${CC[@]}" "$ROOT/tools/sim/test_tz.cpp" "$FW/tz_scan.cpp" -o "$T/tz" &
+wait %1; wait %2; wait %3; wait %4; wait %5; wait %6; wait %7; wait %8
 "$T/settings"
 "$T/schedule"
+"$T/tz" "$ROOT/web/panel.html"
 "$T/proto"
 "$T/ui"
 "$T/ui" wifi

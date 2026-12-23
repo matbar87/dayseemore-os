@@ -5,6 +5,9 @@
 Cards that fill the "Custom cards" screen with data from your Google account and from open data services. No API keys.
 You need the calendar script from [CALENDAR.md](CALENDAR.md), already connected to the device.
 
+The same cards can be installed without any code: panel → **Modules** ([MODULES.md](MODULES.md)). There you fill in the settings in a form and every card has
+its own screen. The files on this page are for those who want to change the code or show many cards on one screen.
+
 There are two separate sets, use one of them:
 
 * **English, for any country**: the `cards….gs` files, described on this page,
@@ -48,7 +51,7 @@ the device gets the first 6 that are not hidden.
 ## Installation
 
 1. Open your calendar project at [script.google.com](https://script.google.com). If the calendar script in it comes from a panel older
-   than 0.8.3, first paste the current one (panel → **Device → Google account**).
+   than 0.8.3, first paste the current one (panel → **Settings → Google account**).
 2. **Files + → Script**, name it `Cards`. Delete what is there and paste the whole [cards.gs](../examples/cards.gs)
    (on GitHub: the **Copy raw file** button). Remove your own `cards()` function if you have one: there can be only one.
 3. Add each add-on the same way, as a separate file, and do what the table above says.

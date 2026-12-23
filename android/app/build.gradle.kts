@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.matbar87.dayseemore"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
     }
 
     // basic: instaluje się prosto z pliku. full: dodatkowo powiadomienia z telefonu (przez adb albo Google Play).

@@ -29,9 +29,10 @@ tylko to, co jest w kodzie: dzisiejsze wydarzenia. Kod jest krótki – możesz 
 | `…&mail=1` (gdy włączony Gmail) | dokłada liczbę nieprzeczytanych wiadomości z dziś (do 100) i wszystkich w Odebranych oraz nadawcę i temat 3 najnowszych z dziś |
 | `…&tasks=1` (gdy włączone zadania) | dokłada zadania Google Tasks: na dziś, zaległe (max 5 tytułów), liczbę otwartych i najbliższy termin |
 | `…&cards=1` (gdy włączone własne karty) | dokłada wynik Twojej funkcji `cards()` z osobnego pliku projektu – patrz [INTEGRATIONS-PL.md](INTEGRATIONS-PL.md#własne-karty) |
+| `…&st=id~ustawienia` (karty Google ze Store) | dokłada po jednej karcie na każdy zainstalowany moduł; urządzenie podaje też język (`pl=1`) i przybliżone położenie (`at=52.23,21.01`) – patrz [MODULES-PL.md](MODULES-PL.md) |
 
-Panel wstawia do skryptu tylko te części, które są włączone (Gmail, zadania) – bez nich Google nie prosi
-o dostęp do poczty ani zadań.
+Panel wstawia do skryptu tylko te części, których potrzebują zainstalowane moduły – bez Gmaila i zadań Google nie prosi
+o dostęp do nich.
 
 **Zadania (Google Tasks)** wymagają włączenia usługi zaawansowanej: w edytorze Apps Script po lewej
 **Usługi +** → **Google Tasks API** → **Dodaj**. Potem uruchom funkcję `authorize` i wdróż nową wersję (poniżej). Termin zadania
@@ -42,9 +43,9 @@ Bez poprawnego tokenu skrypt odpowiada tylko `{"error":"wrong token"}`.
 
 ## Krok po kroku
 
-1. **Otwórz panel urządzenia** → **Urządzenie** → karta **Konto Google**. Panel wylosował już **token** –
-   zostaw go albo kliknij „Losuj nowy”. Jeśli chcesz Gmail lub zadania, włącz je najpierw w zakładkach
-   **Gmail** / **Zadania** – skrypt zawiera tylko włączone usługi.
+1. **Otwórz panel urządzenia** → **Ustawienia** → karta **Konto Google**. Panel wylosował już **token** –
+   zostaw go albo kliknij „Losuj nowy”. Jeśli chcesz Gmail, zadania albo karty Google ze Store,
+   zainstaluj je najpierw w **Moduły** – skrypt zawiera tylko to, czego potrzebują zainstalowane moduły.
 2. Kliknij **Kopiuj skrypt** (skrypt ma już wpisany ten token).
 3. Wejdź na **https://script.new** (albo script.google.com → *Nowy projekt*), zaloguj się kontem,
    którego kalendarz chcesz pokazywać. Nazwij projekt, np. „SmallTV kalendarz”.
@@ -72,7 +73,7 @@ Sprawdzenie w przeglądarce (zamiast `TOKEN` wpisz swój token):
 
 ## Zmiany i utrzymanie
 
-* **Zmiana kodu lub tokenu, włączenie Gmaila lub zadań**: wklej nową wersję, zapisz, uruchom funkcję
+* **Zmiana kodu lub tokenu, instalacja Gmaila, zadań albo karty Google z nową usługą**: wklej nową wersję, zapisz, uruchom funkcję
   **authorize** (tylko tak Google zapyta o nowe uprawnienia – samo wdrożenie nowej wersji o nie nie pyta,
   a skrypt kończy się wtedy błędem „Nie masz uprawnień…”), potem **Wdróż → Zarządzaj wdrożeniami →
   ołówek → Wersja: Nowa wersja → Wdróż**. Adres `/exec` zostaje ten sam. (Samo zapisanie kodu nie zmienia
@@ -95,7 +96,7 @@ Sprawdzenie w przeglądarce (zamiast `TOKEN` wpisz swój token):
   a kod skryptu możesz zmienić tylko Ty. Dla Gmaila Google wymaga szerokiego uprawnienia do poczty
   (inaczej się nie da w Apps Script), ale skrypt tylko czyta – nic nie wysyła, nie zmienia ani nie usuwa.
 * Token jest zapisany w urządzeniu i widoczny w panelu – jeśli inni domownicy nie powinni go znać,
-  ustaw **hasło panelu** (Urządzenie → Hasło panelu).
+  ustaw **hasło panelu** (Ustawienia → Hasło panelu).
 * Urządzenie łączy się przez HTTPS i **sprawdza certyfikat** Google (Google Trust Services: GTS Root R1/R4,
   ważne do 2036 r.). Gdyby Google zmienił urząd certyfikacji, kalendarz pokaże błąd TLS – pomoże
   aktualizacja firmware.

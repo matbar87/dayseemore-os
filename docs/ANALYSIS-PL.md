@@ -125,8 +125,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.9.1 | ≈608 000 (`.gz`: ≈427 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.9.1 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
+| Nasz firmware 0.10.0 | ≈612 000 (`.gz`: ≈430 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.10.0 (dopóki ma ≤ 614 400) | 434 176 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -139,6 +139,8 @@ Wnioski:
   ≤ ~610 KB. Wersje do 0.6.3 (≈670 KB) tego nie spełniały i szły **przez oryginał**; wersja 0.7.0 mieści się z zapasem ~25 KB.
   Zmieściła się dzięki temu, że panel WWW (≈41 KB po gzip) przeniósł się do pamięci plików, a TFT_eSPI, ESP8266mDNS
   i krzywe eliptyczne w TLS (skrypty Google używają RSA) zastąpił własny, mniejszy kod albo nic.
+* Czego nie musi być w obrazie, tego w nim nie ma: panel leży w pamięci plików, kolory motywów w panelu, moduły ze Store to krótkie
+  opisy, a `sscanf` z biblioteki C (3 KB, potrzebne tylko do odczytu strefy czasowej) zastępuje `tz_scan.cpp`.
 * Panel w pamięci plików jest sprawdzany (rozmiar i MD5 zapisane w firmware). Gdy go nie ma albo jest z innej wersji,
   pod adresem `/` działa mała strona z obrazu firmware, która go pobiera. Aktualizacja nigdy nie zależy od panelu.
 * **Z oryginału wgrywamy wyłącznie `.bin.gz`** (surowy `.bin` przekracza 536 576 B). Największe pozycje w obrazie:
@@ -169,7 +171,7 @@ Wnioski:
 
 ## 7. Powrót do oryginalnego firmware
 
-1. Panel → Urządzenie → **Przywróć oryginał**. Przeglądarka pobiera
+1. Panel → Ustawienia → **Przywróć oryginał**. Przeglądarka pobiera
    [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip),
    zamienia go w `.gz` (te same skompresowane dane, inne nagłówki) i wysyła; urządzenie sprawdza sumę MD5 wpisaną w panel.
 2. Bez panelu albo internetu: otwórz `http://<IP urządzenia>/update` (albo `http://192.168.4.1/update` w trybie AP), wybierz `.zip`

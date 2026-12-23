@@ -43,8 +43,8 @@ void parseCodes() {
 bool fetchOne(const char* code, FxItem& it, String& err) {
   const bool gold = !strcmp_P(code, PSTR("GOLD"));
   char url[96];
-  if (gold) snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/cenyzlota/last/%d/?format=json"), FxItem::HIST);
-  else snprintf_P(url, sizeof url, PSTR("http://api.nbp.pl/api/exchangerates/rates/A/%s/last/%d/?format=json"), code, FxItem::HIST);
+  if (gold) snprintf_P(url, sizeof url, PSTR("https://api.nbp.pl/api/cenyzlota/last/%d/?format=json"), FxItem::HIST);
+  else snprintf_P(url, sizeof url, PSTR("https://api.nbp.pl/api/exchangerates/rates/A/%s/last/%d/?format=json"), code, FxItem::HIST);
   JsonDocument filter;
   if (gold) {
     filter[0]["data"] = true;
@@ -54,7 +54,15 @@ bool fetchOne(const char* code, FxItem& it, String& err) {
     filter["rates"][0]["mid"] = true;
   }
   JsonDocument doc;
-  const String e = httpJson(url, doc, filter);
+  // NBP od sierpnia 2025 obsługuje tylko HTTPS. Bez sprawdzania certyfikatu, bo to publiczne dane; zwykłe HTTP jest na wypadek,
+  // gdyby zabrakło pamięci na TLS albo serwer wymagał nowszego szyfrowania.
+  String e = httpsJson(url, nullptr, doc, nullptr, nullptr, filter);
+  if (e.length() && !e.endsWith(F(" 404"))) {
+    String plain(url);
+    plain.remove(4, 1);
+    doc.clear();
+    if (!httpJson(plain, doc, filter, 4000).length()) e = "";
+  }
   if (e.length()) {
     err = code;
     err += F(": ");

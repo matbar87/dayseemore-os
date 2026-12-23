@@ -28,9 +28,10 @@ returns: today's events. The code is short – you can read it (`web/calendar_ap
 | `…&mail=1` (Gmail enabled) | adds the number of unread messages from today (up to 100) and in the whole Inbox, plus sender and subject of the 3 newest from today |
 | `…&tasks=1` (tasks enabled) | adds Google Tasks: for today, overdue (max 5 titles), number of open tasks and the nearest due date |
 | `…&cards=1` (custom cards enabled) | adds the result of your `cards()` function from a separate project file – see [INTEGRATIONS.md](INTEGRATIONS.md#custom-cards) |
+| `…&st=id~settings` (Google cards from the Store) | adds one card for each installed module; the device also sends its language (`pl=1`) and approximate location (`at=52.23,21.01`) – see [MODULES.md](MODULES.md) |
 
-The panel puts into the script only the parts that are enabled (Gmail, tasks) – without them Google does
-not ask for access to your mail or tasks.
+The panel puts into the script only the parts the installed modules need – without Gmail or tasks Google does
+not ask for access to them.
 
 **Tasks (Google Tasks)** need an advanced service: in the Apps Script editor, on the left,
 **Services +** → **Google Tasks API** → **Add**. Then run the `authorize` function and deploy a new version (below).
@@ -41,9 +42,9 @@ Without the correct token the script only answers `{"error":"wrong token"}`.
 
 ## Step by step
 
-1. **Open the device panel** → **Device** → the **Google account** card. The panel has already generated a
-   **token** – keep it or click "Generate new". If you want Gmail or tasks, turn them on first in the
-   **Gmail** / **Tasks** tabs – the script contains only the enabled services.
+1. **Open the device panel** → **Settings** → the **Google account** card. The panel has already generated a
+   **token** – keep it or click "Generate new". If you want Gmail, tasks or Google cards from the Store,
+   install them first in **Modules** – the script contains only what the installed modules need.
 2. Click **Copy script** (the token is already in it).
 3. Go to **https://script.new** (or script.google.com → *New project*) and sign in with the account whose
    calendar you want to show. Name the project, e.g. "SmallTV calendar".
@@ -71,7 +72,7 @@ Check in a browser (put your token instead of `TOKEN`):
 
 ## Changes and upkeep
 
-* **Changing the code or the token, enabling Gmail or tasks**: paste the new version, save, run the
+* **Changing the code or the token, installing Gmail, tasks or a Google card with a new service**: paste the new version, save, run the
   **authorize** function (this is the only way Google asks for new permissions – deploying a new version
   does not, and the script then fails with "You do not have permission to call…"), then **Deploy → Manage
   deployments → pencil → Version: New version → Deploy**. The `/exec` address stays the same. (Saving the code
@@ -95,7 +96,7 @@ Check in a browser (put your token instead of `TOKEN`):
   "wrong token", and only you can change its code. For Gmail, Google requires a broad mail permission
   (Apps Script has no narrower one), but the script only reads – it sends, changes and deletes nothing.
 * The token is stored on the device and visible in the panel – if others at home should not know it,
-  set a **panel password** (Device → Panel password).
+  set a **panel password** (Settings → Panel password).
 * The device connects over HTTPS and **checks Google's certificate** (Google Trust Services: GTS Root R1/R4,
   valid until 2036). If Google changed its certificate authority, the calendar would show a TLS error –
   a firmware update would fix it.

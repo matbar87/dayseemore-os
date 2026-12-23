@@ -97,9 +97,9 @@ async function check(){
  if(my!==seq)return;
  errs.forEach(e=>L(e,'bad'));
  if(tooBig&&OUR(info.fw)){
-  L(P('Wgraj go w dwóch krokach (bezpiecznie): 1) wróć do oryginału (panel: Urządzenie → Powrót do oryginalnego firmware), '+
+  L(P('Wgraj go w dwóch krokach (bezpiecznie): 1) wróć do oryginału (panel: Ustawienia → Powrót do oryginalnego firmware), '+
     '2) na stronie aktualizacji oryginału (http://'+location.host+'/update) wgraj ten plik .bin.gz. Ustawienia tego firmware zostaną zachowane.',
-    'Flash it in two (safe) steps: 1) return to stock (panel: Device → Return to the stock firmware), '+
+    'Flash it in two (safe) steps: 1) return to stock (panel: Settings → Return to the stock firmware), '+
     '2) on the stock update page (http://'+location.host+'/update) upload this .bin.gz file. This firmware\'s settings are kept.'),'warn');
   return L(P('Nie można wgrać tego pliku tutaj. Obecny firmware pozostaje bez zmian.','This file cannot be flashed here. The current firmware stays unchanged.'),'bad');
  }

@@ -5,6 +5,9 @@
 Karty na ekran „Własne karty”: dane z Twojego konta Google i z otwartych serwisów, bez kluczy. Potrzebny jest skrypt
 kalendarza z [CALENDAR-PL.md](CALENDAR-PL.md), połączony już z urządzeniem.
 
+Te same karty zainstalujesz bez kodu: panel → **Moduły** ([MODULES-PL.md](MODULES-PL.md)). Ustawienia wpisujesz w formularzu, a każda karta ma
+własny ekran. Pliki z tej strony są dla osób, które chcą zmieniać kod albo pokazywać wiele kart na jednym ekranie.
+
 Są dwa osobne zestawy, wybierz jeden:
 
 * **polski**: pliki `karty….gs`, opisane na tej stronie,
@@ -26,8 +29,8 @@ urządzenie dostaje 6 pierwszych, które nie są ukryte.
 | `odliczanie` | ile dni do wydarzenia | brak wydarzenia z `#odlicz` w tytule albo opisie | Kalendarz Google |
 | `tydzien` | godziny spotkań w tym tygodniu, dzień po dniu | brak spotkań | kalendarze wybrane w panelu |
 | `odjazdy` | najbliższy autobus, tramwaj lub pociąg między dwoma adresami | poza ustawionymi godzinami | Mapy Google |
-| `prad` | cena rynkowa (RCE) w tej godzinie, najtańsze 2 godziny | – | PSE S.A. |
-| `oszczedzaj` | godziny szczytu, w których warto oszczędzać prąd, albo nadmiaru energii | zwykły dzień | PSE S.A. |
+| `prad` | cena giełdowa w tej godzinie, najtańsze 2 godziny; bez podatków i opłat | brak cen na dziś | Bundesnetzagentur \| SMARD.de |
+| `oszczedzaj` | godziny, w których prąd na giełdzie jest dziś wyraźnie droższy albo tańszy niż średnio | zwykły dzień | Bundesnetzagentur \| SMARD.de |
 | `ostrzezenia` | ostrzeżenie meteorologiczne dla powiatu | brak ostrzeżeń | IMGW-PIB |
 | `szyby` | czy rano trzeba skrobać szyby | rano powyżej 5 °C | DWD przez Bright Sky |
 | `pranie` | w jakich godzinach pranie wyschnie na dworze | – | DWD przez Bright Sky |
@@ -50,7 +53,7 @@ urządzenie dostaje 6 pierwszych, które nie są ukryte.
 ## Instalacja
 
 1. Otwórz projekt kalendarza na [script.google.com](https://script.google.com). Jeśli skrypt kalendarza pochodzi z panelu starszego
-   niż 0.8.3, najpierw wklej aktualny (panel → **Urządzenie → Konto Google**).
+   niż 0.8.3, najpierw wklej aktualny (panel → **Ustawienia → Konto Google**).
 2. **Pliki + → Skrypt**, nazwa `Karty`. Usuń to, co tam jest, i wklej całą zawartość [karty.gs](../examples/karty.gs)
    (na GitHubie: przycisk **Copy raw file**). Jeśli masz już własną funkcję `cards()`, usuń ją: może być tylko jedna.
 3. Dodatki wklej tak samo, każdy jako osobny plik, i zrób to, co podaje tabela wyżej.
@@ -113,6 +116,6 @@ Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badaw
 Regulamin IMGW-PIB pozwala bezpłatnie używać danych do celów prywatnych.
 
 Lista imienin: pakiet npm [imieniny](https://www.npmjs.com/package/imieniny) (MIT), skrócona i poprawiona ·
-PSE S.A. · Deutscher Wetterdienst przez [Bright Sky](https://brightsky.dev) (CC BY 4.0, dane przetworzone) ·
+ceny prądu: Bundesnetzagentur \| SMARD.de przez [Energy-Charts](https://energy-charts.info) (CC BY 4.0, dane przetworzone), kurs EBC przez [Frankfurter](https://frankfurter.dev) · Deutscher Wetterdienst przez [Bright Sky](https://brightsky.dev) (CC BY 4.0, dane przetworzone) ·
 [NOAA SWPC](https://www.swpc.noaa.gov) (domena publiczna) · nextbike (CC0) ·
 [Open-Meteo](https://open-meteo.com) (CC BY 4.0, tylko do użytku niekomercyjnego, dane przetworzone).

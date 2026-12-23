@@ -6,7 +6,7 @@
 
 | Plik | Co to jest | Kiedy go użyć |
 |---|---|---|
-| **`dayseemore-os-v0.9.1.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
+| **`dayseemore-os-v0.10.0.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
 | `panel.gz` | panel WWW tej wersji, trzymany w pamięci plików urządzenia | przeglądarka instaluje go sama; ręcznie tylko, gdy nie ma ona internetu |
 | `latest.json` | wersja, rozmiar i MD5 | czyta go panel przy sprawdzaniu aktualizacji |
 | `SHA256SUMS.txt` | sumy SHA-256 firmware i panelu | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
@@ -15,7 +15,7 @@
 | *(nie ma go w repozytorium)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | oryginalny firmware GeekMagic 9.0.50 – pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) | **powrót do oryginału**, gdy przeglądarka nie ma internetu (inaczej panel pobierze go sam) |
 
 Dayseemore OS wgrywaj z pliku **`.bin.gz`** – strona `/update` oryginału przyjmuje pliki do 536 KB, a surowy `.bin`
-Dayseemore OS (610 KB) jest za duży.
+Dayseemore OS (612 KB) jest za duży.
 
 Oryginalny firmware należy do GeekMagic i nie jest tu rozpowszechniany. Pobierz go z repozytorium producenta
 ([katalog `Ultra-V9.0.50`](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)), strona `/update` Dayseemore OS przyjmuje `.zip` bez rozpakowywania. Oczekiwana suma SHA-256 pliku `.bin` w środku:
@@ -26,7 +26,7 @@ Oryginalny firmware należy do GeekMagic i nie jest tu rozpowszechniany. Pobierz
 
 1. Ustal adres IP urządzenia (oryginał pokazuje go na ekranie; jest też na liście klientów w routerze).
 2. Otwórz w przeglądarce `http://<IP urządzenia>/update` (strona aktualizacji oryginału).
-3. Wybierz **`dayseemore-os-v0.9.1.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
+3. Wybierz **`dayseemore-os-v0.10.0.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
    minucie urządzenie uruchomi się ponownie z Dayseemore OS.
 4. Otwórz `http://<IP urządzenia>/` (albo `http://dayseemore.local/`). Przeglądarka pobierze panel z GitHuba i zapisze go
    na urządzeniu; bez internetu w przeglądarce wskaż plik `panel.gz`. Jeśli urządzenie nie połączy się z Wi-Fi,
@@ -37,25 +37,25 @@ Oryginalny firmware należy do GeekMagic i nie jest tu rozpowszechniany. Pobierz
 
 ## B. Aktualizacja do nowszej wersji (na urządzeniu działa Dayseemore OS)
 
-**Od wersji 0.7.0** wystarczy jeden krok: panel → **Urządzenie** → **Oprogramowanie** → **Sprawdź aktualizację** →
+**Od wersji 0.7.0** wystarczy jeden krok: panel → **Ustawienia** → **Oprogramowanie** → **Sprawdź aktualizację** →
 **Zaktualizuj** (albo ręcznie plik `.bin.gz` przez `http://<IP urządzenia>/update`). Potem przeglądarka sama zapisze
 pasujący panel.
 
 **Z wersji 0.6.3 lub starszej** nowa wersja nie mieści się obok działającej, więc ten jeden raz idź przez oryginał
 (strona `/update` mówi to samo):
 
-1. Panel → **Urządzenie** → **Powrót do oryginalnego firmware** → **Przywróć oryginał**
+1. Panel → **Ustawienia** → **Powrót do oryginalnego firmware** → **Przywróć oryginał**
    (wymaga kopii oryginału w urządzeniu). Bez kopii: otwórz `http://<IP urządzenia>/update`
    i wgraj oryginalny **`FW-Smalltv-Ultra-V9.0.50.bin`** (patrz wyżej).
 2. Po restarcie działa oryginał. Otwórz `http://<IP urządzenia>/update` i wgraj nowy
    **`dayseemore-os-v<wersja>.bin.gz`** (jak w A.2–A.3).
 
 Ustawienia zwykle zostają. Gdyby zniknęły, panel zaproponuje ich przywrócenie z kopii w przeglądarce
-(albo wczytaj plik ustawień: Urządzenie → Kopia ustawień).
+(albo wczytaj plik ustawień: Ustawienia → Kopia ustawień).
 
 ## C. Ochrona aktualizacji (opcjonalna, od 0.9.0)
 
-Panel → **Urządzenie** → **Ochrona aktualizacji** → **Włącz ochronę**. Urządzenie wymieni swój program startowy (4 KB) i uruchomi
+Panel → **Ustawienia** → **Ochrona aktualizacji** → **Włącz ochronę**. Urządzenie wymieni swój program startowy (4 KB) i uruchomi
 się ponownie. Od tej chwili aktualizacja przerwana brakiem prądu dokończy się sama, a wersję, która nie działa, zastąpi
 poprzednia. Do poprzedniej wersji można też wrócić ręcznie, przyciskiem w tym samym miejscu.
 
@@ -69,7 +69,7 @@ poprzednia. Do poprzedniej wersji można też wrócić ręcznie, przyciskiem w t
 
 ## D. Powrót do oryginału
 
-Panel → **Urządzenie** → **Powrót do oryginalnego firmware** → **Przywróć oryginał**. Przeglądarka pobierze oryginalny firmware
+Panel → **Ustawienia** → **Powrót do oryginalnego firmware** → **Przywróć oryginał**. Przeglądarka pobierze oryginalny firmware
 ze strony producenta na GitHubie, a urządzenie go wgra. Oryginał wystartuje z dawnymi ustawieniami (jego pliki nie były ruszane).
 
 * **Bez internetu w przeglądarce:** pobierz wcześniej [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip),

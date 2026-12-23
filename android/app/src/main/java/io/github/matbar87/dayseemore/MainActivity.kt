@@ -435,8 +435,7 @@ class MainActivity : Activity() {
 
     private fun turn(step: Int) {
         val s = state ?: return
-        val set = dev.settings
-        val next = Proto.neighbour(Proto.order(set.optString("scr_order")), s.getInt("screen"), step) { set.optString("s${it}_en", "1") == "1" }
+        val next = Proto.neighbour(Proto.order(dev.settings.optString("scr_order")), s.getInt("screen"), step, dev::shows)
         s.put("screen", next)
         act { dev.post("/api/screen", "id" to "$next") }
     }
