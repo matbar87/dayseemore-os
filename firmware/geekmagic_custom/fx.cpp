@@ -13,7 +13,7 @@ bool force = true;
 int pending = -1;            // indeks pobieranej pozycji (-1 = nic w toku)
 bool cycleErr = false;
 uint32_t lastCycleMs = 0;
-int lastSlot = -1;           // ostatnia pora pobierania: dzień roku * 2 + (0 = 12:20, 1 = 13:20)
+int lastSlot = -1;           // ostatnia pora pobierania: dzień roku * 8 + hourSlot()
 String parsedFrom;           // fx_codes, z którego powstała lista kodów
 char codes[FxData::MAX][5];
 int codeCount = 0;
@@ -40,46 +40,42 @@ void parseCodes() {
   }
 }
 
+// Pora pobierania: -1 przed 12:20, potem 0..6 co godzinę (12:20 ... 18:20).
+int hourSlot(const struct tm& t) { return constrain((t.tm_hour * 60 + t.tm_min - 680) / 60 - 1, -1, 6); }
+
+// api.nbp.pl wymaga szyfrowania (ECDHE), którego to urządzenie nie ma, dlatego te same kursy podaje Frankfurter.
+// Jego odpowiedzi są buforowane do północy UTC, więc każda pora pobierania pyta o inny dzień początkowy.
 bool fetchOne(const char* code, FxItem& it, String& err) {
   const bool gold = !strcmp_P(code, PSTR("GOLD"));
-  char url[96];
-  if (gold) snprintf_P(url, sizeof url, PSTR("https://api.nbp.pl/api/cenyzlota/last/%d/?format=json"), FxItem::HIST);
-  else snprintf_P(url, sizeof url, PSTR("https://api.nbp.pl/api/exchangerates/rates/A/%s/last/%d/?format=json"), code, FxItem::HIST);
-  JsonDocument filter;
-  if (gold) {
-    filter[0]["data"] = true;
-    filter[0]["cena"] = true;
-  } else {
-    filter["rates"][0]["effectiveDate"] = true;
-    filter["rates"][0]["mid"] = true;
-  }
-  JsonDocument doc;
-  // NBP od sierpnia 2025 obsługuje tylko HTTPS. Bez sprawdzania certyfikatu, bo to publiczne dane; zwykłe HTTP jest na wypadek,
-  // gdyby zabrakło pamięci na TLS albo serwer wymagał nowszego szyfrowania.
-  String e = httpsJson(url, nullptr, doc, nullptr, nullptr, filter);
-  if (e.length() && !e.endsWith(F(" 404"))) {
-    String plain(url);
-    plain.remove(4, 1);
-    doc.clear();
-    if (!httpJson(plain, doc, filter, 4000).length()) e = "";
-  }
+  const time_t now = time(nullptr);
+  struct tm t;
+  localtime_r(&now, &t);
+  const time_t from = now - (51 + hourSlot(t)) * 86400L;  // przynajmniej 30 dni roboczych, także w okresie świąt
+  localtime_r(&from, &t);
+  char url[112];
+  snprintf_P(url, sizeof url, PSTR("https://api.frankfurter.dev/v2/rates?base=%s&quotes=PLN&providers=NBP&from=%d-%02d-%02d"),
+             gold ? "XAU" : code, t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+  JsonDocument filter, doc;
+  filter[0]["date"] = true;
+  filter[0]["rate"] = true;
+  const String e = httpsJson(url, nullptr, doc, nullptr, nullptr, filter);  // publiczne dane, bez sprawdzania serwera
   if (e.length()) {
     err = code;
     err += F(": ");
     err += e;
-    if (e.endsWith(F(" 404"))) err += Lang::pl ? F(" (nieznany kod?)") : F(" (unknown code?)");
+    if (e.endsWith(F(" 422"))) err += Lang::pl ? F(" (nieznany kod?)") : F(" (unknown code?)");
     return false;
   }
-  JsonArray a = gold ? doc.as<JsonArray>() : doc["rates"].as<JsonArray>();
   float v[FxItem::HIST];
   int n = 0;
   const char* date = "";
-  for (JsonObject o : a) {
-    if (n >= FxItem::HIST) break;
-    const float x = o[gold ? "cena" : "mid"] | 0.0f;
+  for (JsonObject o : doc.as<JsonArray>()) {
+    float x = o["rate"] | 0.0f;
     if (x <= 0) continue;
+    if (gold) x /= 31.1034768f;  // uncja -> gram, jak w cenniku NBP
+    if (n == FxItem::HIST) memmove(v, v + 1, --n * sizeof v[0]);
     v[n++] = x;
-    date = o[gold ? "data" : "effectiveDate"] | "";
+    date = o["date"] | "";
   }
   if (!n) {
     err = code;
@@ -120,16 +116,18 @@ void Fx::loop() {
   }
   if (!codeCount || !settings.installed(SCR_FX) || WiFi.status() != WL_CONNECTED) return;
   if (pending < 0) {
-    // NBP publikuje kursy raz dziennie w dni robocze ok. 11:45-12:15. Pobieramy po starcie
-    // i po zmianie walut, potem w dni robocze o 12:20 i (gdyby publikacja się spóźniła) o 13:20.
-    // Po błędzie - ponów po 5 min.
+    // NBP publikuje kursy raz dziennie w dni robocze ok. 12:00. Pobieramy po starcie i po zmianie walut, a w dni
+    // robocze od 12:20 co godzinę, aż pojawi się dzisiejszy kurs. Po błędzie - ponów po 5 min.
     const time_t now = time(nullptr);
+    if (now < 1600000000) return;
     struct tm t;
     localtime_r(&now, &t);
-    const int mins = t.tm_hour * 60 + t.tm_min;
-    const int slot = now < 1600000000 || t.tm_wday == 0 || t.tm_wday == 6 || mins < 12 * 60 + 20 ? -1
-                     : t.tm_yday * 2 + (mins >= 13 * 60 + 20);
-    const bool due = force || (slot >= 0 && slot != lastSlot) || (cycleErr && millis() - lastCycleMs >= 300000UL);
+    const int h = t.tm_wday == 0 || t.tm_wday == 6 ? -1 : hourSlot(t), slot = h < 0 ? -1 : t.tm_yday * 8 + h;
+    char today[24];
+    snprintf_P(today, sizeof today, PSTR("%d-%02d-%02d"), t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+    bool old = false;
+    for (int i = 0; i < codeCount; i++) old |= strcmp(fx.it[i].date, today) != 0;
+    const bool due = force || (old && slot >= 0 && slot != lastSlot) || (cycleErr && millis() - lastCycleMs >= 300000UL);
     if (!due) return;
     if (slot >= 0) lastSlot = slot;
     force = false;

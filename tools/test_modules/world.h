@@ -11,6 +11,7 @@ struct World {
   std::map<std::string, std::string> files;
   std::map<std::string, std::string> net;     // początek adresu -> odpowiedź; brak = błąd połączenia
   std::string lastUrl;                        // ostatnio pobierany adres
+  std::string status = "HTTP 404";            // błąd dla adresów spoza net
   int fetched = 0, googleRefresh = 0;
   int crashes = 0;                            // awarie TLS przed tym startem
 };

@@ -14,7 +14,7 @@ and contains, the components below. Each keeps its own licence.
 | Barlow font (subset) | `android/app/src/main/res/font/`, inside the Android app | SIL Open Font License 1.1 – [OFL.txt](android/app/src/main/assets/OFL.txt) |
 | Kotlin standard library | inside the Android app; downloaded by Gradle | Apache-2.0 |
 | Weather and air-quality data | fetched at run time from Open-Meteo | data CC BY 4.0 – attribution: Open-Meteo.com |
-| Exchange rates | fetched at run time from the NBP API | public data of Narodowy Bank Polski |
+| Exchange rates | fetched at run time from [Frankfurter](https://frankfurter.dev/) | public data of Narodowy Bank Polski |
 
 The Arduino ESP8266 core is LGPL-2.1: if you distribute firmware images, the source of this project and the
 exact core version (pinned in `tools/setup_toolchain.sh`) let anyone rebuild and relink it.

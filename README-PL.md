@@ -54,7 +54,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   wraca poprzedni ekran,
 * **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
-  pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
+  pobierane przez [Frankfurter](https://frankfurter.dev/) po starcie oraz w dni robocze od 12:20, aż pojawi się dzisiejszy kurs,
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
   albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
   oraz **[24 gotowe karty](docs/CARDS-PL.md)** do wklejenia w skrypcie: wywóz śmieci, paczki, rachunki, budżet, odjazdy, pranie, cena prądu…

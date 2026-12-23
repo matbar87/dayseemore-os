@@ -10,6 +10,7 @@
 World world;
 Settings settings;
 
+bool Settings::installed(int screen) const { return screen == SCR_FX && (mods & MOD_FX); }
 uint32_t millis() { return world.ms; }
 extern "C" time_t time(time_t* t) noexcept {
   if (t) *t = world.now;
@@ -33,7 +34,7 @@ String httpJson(const String& url, JsonDocument& doc, JsonVariantConst filter, i
     const DeserializationError e = deserializeJson(doc, n.second, DeserializationOption::Filter(filter.isNull() ? all.as<JsonVariantConst>() : filter));
     return e ? String("JSON: ") + e.c_str() : String();
   }
-  return "HTTP 404";
+  return world.status;
 }
 String httpsJson(const String& url, const char*, JsonDocument& doc, String*, int*, JsonVariantConst filter) { return httpJson(url, doc, filter, 0); }
 void Calendar::refreshNow() { world.googleRefresh++; }

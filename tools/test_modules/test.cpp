@@ -1,6 +1,7 @@
 // Moduły ze Store: wyrażenia przepisów, oś czasu gotowych danych, błędy, ukrywanie, karty Google.
 #include <string>
 #include "expr.h"
+#include "fx.h"
 #include "lang.h"
 #include "modules.h"
 #include "settings.h"
@@ -165,6 +166,85 @@ void files() {
   check(world.fetched > f, "po przerwie pobiera znowu");
   check(!put(0, "") && !Modules::card(0) && at(0).isNull(), "usunięcie zwalnia miejsce");
 }
+
+// --- kursy NBP (przez api.frankfurter.dev) ---
+String day(long long t) {
+  const time_t x = t;
+  char b[16];
+  strftime(b, sizeof b, "%Y-%m-%d", localtime(&x));
+  return b;
+}
+// Notowania w dni robocze od 60 dni wstecz do podanego dnia: 4.00, 4.01, ... razy mnożnik.
+std::string quotes(long long last, float k = 1) {
+  std::string s = "[";
+  int n = 0;
+  for (long long t = last - 60 * 86400LL; t <= last; t += 86400) {
+    const time_t x = t;
+    const int wd = localtime(&x)->tm_wday;
+    if (wd == 0 || wd == 6) continue;
+    s += (n ? "," : "") + std::string("{\"date\":\"") + day(t).c_str() + "\",\"base\":\"X\",\"quote\":\"PLN\",\"rate\":" + std::to_string((4 + n * 0.01f) * k) + "}";
+    n++;
+  }
+  return s + "]";
+}
+int cycle() {
+  const int f = world.fetched;
+  for (int i = 0; i < 8; i++) Fx::loop();
+  return world.fetched - f;
+}
+void rates() {
+  const std::string api = "https://api.frankfurter.dev/v2/rates?base=";
+  const long long wed = 1798009200, tue = wed - 86400;  // środa 23.12.2026, 8:00
+  world.net.clear();
+  settings.mods |= 8;
+  settings.fxCodes = "EUR,gold";
+  world.now = 1000;
+  check(cycle() == 0, "kursy: bez zegara nic nie pobiera");
+  world.now = wed;
+  world.net[api + "EUR"] = quotes(tue), world.net[api + "XAU"] = quotes(tue, 100);
+  check(cycle() == 2, "kursy: po starcie");
+  const FxData& d = Fx::data();
+  const std::string morning = world.lastUrl;
+  check(morning == api + "XAU&quotes=PLN&providers=NBP&from=2026-11-03", "kursy: adres " + morning);
+  check(d.valid && d.count == 2 && d.it[0].n == 30 && day(tue) == d.it[0].date, "kursy: 30 notowań do wczoraj");
+  check(fabsf(d.it[0].rate - d.it[0].prev - 0.01f) < 1e-4f && fabsf(d.it[0].hi - d.it[0].lo - 0.29f) < 1e-4f && d.it[0].hi == d.it[0].rate &&
+            d.it[0].hist[0] == 0 && d.it[0].hist[29] == 255, "kursy: ostatnie 30, a nie pierwsze");
+  check(!strcmp(d.it[1].code, "GOLD") && fabsf(d.it[1].rate - d.it[0].rate * 100 / 31.1034768f) < 1e-3f, "kursy: złoto za gram");
+  check(cycle() == 0, "kursy: rano tylko raz");
+  world.now = wed + 4 * 3600 + 19 * 60;
+  check(cycle() == 0, "kursy: 12:19 jeszcze nie");
+  world.now += 60;
+  check(cycle() == 2 && world.lastUrl != morning, "kursy: 12:20, inny adres niż rano");
+  const std::string noon = world.lastUrl;
+  world.now += 1800;
+  check(cycle() == 0, "kursy: 12:50 bez powtórki");
+  world.net[api + "EUR"] = quotes(wed);
+  world.now += 1800;
+  check(cycle() == 2 && world.lastUrl != noon && day(wed) == d.it[0].date, "kursy: 13:20 jest dzisiejszy, złoto jeszcze stare");
+  world.net[api + "XAU"] = quotes(wed, 100);
+  world.now += 3600;
+  check(cycle() == 2 && day(wed) == d.it[1].date, "kursy: 14:20 komplet");
+  world.now += 3600;
+  check(cycle() == 0, "kursy: komplet, więc bez dalszych pobrań");
+  world.now = wed + 3 * 86400LL + 6 * 3600;
+  check(cycle() == 0, "kursy: w sobotę nie pobiera");
+  world.now = wed + 86400LL + 15 * 3600;
+  check(cycle() == 2 && cycle() == 0, "kursy: dzień bez notowań, wieczorem najwyżej raz na porę");
+  settings.fxCodes = "ABC";
+  world.status = "HTTP 422";
+  check(cycle() == 1 && !d.valid && !strcmp(d.error, "ABC: HTTP 422 (nieznany kod?)"), std::string("kursy: nieznany kod: ") + d.error);
+  world.ms += 299000;
+  check(cycle() == 0, "kursy: po błędzie przerwa 5 minut");
+  world.ms += 2000;
+  check(cycle() == 1, "kursy: po 5 minutach jeszcze raz");
+  settings.mods = 0;
+  settings.fxCodes = "USD";
+  check(cycle() == 0, "kursy: odinstalowany moduł nic nie pobiera");
+  String j;
+  Fx::toJson(j);
+  JsonDocument t;
+  check(!deserializeJson(t, j), "kursy: odpowiedź dla panelu to poprawny JSON");
+}
 }  // namespace
 
 int main() {
@@ -179,6 +259,7 @@ int main() {
   recipes();
   google();
   files();
+  rates();
   printf("moduły: %d sprawdzeń, błędów: %d\n", checks, failures);
   return failures ? 1 : 0;
 }

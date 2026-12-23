@@ -54,7 +54,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   and the previous screen returns,
 * **detailed air quality**: PM2.5, PM10, NO₂, O₃, a 12 h AQI forecast and the best time to air the room,
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
-  chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
+  chart of the last 30 quotes – fetched through [Frankfurter](https://frankfurter.dev/) at boot and on workdays from 12:20 until today's rate is out,
 * **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
   an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
   and **[22 ready-made cards](docs/CARDS.md)** to paste into the script: trash collection, parcels, bills, budget, departures, laundry, weather warnings…

@@ -46,6 +46,8 @@ class String : public std::string {
     for (size_t i = 0; (i = find(a, i)) != npos; i += b.size()) std::string::replace(i, strlen(a), b);
   }
   String& operator+=(unsigned v) { append(std::to_string(v)); return *this; }
+  String& operator+=(uint8_t v) { return *this += (unsigned)v; }
+  String& operator+=(long v) { append(std::to_string(v)); return *this; }
   String& operator+=(char c) { push_back(c); return *this; }
   String& operator+=(const char* s) { append(s); return *this; }
   String& operator+=(const String& s) { append(s); return *this; }
