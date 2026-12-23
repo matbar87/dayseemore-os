@@ -24,12 +24,9 @@ checks it and writes `FW-Smalltv-Ultra-V9.0.50.bin.gz` (`gzip -9 -n`). The tests
 
 ## How to use it
 
-You can use the vendor's `.bin` directly – no script needed:
+The panel downloads the vendor's file by itself: Device → Return to the stock firmware → **Restore stock**
+(or **Save a copy on the device** for later). No script is needed.
 
-* **Going back to stock**: `http://<IP>/update` → choose `FW-Smalltv-Ultra-V9.0.50.bin` → "Flash stock now".
-* **Copy on the device** (one-click restore from the panel): on the same page choose the file
-  and click "Save as stock copy (the current firmware stays)". Then: panel → Device →
-  Return to the stock firmware → "Restore stock".
-* While Dayseemore OS runs only ≈377 KB is free for OTA, so the page compresses the 505 KB `.bin` by itself.
+With no internet in the browser: `http://<IP>/update` → choose the vendor's `.zip` or the unpacked `.bin` → "Flash stock now".
 
 Step-by-step guide: [../README.md](../README.md).

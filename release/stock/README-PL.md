@@ -24,12 +24,9 @@ sprawdza go i zapisuje `FW-Smalltv-Ultra-V9.0.50.bin.gz` (`gzip -9 -n`). Korzyst
 
 ## Jak użyć
 
-Wystarczy sam `.bin` od producenta – skrypt nie jest potrzebny:
+Panel sam pobiera plik producenta: Urządzenie → Powrót do oryginalnego firmware → **Przywróć oryginał**
+(albo **Zapisz kopię na urządzeniu** na później). Skrypt nie jest potrzebny.
 
-* **Powrót do oryginału**: `http://<IP>/update` → wybierz `FW-Smalltv-Ultra-V9.0.50.bin` → „Wgraj oryginał teraz”.
-* **Kopia na urządzeniu** (przywracanie jednym kliknięciem z panelu): na tej samej stronie wybierz plik
-  i kliknij „Zapisz jako kopię oryginału (obecny firmware zostaje)”. Potem: panel → Urządzenie →
-  Powrót do oryginalnego firmware → „Przywróć oryginał”.
-* Przy działającym Dayseemore OS na OTA zostaje ≈377 KB, więc strona sama skompresuje `.bin` (505 KB).
+Bez internetu w przeglądarce: `http://<IP>/update` → wybierz `.zip` producenta albo wypakowany `.bin` → „Wgraj oryginał teraz”.
 
 Instrukcja krok po kroku: [../README-PL.md](../README-PL.md).
