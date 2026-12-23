@@ -125,6 +125,7 @@ module.exports = ({ world, check, format }) => {
     const asked = w.fetched.length; w.run(null, '2026-12-23T07:40:00Z'); check(w.fetched.length === asked, set + ': dane powinny być z pamięci');
     w.net = {}; r = w.run(null, '2026-12-23T08:05:00Z'); check(w.fetched.length > asked && r.some(c => c.id === laundry), set + ': przy awarii zostaje poprzednia karta');
     w.dns = true; r = w.run(null, '2026-12-23T08:10:00Z'); check(r.length === 3, set + ': fetchAll z błędem nie może zabrać innych kart');
+    check(JSON.stringify(w.viaMain()) === JSON.stringify(r), set + ': główny skrypt oddaje te same karty');
     r = w.run(null, '2026-12-23T11:05:00Z'); check(!r.some(c => c.id === laundry) && r.length >= 1, set + ': po dłuższej awarii karta znika');
     let msg = ''; try { w.run(['nie_ma_takiej_nazwy']); } catch (x) { msg = x.message; } check(/(nieznana karta|unknown card): nie_ma/.test(msg) && msg.length <= 60, set + ': ' + msg);
     w = world(set, T, { events, net: { brightsky: weather(() => ({ temperature: 20, dew_point: 5 })), swpc: kp([6, 6, 6, 6]) }, bills: [], parcels: [], quota: { limit: '10', usage: '9' }, channel: { snippet: { title: 'K' }, statistics: { viewCount: '1', subscriberCount: '2' } } });

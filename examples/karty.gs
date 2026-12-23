@@ -413,9 +413,9 @@ function pobierz(adresy, koniec) {
   return odp;
 }
 
-// Urządzenie czeka na odpowiedź 15 s, dlatego gotowe karty czekają w pamięci podręcznej, a gdy brakuje czasu,
+// Tę funkcję woła skrypt kalendarza. Urządzenie czeka na odpowiedź 15 s, dlatego gotowe karty czekają w pamięci podręcznej, a gdy brakuje czasu,
 // zostaje poprzednia wersja karty i odświeży się następnym razem.
-function karty() {
+function cards() {
   const t = new Date(), koniec = Date.now() + 8000, pamiec = CacheService.getScriptCache(), zrodla = wszystkieKarty(), wynik = {}, zadania = [];
   const mam = pamiec.getAll([].concat.apply([], WYBRANE_KARTY.map(n => ['karta-' + n, 'dawna-' + n])));
   WYBRANE_KARTY.forEach(n => {

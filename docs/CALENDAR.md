@@ -27,7 +27,7 @@ returns: today's events. The code is short – you can read it (`web/calendar_ap
 | `…&ev=0` | no events – when the device refreshes only mail or tasks (each has its own interval) |
 | `…&mail=1` (Gmail enabled) | adds the number of unread messages from today (up to 100) and in the whole Inbox, plus sender and subject of the 3 newest from today |
 | `…&tasks=1` (tasks enabled) | adds Google Tasks: for today, overdue (max 5 titles), number of open tasks and the nearest due date |
-| `…&cards=1` (custom cards enabled) | adds the result of your `karty()` function from a separate project file – see [INTEGRATIONS.md](INTEGRATIONS.md#custom-cards) |
+| `…&cards=1` (custom cards enabled) | adds the result of your `cards()` function from a separate project file – see [INTEGRATIONS.md](INTEGRATIONS.md#custom-cards) |
 
 The panel puts into the script only the parts that are enabled (Gmail, tasks) – without them Google does
 not ask for access to your mail or tasks.

@@ -30,11 +30,12 @@ curl -X POST http://IP/api/card -d id=prad -d remove=1      # usunięcie
 Karty są tylko w pamięci RAM: po restarcie trzeba je przysłać ponownie.
 
 **Ze skryptu Google** (ten sam, co kalendarz – [CALENDAR-PL.md](CALENDAR-PL.md)): w projekcie Apps Script dodaj drugi
-plik i wpisz w nim funkcję `karty()`, która zwraca listę takich obiektów. Skrypt może pobierać dane skądkolwiek
+plik i wpisz w nim funkcję `cards()`, która zwraca listę takich obiektów. Skrypt może pobierać dane skądkolwiek
 (`UrlFetchApp`, Arkusze Google…). Wklejenie nowej wersji głównego skryptu nie nadpisze tego pliku.
+Przed wersją 0.8.2 funkcja nazywała się `karty()`: zmień nazwę swojej, gdy wkleisz nowy główny skrypt.
 
 ```js
-function karty() {
+function cards() {
   const arkusz = SpreadsheetApp.openById('…').getSheets()[0];
   return [{ id: 'budzet', title: 'Budżet', value: arkusz.getRange('B2').getValue(), unit: 'zł', text: 'zostało w tym miesiącu' }];
 }

@@ -100,8 +100,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.8.1 | ≈610 000 (`.gz`: ≈428 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.8.1 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Nasz firmware 0.8.2 | ≈610 000 (`.gz`: ≈428 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.8.2 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 

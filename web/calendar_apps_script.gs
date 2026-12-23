@@ -18,7 +18,7 @@ function autoryzuj() {
   //TASKS{
   Tasks.Tasklists.list({ maxResults: 1 });
   //}TASKS
-  if (typeof karty === 'function') karty();
+  if (typeof cards === 'function') cards();
   Logger.log('OK – uprawnienia nadane. Teraz: Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa.');
 }
 
@@ -53,16 +53,16 @@ function doGet(e) {
   //TASKS{
   if (p.tasks) res.tasks = tasks();
   //}TASKS
-  if (p.cards) res.cards = cards();
+  if (p.cards) res.cards = cardList();
   return out(res);
 }
 
-// Własne karty: funkcja karty() w osobnym pliku projektu (panel → Karty pokazuje przykład),
+// Własne karty: funkcja cards() w osobnym pliku projektu (panel → Karty pokazuje przykład),
 // dzięki czemu wklejenie nowej wersji tego skryptu jej nie nadpisze.
-function cards() {
-  if (typeof karty !== 'function') return { error: 'brak funkcji karty() / no karty() function' };
+function cardList() {
+  if (typeof cards !== 'function') return { error: 'brak funkcji cards() / no cards() function' };
   try {
-    return karty();
+    return cards();
   } catch (x) {
     return { error: String(x.message || x).slice(0, 60) };
   }

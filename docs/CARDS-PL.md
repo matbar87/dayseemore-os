@@ -49,9 +49,10 @@ urządzenie dostaje 6 pierwszych, które nie są ukryte.
 
 ## Instalacja
 
-1. Otwórz projekt kalendarza na [script.google.com](https://script.google.com).
+1. Otwórz projekt kalendarza na [script.google.com](https://script.google.com). Jeśli skrypt kalendarza pochodzi z panelu starszego
+   niż 0.8.2, najpierw wklej aktualny (panel → **Urządzenie → Konto Google**).
 2. **Pliki + → Skrypt**, nazwa `Karty`. Usuń to, co tam jest, i wklej całą zawartość [karty.gs](../examples/karty.gs)
-   (na GitHubie: przycisk **Copy raw file**). Jeśli masz już własną funkcję `karty()`, usuń ją: może być tylko jedna.
+   (na GitHubie: przycisk **Copy raw file**). Jeśli masz już własną funkcję `cards()`, usuń ją: może być tylko jedna.
 3. Dodatki wklej tak samo, każdy jako osobny plik, i zrób to, co podaje tabela wyżej.
 4. Na górze pliku `Karty` uzupełnij część **USTAW U SIEBIE**: listę kart (`WYBRANE_KARTY`), współrzędne i kod powiatu, czyli
    4 pierwsze cyfry TERYT ([wyszukiwarka GUS](https://eteryt.stat.gov.pl)). Niepotrzebne karty usuń z listy.

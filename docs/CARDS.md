@@ -47,9 +47,10 @@ the device gets the first 6 that are not hidden.
 
 ## Installation
 
-1. Open your calendar project at [script.google.com](https://script.google.com).
+1. Open your calendar project at [script.google.com](https://script.google.com). If the calendar script in it comes from a panel older
+   than 0.8.2, first paste the current one (panel → **Device → Google account**).
 2. **Files + → Script**, name it `Cards`. Delete what is there and paste the whole [cards.gs](../examples/cards.gs)
-   (on GitHub: the **Copy raw file** button). Remove your own `karty()` function if you have one: there can be only one.
+   (on GitHub: the **Copy raw file** button). Remove your own `cards()` function if you have one: there can be only one.
 3. Add each add-on the same way, as a separate file, and do what the table above says.
 4. At the top of `Cards` fill in the **SET THIS UP** section: the list of cards (`MY_CARDS`), coordinates, country, units.
    Remove the cards you do not need from the list. Add-on settings are at the top of their files.

@@ -354,10 +354,10 @@ function download(urls, deadline) {
   return res;
 }
 
-// The calendar script calls this function, so it must be named karty ("cards" in Polish).
+// The calendar script calls this function.
 // The device waits 15 s for an answer, so finished cards wait in the cache, and when time runs out
 // the previous version of a card stays and is refreshed next time.
-function karty() {
+function cards() {
   const t = new Date(), deadline = Date.now() + 8000, cache = CacheService.getScriptCache(), sources = allCards(), result = {}, jobs = [];
   time(t, 'H');  // sets the time zone
   const have = cache.getAll([].concat.apply([], MY_CARDS.map(n => ['card-' + n, 'old-' + n])));

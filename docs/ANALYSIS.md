@@ -100,8 +100,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.8.1 | ≈610 000 (`.gz`: ≈428 000) |
-| Free for OTA while our firmware 0.8.1 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.8.2 | ≈610 000 (`.gz`: ≈428 000) |
+| Free for OTA while our firmware 0.8.2 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 

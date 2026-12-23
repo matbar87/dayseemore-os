@@ -360,7 +360,7 @@ void Calendar::loop() {
   const bool c = due(P_CAL, settings.calInterval);
   const bool m = settings.mailEn && due(P_MAIL, settings.mailInterval);
   const bool k = settings.tasksEn && due(P_TASKS, settings.tasksInterval);
-  // Wolna funkcja karty() nie może zatrzymać kalendarza: po nieudanym pobraniu karty idą osobnym zapytaniem.
+  // Wolna funkcja cards() nie może zatrzymać kalendarza: po nieudanym pobraniu karty idą osobnym zapytaniem.
   const bool w = settings.cardsEn && due(P_CARDS, settings.cardsInterval) && !(failed[P_CARDS] && (c || m || k));
   if (!c && !m && !k && !w) return;
   const bool want[P_COUNT] = {c, m, k, w};

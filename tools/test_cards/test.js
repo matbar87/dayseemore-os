@@ -65,8 +65,9 @@ function world(set, now, o = {}) {
   vm.createContext(g);
   const main = fs.readFileSync(path.join(__dirname, '../../web/calendar_apps_script.gs'), 'utf8');   // te same globalne nazwy, co w projekcie użytkownika
   const files = SETS[set].files.map(f => (w.edit || []).reduce((s, [a, b]) => s.replace(a, b), read(f)));
-  vm.runInContext([main, ...files].join('\n') + `\n;this.setCards = l => ${SETS[set].list}.splice(0, 99, ...l); this.names = Object.keys(${SETS[set].all}()); this.run = karty; ${process.env.CODE || ''}`, g);
+  vm.runInContext([main, ...files].join('\n') + `\n;this.setCards = l => ${SETS[set].list}.splice(0, 99, ...l); this.names = Object.keys(${SETS[set].all}()); this.run = cards; this.all = cardList; ${process.env.CODE || ''}`, g);
   w.names = Array.from(g.names);
+  w.viaMain = () => JSON.parse(JSON.stringify(g.all()));
   w.run = (l, t) => {
     if (l) g.setCards(l);
     if (t) w.now = t;

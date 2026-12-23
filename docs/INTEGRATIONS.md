@@ -30,11 +30,12 @@ curl -X POST http://IP/api/card -d id=power -d remove=1     # remove
 Cards live only in RAM: after a restart they have to be sent again.
 
 **From the Google script** (the same one as the calendar – [CALENDAR.md](CALENDAR.md)): add a second file to the Apps
-Script project with a function named `karty()` that returns a list of such objects. The script can take the data from
+Script project with a function named `cards()` that returns a list of such objects. The script can take the data from
 anywhere (`UrlFetchApp`, Google Sheets…). Pasting a new version of the main script does not overwrite that file.
+Before version 0.8.2 the function was named `karty()`: rename yours when you paste the new main script.
 
 ```js
-function karty() {
+function cards() {
   const sheet = SpreadsheetApp.openById('…').getSheets()[0];
   return [{ id: 'budget', title: 'Budget', value: sheet.getRange('B2').getValue(), unit: '€', text: 'left this month' }];
 }

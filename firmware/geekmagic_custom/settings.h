@@ -82,7 +82,7 @@ struct Settings {
   // Google Tasks: zadania na dziś, przeterminowane, najbliższy termin - z tego samego skryptu.
   bool tasksEn = false;
   int tasksInterval = 30;     // minuty
-  // Własne karty ze skryptu Google (funkcja karty() użytkownika).
+  // Własne karty ze skryptu Google (funkcja cards() użytkownika).
   bool cardsEn = false;
   int cardsInterval = 15;     // minuty
   // Ekran deszczu: w rotacji tylko wtedy, gdy pada albo zacznie w ciągu 2 godzin.

@@ -28,7 +28,7 @@ tylko to, co jest w kodzie: dzisiejsze wydarzenia. Kod jest krótki – możesz 
 | `…&ev=0` | bez wydarzeń – gdy urządzenie odświeża tylko pocztę lub zadania (każde ma własny interwał) |
 | `…&mail=1` (gdy włączony Gmail) | dokłada liczbę nieprzeczytanych wiadomości z dziś (do 100) i wszystkich w Odebranych oraz nadawcę i temat 3 najnowszych z dziś |
 | `…&tasks=1` (gdy włączone zadania) | dokłada zadania Google Tasks: na dziś, zaległe (max 5 tytułów), liczbę otwartych i najbliższy termin |
-| `…&cards=1` (gdy włączone własne karty) | dokłada wynik Twojej funkcji `karty()` z osobnego pliku projektu – patrz [INTEGRATIONS-PL.md](INTEGRATIONS-PL.md#własne-karty) |
+| `…&cards=1` (gdy włączone własne karty) | dokłada wynik Twojej funkcji `cards()` z osobnego pliku projektu – patrz [INTEGRATIONS-PL.md](INTEGRATIONS-PL.md#własne-karty) |
 
 Panel wstawia do skryptu tylko te części, które są włączone (Gmail, zadania) – bez nich Google nie prosi
 o dostęp do poczty ani zadań.
