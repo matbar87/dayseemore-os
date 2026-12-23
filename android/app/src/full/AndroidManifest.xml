@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Powiadomienia z telefonu. Tego dostępu nie ma w wariancie basic, bo Play Protect blokuje z jego powodu
+     instalację z pliku (przeglądarka, Dysk, komunikator). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- lista aplikacji do wyboru w „Powiadomieniach z telefonu” -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+    </queries>
+
+    <application>
+        <activity android:name=".NotifyActivity" android:exported="false" android:label="@string/notifications"/>
+
+        <service android:name=".PhoneNotify" android:exported="true" android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+    </application>
+</manifest>

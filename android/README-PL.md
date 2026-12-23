@@ -19,10 +19,21 @@ domowe Wi-Fi: bez konta, bez chmury i bez dostępu spoza domu. Android 8 lub now
   Pomodoro, stoper, wiadomość na ekran, jasność, przypomnienia w terminie. Kolory pochodzą z motywu urządzenia,
 * **bez otwierania aplikacji**: kafelki w Szybkich ustawieniach (minutnik, Pomodoro), skróty pod ikoną,
   *Udostępnij → Na ekran* i to samo dla zaznaczonego tekstu,
-* **powiadomienia z telefonu** na ekranie urządzenia: domyślnie wyłączone, tylko z wybranych aplikacji, opcjonalnie bez
+* **powiadomienia z telefonu** na ekranie urządzenia (tylko w wariancie `full`, niżej): domyślnie wyłączone, tylko z wybranych aplikacji, opcjonalnie bez
   treści. Hasła jednorazowe, powiadomienia ciche i zatrzymane przez „Nie przeszkadzać” są pomijane.
 
 Pulpit, kafelki, skróty, wiadomości i powiadomienia dotyczą urządzenia wybranego na liście.
+
+## Dwa warianty
+
+| Wariant | Powiadomienia z telefonu | Instalacja |
+|---|---|---|
+| `basic` | nie | prosto z pliku APK |
+| `full` | tak | z komputera (`adb install`) albo z Google Play |
+
+Play Protect blokuje instalację z pliku (z przeglądarki, Dysku, komunikatora) aplikacji, które mogą czytać powiadomienia,
+komunikatem „Aplikacja została zablokowana, aby chronić urządzenie”. Dlatego `basic` w ogóle nie prosi o ten dostęp.
+Oba warianty to ta sama aplikacja: jeden zastępuje drugi i zachowuje ustawienia, jeśli są podpisane tym samym kluczem.
 
 ## Prywatność
 
@@ -36,7 +47,8 @@ JDK 17 lub nowszy i Android SDK (platforma 36):
 
 ```
 cd android
-./gradlew test assembleDebug        # app/build/outputs/apk/debug/
+./gradlew test assembleBasicDebug   # app/build/outputs/apk/basic/debug/
+./gradlew assembleFullDebug         # app/build/outputs/apk/full/debug/
 ```
 
 Wydanie jest podpisywane tylko wtedy, gdy są ustawione `DAYSEEMORE_KEYSTORE` (ścieżka), `DAYSEEMORE_KEYSTORE_PASSWORD`

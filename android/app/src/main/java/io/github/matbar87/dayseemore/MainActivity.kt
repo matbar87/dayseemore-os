@@ -232,7 +232,7 @@ class MainActivity : Activity() {
 
         page.addView(l.card().apply {
             setPadding(l.dp(4), l.dp(4), l.dp(4), l.dp(4))
-            addView(link(R.string.notifications) { startActivity(Intent(this@MainActivity, NotifyActivity::class.java)) })
+            notifyScreen?.let { screen -> addView(link(R.string.notifications) { startActivity(Intent(this@MainActivity, screen)) }) }
             addView(link(R.string.devices) { openDevices() })
         }, l.wide(12))
 

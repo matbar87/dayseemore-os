@@ -20,6 +20,13 @@ android {
         versionName = "0.1.0"
     }
 
+    // basic: instaluje się prosto z pliku. full: dodatkowo powiadomienia z telefonu (przez adb albo Google Play).
+    flavorDimensions += "variant"
+    productFlavors {
+        create("basic") { dimension = "variant"; isDefault = true }
+        create("full") { dimension = "variant" }
+    }
+
     signingConfigs {
         if (keyFile != null) create("release") {
             storeFile = file(keyFile)

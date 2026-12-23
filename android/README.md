@@ -18,10 +18,21 @@ your home Wi-Fi: no account, no cloud, no access from outside home. Android 8 or
   a message on the screen, brightness, due reminders. Colors come from the theme set on the device,
 * **without opening the app**: Quick Settings tiles (timer, Pomodoro), shortcuts under the icon, *Share → To the
   screen* and the same for selected text,
-* **phone notifications** on the device's screen: off by default, only from the apps you choose, optionally without the
+* **phone notifications** on the device's screen (only in the `full` variant, see below): off by default, only from the apps you choose, optionally without the
   content. One-time codes, silent notifications and those held by Do Not Disturb are skipped.
 
 The main screen, tiles, shortcuts, messages and notifications work with the device chosen on the list.
+
+## Two variants
+
+| Variant | Phone notifications | Installation |
+|---|---|---|
+| `basic` | no | straight from the APK file |
+| `full` | yes | from a computer (`adb install`) or from Google Play |
+
+Play Protect blocks installing from a file (browser, Drive, messaging app) any app that can read notifications, with the
+message "App blocked to protect your device". That is why `basic` does not ask for this access at all. Both variants are
+the same app: one replaces the other and keeps the settings, as long as they are signed with the same key.
 
 ## Privacy
 
@@ -35,7 +46,8 @@ JDK 17 or newer and the Android SDK (platform 36):
 
 ```
 cd android
-./gradlew test assembleDebug        # app/build/outputs/apk/debug/
+./gradlew test assembleBasicDebug   # app/build/outputs/apk/basic/debug/
+./gradlew assembleFullDebug         # app/build/outputs/apk/full/debug/
 ```
 
 A release build is signed only when `DAYSEEMORE_KEYSTORE` (path), `DAYSEEMORE_KEYSTORE_PASSWORD` and optionally
