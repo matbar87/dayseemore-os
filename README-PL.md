@@ -11,7 +11,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 
 > Status: wersja 0.8.4. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.8.4.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.9.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
@@ -69,14 +69,16 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   okna czasowe – np. Pomodoro tylko 8:00–17:00),
 * położenie obrazu (panel → Wygląd): obudowa zasłania dolne linie matrycy (domyślnie 8 px), więc obraz jest układany
   tylko na widocznej części; podgląd w panelu i aplikacji pokazuje dokładnie tę część,
-* **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
-  (sprawdzana CRC32 + MD5 przed wgraniem); plik oryginału z [repozytorium producenta](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
+* **powrót do oryginału jednym kliknięciem**: panel pobiera oryginalny firmware z [repozytorium producenta](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)
+  i go wgrywa (urządzenie sprawdza sumę MD5); kopię można też zapisać na urządzeniu na później,
 * **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy (domyślnie Bursztyn)
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
   test kolorów (ciemne szarości i kolory linii z motywów) z wyborem krzywej gamma matrycy (gdy ciemne tło świeci
   za mocno albo wpada w barwę),
 * **aktualizacja z panelu**: panel sprawdza wersję na GitHubie i wgrywa ją jednym kliknięciem,
+* **ochrona aktualizacji** (opcjonalna, włączana w panelu): stały bootloader dokańcza aktualizację przerwaną brakiem prądu,
+  a gdy nowa wersja nie działa, poprzednia wraca sama; można też wrócić do niej z panelu,
 * `/update`: wgrywanie firmware z walidacją w przeglądarce i na urządzeniu (także wnętrza plików `.gz`:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
@@ -85,7 +87,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   otwierający panel (http://192.168.4.1); po połączeniu z domową siecią – kod z nowym adresem
   (przez 10 s, można wyłączyć w panelu: Zegar),
 * tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
-  gdyby zostało zapomniane); gdy awarie trwają także w nim – tryb głęboki bez systemu plików i ustawień,
+  gdyby zostało zapomniane), z kodem QR na ekranie; gdy awarie trwają także w nim – tryb głęboki bez systemu plików,
+  ustawień i ekranu,
 * kopie zapasowe: `/backup/flash.bin` (całe 4 MB) i `/backup/fs.bin` (LittleFS),
 * nie modyfikuje danych oryginalnego firmware. WiFi i jasność czyta z jego plików tylko do odczytu.
 
@@ -134,10 +137,10 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 ## Powrót do oryginału
 
-Pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), wypakuj `FW-Smalltv-Ultra-V9.0.50.bin` i wgraj go przez `http://<IP>/update`
-(albo zapisz na urządzeniu i przywracaj jednym kliknięciem: panel → Urządzenie → Powrót do oryginalnego firmware).
-Strona sama spakuje go gzipem, bo przy działającym własnym firmware na aktualizację zostaje ≈438 KB, a surowy oryginał ma 505 KB.
-Możesz też wgrać gotowy plik `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
+Panel → **Urządzenie → Powrót do oryginalnego firmware → Przywróć oryginał**: przeglądarka pobierze oryginalny firmware
+ze strony producenta na GitHubie, a urządzenie go wgra. Bez internetu w przeglądarce pobierz wcześniej [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip)
+i wybierz go na stronie `http://<IP>/update` (nie trzeba go rozpakowywać) albo zapisz kopię na urządzeniu
+(**Zapisz kopię na urządzeniu**, 364 KB) i przywracaj z niej w dowolnej chwili.
 
 ## Aktualizacja tego firmware do nowszej wersji
 
@@ -147,6 +150,17 @@ Od wersji 0.7.0 nowa wersja mieści się obok działającej i wgrywa się **bezp
 * albo ręcznie: `http://<IP>/update` i plik `release/dayseemore-os-v<wersja>.bin.gz`.
 
 Po aktualizacji przeglądarka sama zapisuje na urządzeniu pasujący panel.
+
+**Ochrona aktualizacji** (od 0.9.0): panel → Urządzenie → **Ochrona aktualizacji → Włącz ochronę** wymienia program startowy
+urządzenia (pierwsze 4 KB pamięci flash) na [stały](bootloader/boot.c). Od tej chwili:
+
+* instalacja przerwana brakiem prądu zaczyna się od nowa i sama się dokańcza,
+* nową wersję, która 4 razy z rzędu nie uruchomi się poprawnie, zastępuje poprzednia,
+* poprzednia wersja zostaje na urządzeniu i można ją przywrócić z panelu. Zajmuje ok. 600 KB; gdy brakuje miejsca, panel
+  pokazuje, które zdjęcia wgrane w oryginalnym firmware możesz usunąć. Nic nie usuwa się samo.
+
+To dobrowolne. Zapis 4 KB trwa ułamek sekundy, ale brak prądu właśnie wtedy oznacza naprawę przez UART, dlatego najpierw
+pobierz `/backup/flash.bin`. Bez ochrony aktualizacje działają tak jak dotąd.
 
 **Z wersji 0.6.3 lub starszej** (≈670 KB, wolne tylko ≈377 KB) pierwsza aktualizacja idzie jeszcze w dwóch krokach:
 
@@ -175,7 +189,9 @@ firmware/geekmagic_custom/   kod firmware:
   timers.cpp, schedule.cpp     minutnik, stoper, terminy z cyklicznością
   settings.cpp                 ustawienia (/custom/config.txt), motywy w themes.h
   ota.cpp, safe_boot.cpp       bezpieczna aktualizacja, tryb ratunkowy, kopie zapasowe
+  boot.cpp                     poprzednia wersja i zadania dla stałego bootloadera
   st7789.cpp, mdns.cpp         własny sterownik ekranu i nazwa .local (mniejsze niż biblioteki)
+bootloader/                  stały bootloader (boot.c, na podstawie eboot) i jego sprawdzony plik boot.bin
 web/panel.html               panel WWW -> build/panel.gz, trzymany w pamięci plików urządzenia (nie w obrazie firmware)
 web/update.html              strona /update i instalacja panelu, w obrazie firmware (web_update.h; tools/make_web.py)
 web/calendar_apps_script.gs  skrypt Google Apps Script (panel wstawia token i włączone usługi)
@@ -184,6 +200,7 @@ fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format 
                              rysowany przez font_render.cpp (wspólny z symulatorem)
 tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/) i testy (test.sh)
 tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uruchomiony na PC (run.sh)
+tools/test_boot/             testy bootloadera: zanik zasilania przy każdej operacji na flash, na PC i w QEMU (run.sh)
 tools/test_cards/            testy gotowych kart na atrapach usług Google (node test.js)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
@@ -205,5 +222,5 @@ Komponenty innych autorów mają własne licencje – patrz [THIRD_PARTY_NOTICES
 **Na własną odpowiedzialność.** To nieoficjalny firmware. Nie jest tworzony, zatwierdzany ani wspierany
 przez GeekMagic; nazwy „GeekMagic” i „SmallTV” służą tylko do wskazania urządzenia. Wgranie może skutkować
 utratą gwarancji producenta. Projekt dba o zachowanie drogi powrotu do oryginału (sprawdzanie obrazów,
-kopia oryginału, tryb ratunkowy), ale zanik zasilania w trakcie wgrywania albo usterka sprzętu mogą
+ochrona aktualizacji, tryb ratunkowy), ale zanik zasilania w trakcie wgrywania albo usterka sprzętu mogą
 wymagać wgrania przez UART. Oprogramowanie jest dostarczane bez żadnej gwarancji (patrz licencja).

@@ -65,14 +65,14 @@ Determined by analysing the binaries (headers, strings, constants in the code):
 
 ```
 0x000000 ┌──────────────────────────────┐
-         │ eboot (bootloader, 4 KB)     │  ← overwritten on EVERY update (it is part of the image)
+         │ eboot (bootloader, 4 KB)     │  ← overwritten on EVERY update, unless ours is there (section 4a)
 0x001000 │ application (current fw)     │
          │ ...free...                   │  ← the Updater writes the new image here (at the end of the area)
 0x100000 ├──────────────────────────────┤  FS_start
          │ LittleFS (~2.98 MB)          │  stock data + our /custom folder
 0x3FA000 ├──────────────────────────────┤  FS_end
-         │ EEPROM (4 KB)                │
-0x3FB000 │ RF calibration / SDK params  │  ← incl. the remembered Wi-Fi (SDK)
+         │ unused / bootloader's job    │
+0x3FB000 │ EEPROM, RF calibration, SDK  │  ← incl. the remembered Wi-Fi (SDK)
 0x400000 └──────────────────────────────┘
 ```
 
@@ -87,7 +87,27 @@ Determined by analysing the binaries (headers, strings, constants in the code):
    Then UART is needed (section 8).
 
 The ESP8266 has no A/B partitions and no automatic rollback. If a new image does not boot at all,
-nothing more can be done over Wi-Fi. That is why we validate the image **before** flashing.
+nothing more can be done over Wi-Fi. That is why we validate the image **before** flashing. Since version 0.9.0 an optional
+bootloader of our own removes both limits.
+
+### 4a. Permanent bootloader (since 0.9.0, optional)
+
+`bootloader/boot.c` is based on eboot and takes the same 4 KB (3856 of 4088 B). The user installs it with a button in the panel;
+the device accepts only the file whose MD5 is built into the firmware. Differences from eboot:
+
+* **It never writes sector 0**, i.e. itself. Our updates, the stock firmware and ESPHome keep using it.
+* **The job is stored in flash**, in the sector at `0x3FA000` (a gap in the flash layout that nothing uses), not in RTC memory. An installation cut off by a power failure starts again from the beginning. Commands from the standard Updater
+  (stock, ESPHome) are turned into such a job too.
+* **The image can be a file in LittleFS**: the firmware writes down the list of its blocks. The new version therefore does not
+  have to fit next to the running one within 1 MB.
+* **Every file is unpacked twice**: first without writing anything, to check the gzip CRC-32, then for real, with every
+  sector read back. A damaged file changes nothing.
+* **A new version runs on trial.** After 15 s of work with Wi-Fi (or 10 minutes without it) it confirms itself. After 4 starts
+  without a confirmation, or when the new version enters rescue mode, the bootloader restores the previous one, saved
+  before the update as `/custom/old.gz` (≈614 KB). Only images that can confirm themselves (ours since 0.9.0) run on trial.
+
+The job layout (`firmware/geekmagic_custom/boot_job.h`) and `boot.bin` are frozen: devices will keep the bootloader for good, so
+newer firmware must stay compatible with it.
 
 ## 5. Size budget (the most important constraint)
 
@@ -100,8 +120,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.8.4 | ≈613 000 (`.gz`: ≈430 000) |
-| Free for OTA while our firmware 0.8.4 runs | 434 176 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.9.0 | ≈608 000 (`.gz`: ≈426 000) |
+| Free for OTA while our firmware 0.9.0 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816). With our bootloader: all the free space in LittleFS |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -134,23 +154,22 @@ Conclusions:
 | Crash while mounting LittleFS or loading settings | restart loop, also in rescue mode | After 5 failures in a row: **deep rescue mode** – no LittleFS and no settings, only Wi-Fi from the SDK, AP and `/update`. |
 | Out of memory during an HTTPS connection (calendar) | restart | Free-memory threshold before connecting; an RTC marker – after a crash during TLS, fetching is paused until a manual refresh. |
 | New firmware does not join Wi-Fi | no access | After 25 s it opens the `Dayseemore-Setup` AP (captive portal, http://192.168.4.1) with `/update`. While someone is connected to the AP, STA connection attempts are paused (otherwise the radio hops channels and the phone loses the connection). Wi-Fi comes from our own config, the SDK record, or the stock `/wifi.json` (read only). |
-| Bug in the application code → restart loop | no access | **Rescue mode**: after 3 restarts caused by an exception/watchdog, or after 4 quick power cycles, only Wi-Fi, AP and `/update` start (no display, no application). |
-| Crash before `SafeBoot::begin()` (very early) | → UART | Minimal code before that point. Tested on a device with UART attached before releasing a version. |
-| Power loss while eboot copies | → UART | Cannot be eliminated on the ESP8266. The window lasts a few seconds. |
+| Bug in the application code → restart loop | no access | **Rescue mode**: after 3 restarts caused by an exception/watchdog, or after 4 quick power cycles, only Wi-Fi, AP and `/update` start, with a QR code on the screen. In deep rescue mode the screen stays dark. |
+| Crash before `SafeBoot::begin()` (very early) | → UART | Minimal code before that point. With our bootloader the previous version comes back after 4 failed starts. |
+| Power loss while eboot copies | → UART | With our bootloader the installation starts again and finishes. With the standard one it cannot be eliminated; the window lasts a few seconds. |
+| Power loss while our bootloader is being written | → UART | The only such moment left: erasing and writing one 4 KB sector, once in the device's life. The panel warns about it, and the step is voluntary. |
 | LittleFS damaged/formatted | stock loses its panel CSS/JS, photos, settings | LittleFS is mounted **without auto-format**. Writes only to `/custom/`. Backups `/backup/fs.bin` and `/backup/flash.bin` (full 4 MB). |
 | Flash layout different from stock | stock would not find its FS | The same `eagle.flash.4m3m.ld`. `/api/info` shows `layout_ok`. |
 | Someone on the network installs arbitrary firmware | (the same in stock) | Optional panel password (HTTP Basic, user `admin`). The open AP is turned off while the network connection works. |
 
 ## 7. Going back to the stock firmware
 
-1. Download the package from
-   [GeekMagicClock/smalltv-ultra](https://github.com/GeekMagicClock/smalltv-ultra)
-   (e.g. `Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip`) and extract `FW-Smalltv-Ultra-V9.0.50.bin`.
-   Optionally check the file: `python3 tools/check_image.py FW-Smalltv-Ultra-V9.0.50.bin --current-size 670096`
-   (the script also accepts the `.zip` directly).
-2. Open `http://<device IP>/update` (or `http://192.168.4.1/update` in AP mode),
-   choose the file (the page checks it right away and recognises "Stock GeekMagic firmware SmallTV-Ultra-V9.0.50"),
-   then click "Flash stock now". "Save as stock copy" only stores the file for later.
+1. Panel → Device → **Restore stock**. The browser downloads
+   [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip),
+   turns it into a `.gz` (the same compressed data, other headers) and sends it; the device checks the MD5 built into the panel.
+2. Without the panel or the internet: open `http://<device IP>/update` (or `http://192.168.4.1/update` in AP mode), choose the
+   `.zip` or the unpacked `.bin` (the page checks it right away and recognises "Stock GeekMagic firmware
+   SmallTV-Ultra-V9.0.50"), then click "Flash stock now".
 3. After the restart the stock firmware starts with its previous settings, because its files in LittleFS were not touched.
 
 ## 8. Last resort: UART
@@ -183,7 +202,11 @@ Done and verified in the build environment:
   (`tools/test_web_form/run.sh`). In this function the library of core 3.1.2 reads and writes outside the field array and
   waits forever when the connection breaks (`run.sh stock` shows it), so the firmware substitutes its own version,
 * the web panel in Chromium against a mock API (saving settings, themes, city search, Wi-Fi scan),
-* bootloader and header identical to stock; OTA budget in both directions with a margin,
+* bootloader and header in our image identical to stock; OTA budget in both directions with a margin,
+* permanent bootloader (since 0.9.0): the actual `boot.bin` in QEMU (ESP8266 processor) and the same code on a PC with memory
+  error detection. The power goes out at every flash operation in turn, then once more while recovering; the device
+  must always end up with a complete, working version. Also with real images (0.8.4 ↔ stock 9.0.50) and together with the
+  firmware code on a real LittleFS (`tools/test_boot/run.sh`),
 * the `/update` page logic in Chromium against a mock device: lets through the stock image (recognised as
   "SmallTV-Ultra-V9.0.50") and our `.gz`; blocks a "one-way" image, an image without eboot and garbage;
   compresses an image that is too big automatically,
@@ -194,6 +217,7 @@ Originally not verifiable without the device (to check at the first start, ideal
 * version 0.7.1: uploading firmware, the panel and the stock copy through the new form reader (`web_form.cpp`),
 * version 0.8.0: how the new screens look on the real panel, especially the thin ring at the edge of the case,
 * version 0.8.1: how many lines the case really hides (the image position slider),
+* version 0.9.0: turning on update protection and installing with the new bootloader – tested only in simulation so far,
 * display colors and orientation (registers in `st7789.cpp`),
 * backlight polarity,
 * the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),

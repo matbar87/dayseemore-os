@@ -21,7 +21,7 @@ ESP8266WebServer* srv = nullptr;
 bool ours = false;             // w sektorze 0 jest nasz bootloader...
 bool ready = false;            // ...i zostawił już znak, że działa
 bool pending = false;          // ta wersja jest na próbie
-bool haveOld = false;          // jest poprzednia wersja
+uint32_t oldSize = 0;          // rozmiar pliku poprzedniej wersji (0: nie ma jej)
 bool settled = false;          // porządki po starcie zrobione albo zlecono już kolejną instalację
 uint8_t failed = 0;            // 1: nowa wersja nie działała i wróciła ta, 2: plik był uszkodzony
 char oldVersion[16];
@@ -81,6 +81,9 @@ uint32_t fileSize(const char* name) {
   File f = LittleFS.open(name, "r");
   return f ? f.size() : 0;
 }
+
+// Plik innego rozmiaru to pozostałość po przerwanej aktualizacji, a nie wersja z zadania.
+bool haveOld() { return oldSize && fileSize(F_OLD) == oldSize; }
 
 bool mapFile(const char* name, boot_image& im) {
   std::unique_ptr<lfs_file_t> f(new (std::nothrow) lfs_file_t);
@@ -184,12 +187,12 @@ void Boot::begin() {
   ready = !j->touched || !j->tries[0] || !j->rolled;  // te pola zeruje tylko bootloader
   failed = j->rolled ? 0 : j->touched ? 2 : 1;
   pending = !j->installed && j->confirmed && j->rolled;
-  haveOld = j->rolled && j->img[1].size != 0xFFFFFFFF;
+  if (j->rolled && j->img[1].size != 0xFFFFFFFF) oldSize = j->img[1].size;
   memcpy(oldVersion, j->version, sizeof oldVersion - 1);
 }
 
 void Boot::giveUp() {
-  if (!pending || !haveOld) return;
+  if (!pending || !oldSize) return;  // w głębokim trybie ratunkowym nie ma LittleFS; plik sprawdzi bootloader
   for (int i = 0; i < BOOT_TRIES; i++) clear(offsetof(boot_job, tries) + 4 * i);
   SafeBoot::forget();
   ESP.restart();
@@ -202,7 +205,7 @@ void Boot::loop() {
   if (pending) clear(offsetof(boot_job, confirmed));
   pending = false;
   LittleFS.remove(F_NEW);
-  if (!haveOld) LittleFS.remove(F_OLD);
+  if (!haveOld()) LittleFS.remove(F_OLD);
 }
 
 void Boot::dropNew() { LittleFS.remove(F_NEW); }
@@ -241,7 +244,7 @@ void Boot::info(String& j) {
   j += F(",\"room\":");
   j += room();
   j += F(",\"old\":\"");
-  if (haveOld && !pending) j += oldVersion;
+  if (!pending && haveOld()) j += oldVersion;
   j += '"';
 }
 
@@ -257,7 +260,7 @@ void Boot::setup(ESP8266WebServer& server) {
   // Poprzednia wersja staje się nową na próbę, a obecna - poprzednią.
   server.on(F("/api/boot/back"), HTTP_POST, []() {
     if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
-    PGM_P e = haveOld && LittleFS.rename(F_OLD, F_NEW) ? nullptr : TRP("brak poprzedniej wersji", "no previous version");
+    PGM_P e = haveOld() && LittleFS.rename(F_OLD, F_NEW) ? nullptr : TRP("brak poprzedniej wersji", "no previous version");
     if (!e && (e = start(true))) LittleFS.rename(F_NEW, F_OLD);
     reply(e);
     if (!e) Ota::restartSoon();

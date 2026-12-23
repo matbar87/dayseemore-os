@@ -6,7 +6,7 @@
 #include <WiFiUdp.h>
 #include <flash_hal.h>
 #include <memory>
-#include <LittleFS.h>
+#include <FS.h>
 #include <MD5Builder.h>
 #include "boot.h"
 #include "image_check.h"

@@ -11,7 +11,7 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 
 > Status: version 0.8.4. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.8.4.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.9.0.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -68,14 +68,16 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   time windows – e.g. Pomodoro only 8:00–17:00),
 * image position (panel → Appearance): the case hides the bottom lines of the display (8 px by default), so the image
   is laid out only on the visible part; the preview in the panel and the app shows exactly that part,
-* **one-click return to stock**: a copy of the original firmware stored on the device
-  (checked with CRC32 + MD5 before flashing); the stock file comes from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
+* **one-click return to stock**: the panel downloads the original firmware from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50)
+  and installs it (the device checks its MD5); a copy can also be stored on the device for later,
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
   weather interval, ready-made themes (Amber by default) and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
   and in a file, color test (dark greys and theme line colors) with a choice of the panel's gamma curve (when a
   dark background glows too much or gets a tint),
 * **update from the panel**: the panel checks the version on GitHub and installs it with one click,
+* **update protection** (optional, turned on in the panel): a permanent bootloader finishes an update cut off by a power
+  failure, and when the new version does not work, the previous one comes back by itself; you can also go back from the panel,
 * `/update`: firmware upload validated in the browser and on the device (including the inside of `.gz` files:
   image header and unpacked size) with an MD5 checked before the copy is scheduled.
   It recognises the GeekMagic stock firmware, compresses images that are too big, and blocks images that
@@ -85,7 +87,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   and then one that opens the panel (http://192.168.4.1); once connected to your Wi-Fi, a code with the new address
   (for 10 s, can be turned off in the panel: Clock),
 * rescue mode after repeated crashes or 4 quick power cycles (then without the panel password,
-  in case it was forgotten); if crashes continue there too – deep mode without the file system and settings,
+  in case it was forgotten), with a QR code on the screen; if crashes continue there too – deep mode without the file
+  system, the settings and the screen,
 * backups: `/backup/flash.bin` (all 4 MB) and `/backup/fs.bin` (LittleFS),
 * does not modify the stock firmware's data. Wi-Fi and brightness are read from its files, read-only.
 
@@ -94,7 +97,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 The current version lives in **[release/](release/)**: `dayseemore-os-v<version>.bin.gz` (the file to upload),
 `panel.gz` (the web panel), `latest.json` (for updates from the panel), SHA-256 checksums and the `check_image.py` report. The stock firmware is not included (it is GeekMagic's) –
 the guide says where to get it, and `tools/get_stock.sh` downloads and verifies it.
-Installation guide (which file, how to flash it, how to add the stock copy): **[release/README.md](release/README.md)**.
+Installation guide (which file, how to flash it, update protection, going back to stock): **[release/README.md](release/README.md)**.
 
 The workflow `.github/workflows/firmware.yml` runs the tests and the build **only** on a push to `main`, a `v*`
 tag or a manual run (working branches build nothing). On `main` it publishes the release
@@ -125,7 +128,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.8.4.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.9.0.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
@@ -140,10 +143,10 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 
 ## Going back to stock
 
-Download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip), unpack `FW-Smalltv-Ultra-V9.0.50.bin` and upload it at `http://<IP>/update`
-(or store it on the device and restore with one click: panel → Device → Return to the stock firmware).
-The page gzips it by itself, because while this firmware runs only ≈438 KB is free for an update, and the raw stock image is 505 KB.
-You can also upload a ready `gzip -9 -k FW-Smalltv-Ultra-V9.0.50.bin` (364 KB).
+Panel → **Device → Return to the stock firmware → Restore stock**: the browser downloads the original firmware from the
+vendor's GitHub page and the device installs it. With no internet in the browser, download [the vendor's `.zip`](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip)
+beforehand and choose it at `http://<IP>/update` (no need to unpack it), or store a copy on the device
+(**Save a copy on the device**, 364 KB) and restore from it at any time.
 
 ## Updating this firmware to a newer version
 
@@ -154,9 +157,20 @@ Since version 0.7.0 a new version fits next to the running one and installs **di
 
 After the update the browser stores the matching panel on the device by itself.
 
+**Update protection** (since 0.9.0): panel → Device → **Update protection → Turn on protection** replaces the startup program
+of the device (the first 4 KB of the flash) with a [permanent one](bootloader/boot.c). From then on:
+
+* an installation cut off by a power failure starts again and finishes by itself,
+* a new version that does not start properly 4 times in a row is replaced with the previous one,
+* the previous version stays on the device and can be restored from the panel. It takes about 600 KB; when there is not
+  enough room, the panel shows which photos added in the stock firmware you can delete. Nothing is deleted by itself.
+
+This is voluntary. Writing the 4 KB takes a fraction of a second, but a power cut at that very moment means a UART repair,
+so download `/backup/flash.bin` first. Without protection updates work as before.
+
 **From version 0.6.3 or older** (≈670 KB, only ≈377 KB free) the first update still takes two steps:
 
-1. panel → Device → **Restore original** (the copy stored on the device earlier), or upload
+1. panel → Device → **Restore stock** (the copy stored on the device earlier), or upload
    the original `FW-Smalltv-Ultra-V9.0.50.bin` at `/update`,
 2. on the stock firmware's `/update` page upload the new `release/dayseemore-os-v<version>.bin.gz` (stock limit 536 KB).
 
@@ -182,7 +196,9 @@ firmware/geekmagic_custom/   firmware code:
   timers.cpp, schedule.cpp     timer, stopwatch, dates with repetition
   settings.cpp                 settings (/custom/config.txt), themes in themes.h
   ota.cpp, safe_boot.cpp       safe update, rescue mode, backups
+  boot.cpp                     previous version and jobs for the permanent bootloader
   st7789.cpp, mdns.cpp         own display driver and .local name (smaller than the libraries)
+bootloader/                  permanent bootloader (boot.c, based on eboot) and its tested binary boot.bin
 web/panel.html               web panel -> build/panel.gz, kept in the device's file system (not in the firmware image)
 web/update.html              /update page and panel installer, inside the firmware image (web_update.h; tools/make_web.py)
 web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token and the enabled services)
@@ -191,6 +207,7 @@ fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit
                              drawn by font_render.cpp (shared with the simulator)
 tools/sim/                   PC screen simulator (render.sh -> docs/img/) and tests (test.sh)
 tools/test_web_form/         multipart form test: the core's web server running on a PC (run.sh)
+tools/test_boot/             bootloader tests: a power cut at every flash operation, on a PC and in QEMU (run.sh)
 tools/test_cards/            tests of the ready-made cards on simulated Google services (node test.js)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
@@ -212,5 +229,5 @@ Third-party components keep their own licences – see [THIRD_PARTY_NOTICES.md](
 **At your own risk.** This is unofficial firmware. It is not made, endorsed or supported by GeekMagic;
 "GeekMagic" and "SmallTV" are only used to name the device it runs on. Installing it may void the
 manufacturer's warranty. The project takes care to keep the way back to the stock firmware open
-(image checks, stock copy, rescue mode), but a power cut during flashing or a hardware fault can still
+(image checks, update protection, rescue mode), but a power cut during flashing or a hardware fault can still
 leave the device needing a UART reflash. The software comes without any warranty (see the licence).

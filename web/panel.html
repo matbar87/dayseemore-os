@@ -752,7 +752,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Stan':'Status','Sieć':'Network','Skanuj':'Scan','Hasło':'Password',
 'Nazwa w sieci (hostname)':'Network name (hostname)','Zapisz i połącz ponownie':'Save and reconnect',
 'Gdy zabraknie Wi-Fi, połącz się z siecią':'If Wi-Fi is lost, join the network','i otwórz http://192.168.4.1.':'and open http://192.168.4.1.',
-'Hasło panelu':'Panel password','Hasło dla użytkownika „admin” (puste = bez zmian)':'Password for user “admin” (empty = unchanged)','Oprogramowanie':'Software',
+'(bez zmian)':'(unchanged)','Hasło panelu':'Panel password','Hasło dla użytkownika „admin” (puste = bez zmian)':'Password for user “admin” (empty = unchanged)','Oprogramowanie':'Software',
 'Kopia flash (4 MB)':'Flash backup (4 MB)','Kopia plików':'Files backup','Kopia ustawień':'Settings backup',
 'Ta przeglądarka przechowuje kopię: bez haseł, ale z tokenem Google, więc pliku nikomu nie udostępniaj.':'This browser keeps a copy: no passwords, but it includes the Google token, so do not share the file.',
 'Pobierz plik ustawień':'Download settings file','Wczytaj z pliku':'Load from file','Powrót do oryginalnego firmware':'Return to the stock firmware','Sprawdzam…':'Checking…',
@@ -806,7 +806,8 @@ async function api(path,body){
   if(!r.ok)throw new Error('HTTP '+r.status);
   const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();
 }
-function flash(btn,text,cls){const m=btn.parentNode.querySelector('.msg');if(!m)return;m.textContent=text;m.className='msg '+(cls||'');clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',4000)}
+// Komunikat obok przycisku; 'run' zostaje do następnego (długa operacja), pozostałe znikają.
+function flash(btn,text,cls){const m=btn.parentNode.querySelector('.msg');if(!m)return;m.textContent=text;m.className='msg '+(cls||'');clearTimeout(m._t);if(cls!=='run')m._t=setTimeout(()=>m.textContent='',4000+text.length*50)}
 
 // ---- widoki ----
 function route(){
@@ -967,24 +968,24 @@ async function loadStock(){try{const r=await api('/api/stockfw');stockHere=r.pre
   $('stockBox').innerHTML=r.present?P('Na urządzeniu jest kopia: ','The device holds a copy: ')+`<b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">'+P('nie mieści się w miejscu na aktualizację','does not fit in the update space')+'</span>'):P('Przeglądarka pobierze oryginalny firmware ze strony producenta na GitHubie.','The browser will download the stock firmware from the manufacturer’s GitHub page.');
   $('stockSave').hidden=r.present;$('stockDel').hidden=!r.present}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
 // Wysyła plik formularzem; prog dostaje postęp w procentach. /update odpowiada tekstem, reszta JSON-em.
-const send=(url,name,data,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append(name,new Blob([data]),name);
+const sendFile=(url,name,data,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append(name,new Blob([data]),name);
   x.open('POST',url);x.upload.onprogress=e=>prog&&prog(Math.round(e.loaded/e.total*100));x.onerror=()=>no(new Error(P('przerwane połączenie','connection lost')));
   x.onload=()=>{let e=x.status===200?'':x.responseText.replace(/<[^>]*>/g,'')||'HTTP '+x.status;try{e=JSON.parse(x.responseText).error||''}catch(_){}e?no(new Error(e)):ok()};x.send(fd)});
 // Plik .zip producenta -> .gz: ta sama skompresowana treść, tylko inne nagłówki.
-async function stockGet(b){flash(b,P('Pobieram…','Downloading…'));
+async function stockGet(b){flash(b,P('Pobieram…','Downloading…'),'run');
   const r=await fetch(STOCK.url);if(!r.ok)throw new Error('GitHub '+r.status);
   const d=new Uint8Array(await r.arrayBuffer()),v=new DataView(d.buffer),at=30+v.getUint16(26,true)+v.getUint16(28,true);
   const gz=new Blob([new Uint8Array([31,139,8,0,0,0,0,0,0,3]),d.subarray(at,at+v.getUint32(18,true)),d.subarray(14,18),d.subarray(22,26)]);
   if(gz.size!==STOCK.size)throw new Error(P('producent zmienił plik; pobierz go i wybierz w „Wgraj plik”','the manufacturer has changed the file; download it and choose it in “Upload a file”'));
   return gz}
 $('stockSave').onclick=async e=>{const b=e.target;b.disabled=true;
-  try{await send(`/api/stockfw?size=${STOCK.size}&crc=${STOCK.crc}&name=${STOCK.name}`,'stock',await stockGet(b),p=>flash(b,P('Zapisuję… ','Saving… ')+p+'%'));
+  try{await sendFile(`/api/stockfw?size=${STOCK.size}&crc=${STOCK.crc}&name=${STOCK.name}`,'stock',await stockGet(b),p=>flash(b,P('Zapisuję… ','Saving… ')+p+'%','run'));
     await loadStock();flash(b,P('Zapisano kopię','Copy saved'),'ok')}catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 $('stockRestore').onclick=async e=>{const b=e.target;
   if(!confirm(P('Przywrócić oryginalny firmware ','Restore the stock firmware ')+(stockHere||STOCK).name+'?\n\n'+P('Ten panel przestanie działać. Nie odłączaj zasilania przez ok. minutę.','This panel will stop working. Do not unplug the device for about a minute.')))return;
   b.disabled=true;
-  try{if(stockHere){flash(b,P('Przywracam…','Restoring…'));const r=await api('/api/stockfw/restore',{});if(!r.ok)throw new Error(r.error)}
-    else await send(`/update?size=${STOCK.size}&md5=${STOCK.md5}`,'firmware',await stockGet(b),p=>flash(b,P('Wysyłam… ','Sending… ')+p+'%'));
+  try{if(stockHere){flash(b,P('Przywracam…','Restoring…'),'run');const r=await api('/api/stockfw/restore',{});if(!r.ok)throw new Error(r.error)}
+    else await sendFile(`/update?size=${STOCK.size}&md5=${STOCK.md5}`,'firmware',await stockGet(b),p=>flash(b,P('Wysyłam… ','Sending… ')+p+'%','run'));
     flash(b,P('Gotowe. Panel producenta będzie pod tym samym adresem za ok. minutę.','Done. The manufacturer’s panel will be at the same address in about a minute.'),'ok');clearTimeout(pollT);clearTimeout(shotT)}
   catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad');b.disabled=false}};
 $('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urządzenia?','Delete the stock copy from the device?')))return;await api('/api/stockfw/delete',{});loadStock()};
@@ -1258,7 +1259,7 @@ $('upGo').onclick=async e=>{const b=e.target,say=(t,c)=>{$('upSt').textContent=t
     if(blob.size!==NEW.size)throw new Error(P('niepełny plik – spróbuj za kilka minut','incomplete file – try again in a few minutes'));
     say(P('Wysyłam na urządzenie…','Sending to the device…'));bar.hidden=false;clearTimeout(pollT);clearTimeout(shotT);
     // Sumę MD5 z latest.json sprawdza urządzenie, zanim cokolwiek podmieni.
-    await send('/update?confirm=1&size='+NEW.size+'&md5='+NEW.md5,'firmware',blob,p=>{bar.value=p;if(p===100)say(P('Przygotowuję instalację…','Preparing the installation…'))});
+    await sendFile('/update?confirm=1&size='+NEW.size+'&md5='+NEW.md5,'firmware',blob,p=>{bar.value=p;if(p===100)say(P('Przygotowuję instalację…','Preparing the installation…'))});
     say(P('Zapisano. Panel wróci sam za ok. minutę…','Written. The panel will come back in about a minute…'),'ok');
     try{localStorage.removeItem('gmLatest')}catch(e){}
     await new Promise(r=>setTimeout(r,12000));
@@ -1292,13 +1293,13 @@ async function comeBack(b){clearTimeout(pollT);clearTimeout(shotT);await new Pro
 $('bootGo').onclick=async e=>{const b=e.target;
   if(!confirm(P('Włączyć ochronę aktualizacji?','Turn on update protection?')+'\n\n'+P('Urządzenie wymieni swój program startowy. Zapis trwa ułamek sekundy, ale gdyby właśnie wtedy zabrakło prądu, urządzenie nie wstanie bez naprawy kablem.\n\nOchrona zostaje na stałe, także po powrocie do oryginału.','The device will replace its startup program. The write takes a fraction of a second, but if the power fails at that very moment, the device will not start until it is repaired over a cable.\n\nProtection is permanent and stays even after returning to stock.')))return;
   b.disabled=true;
-  try{flash(b,P('Pobieram…','Downloading…'));let r;for(const v of['v'+INFO.version,'main']){r=await fetch(REPO+v+'/bootloader/boot.bin',{cache:'no-store'});if(r.ok)break}
+  try{flash(b,P('Pobieram…','Downloading…'),'run');let r;for(const v of['v'+INFO.version,'main']){r=await fetch(REPO+v+'/bootloader/boot.bin',{cache:'no-store'});if(r.ok)break}
     if(!r.ok)throw new Error('GitHub '+r.status);
-    await send('/api/boot','boot',await r.arrayBuffer());flash(b,P('Zapisano, uruchamiam ponownie…','Written, restarting…'),'ok');await comeBack(b)}
+    await sendFile('/api/boot','boot',await r.arrayBuffer());flash(b,P('Zapisano, uruchamiam ponownie…','Written, restarting…'),'ok');await comeBack(b)}
   catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 $('oldGo').onclick=async e=>{const b=e.target;
   if(!confirm(b.textContent+'?\n\n'+P('Ustawienia zostają, a obecna wersja będzie czekać jako poprzednia.','Settings are kept, and the current version will be stored as the previous one.')))return;
-  b.disabled=true;flash(b,P('Przywracam…','Restoring…'));
+  b.disabled=true;flash(b,P('Przywracam…','Restoring…'),'run');
   try{const r=await api('/api/boot/back',{});if(!r.ok)throw new Error(r.error);flash(b,P('Panel wróci za ok. minutę…','The panel will come back in about a minute…'),'ok');await comeBack(b)}
   catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 

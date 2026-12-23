@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Narzędzia systemowe
-        run: sudo apt-get update && sudo apt-get install -y universal-ctags python3-pil python3-pip && sudo python3 -m pip install --break-system-packages zopfli==0.2.3.post1
+        run: sudo apt-get update && sudo apt-get install -y universal-ctags python3-pil python3-pip qemu-system-misc && sudo python3 -m pip install --break-system-packages zopfli==0.2.3.post1
 
       - name: Pamięć podręczna SDK (rdzeń ESP8266, biblioteki, arduino-cli)
         uses: actions/cache@v4
@@ -39,6 +39,9 @@ jobs:
 
       - name: Test formularzy multipart (serwer WWW z rdzenia, na PC)
         run: tools/test_web_form/run.sh
+
+      - name: Testy bootloadera (zanik zasilania przy każdej operacji na flash, PC i QEMU)
+        run: tools/test_boot/run.sh
 
       - name: Testy sprawdzania obrazów na zbudowanym pliku
         run: |

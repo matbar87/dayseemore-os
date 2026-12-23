@@ -8,25 +8,13 @@
 #ifndef STOCK_PARSER
 #include "web_form.h"
 #endif
+#include "web_auth.h"
+#include "client.h"
 
-#include <arpa/inet.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
+Settings settings;
+static bool physical = false;
+bool SafeBoot::noPassword() { return physical; }
 
-#include <atomic>
-#include <string>
-#include <thread>
-#include <vector>
-
-// Potrzebne atrapom (na co dzień definiuje je ArduinoMain.cpp).
-const char* host_interface = nullptr;
-int mock_port_shifter = 0;
-int mockverbose(const char*, ...) { return 0; }
-
-static ESP8266WebServer* server;
-static int port;
-static int failed = 0;
 
 // Co zobaczyła obsługa zapytania: "nazwa=wartość;..." oraz pobrany plik.
 static std::string seen, file;
@@ -66,93 +54,11 @@ class Routes : public esp8266webserver::RequestHandler<WiFiServer> {
   }
 };
 
-// ---------------------------------------------------------------- klient
-
-struct Req {
-  std::vector<std::string> parts;  // kolejne porcje danych
-  int gapMs = 0;                   // przerwa między porcjami
-  bool hangup = false;             // rozłącz się po wysłaniu
-};
-
-static std::string talk(const Req& r) {
-  const int s = socket(AF_INET, SOCK_STREAM, 0);
-  sockaddr_in a{};
-  a.sin_family = AF_INET;
-  a.sin_port = htons(port);
-  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  if (connect(s, reinterpret_cast<sockaddr*>(&a), sizeof a)) return "connect?";
-  for (size_t i = 0; i < r.parts.size(); i++) {
-    if (i && r.gapMs) usleep(r.gapMs * 1000);
-    size_t off = 0;
-    while (off < r.parts[i].size()) {
-      const ssize_t n = send(s, r.parts[i].data() + off, r.parts[i].size() - off, MSG_NOSIGNAL);
-      if (n <= 0) break;
-      off += n;
-    }
-  }
-  std::string out;
-  if (!r.hangup) {
-    char b[512];
-    pollfd p{s, POLLIN, 0};
-    while (poll(&p, 1, 12000) == 1) {
-      const ssize_t n = read(s, b, sizeof b);
-      if (n <= 0) break;
-      out.append(b, n);
-      if (out.find("\r\n\r\nok") != std::string::npos) break;
-    }
-  }
-  close(s);
-  return out.substr(0, out.find('\r'));
-}
-
-// Wysyła zapytanie i obsługuje je w tym wątku; "" = połączenie zamknięte bez odpowiedzi.
+// Zapytanie; seen = "-", gdy obsługa nie została wywołana.
 static std::string run(const Req& r, uint32_t* ms = nullptr) {
-  std::atomic<bool> done{false};
-  std::string status;
   seen = "-";
-  const uint32_t t0 = millis();
-  std::thread c([&] {
-    status = talk(r);
-    done = true;
-  });
-  while (!done) {
-    server->handleClient();
-    usleep(200);
-  }
-  c.join();
-  // Rozłączony klient: serwer kończy obsługę dopiero teraz.
-  for (int i = 0; i < 50; i++) {
-    server->handleClient();
-    usleep(200);
-  }
-  if (ms) *ms = millis() - t0;
-  return status;
+  return ask(r, ms);
 }
-
-static std::string head(const std::string& uri, const std::string& type, size_t len, const char* method = "POST") {
-  return std::string(method) + " " + uri + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: " + type +
-         "\r\nContent-Length: " + std::to_string(len) + "\r\n\r\n";
-}
-static Req post(const std::string& uri, const std::string& type, const std::string& body) { return {{head(uri, type, body.size()) + body}}; }
-static std::string field(const std::string& name, const std::string& value, const std::string& b = "XX") {
-  return "--" + b + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
-}
-static std::string filePart(const std::string& data, const std::string& b = "XX") {
-  return "--" + b + "\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n" + data +
-         "\r\n";
-}
-static Req form(const std::string& uri, const std::string& body, const std::string& b = "XX") {
-  return post(uri, "multipart/form-data; boundary=" + b, body + "--" + b + "--\r\n");
-}
-
-static void check(const char* what, const std::string& got, const std::string& want) {
-  const bool ok = got == want;
-  printf("%s %s\n", ok ? "ok  " : "BŁĄD", what);
-  if (!ok) printf("     jest:   \"%.300s\"\n     ma być: \"%.300s\"\n", got.c_str(), want.c_str()), failed++;
-  fflush(stdout);
-}
-
-static const char HTTP_200[] = "HTTP/1.1 200 OK";
 
 // ---------------------------------------------------------------- przypadki
 
@@ -264,6 +170,29 @@ static void caseText() {
   check("treść bez separatora: odrzucona", run(post("/api/settings", "multipart/form-data; boundary=XX", "a=1\r\nb=2\r\n")), "");
 }
 
+// Hasło panelu i zapytania z obcych stron (web_auth.h).
+static void caseAuth() {
+  const auto get = [](const std::string& extra, const std::string& host = "192.168.1.5") {
+    return run({{"GET /auth HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n" + extra + "\r\n"}});
+  };
+  const char NO[] = "HTTP/1.1 401 Unauthorized", FORBIDDEN[] = "HTTP/1.1 403 Forbidden";
+  check("bez hasła w ustawieniach", get(""), HTTP_200);
+  settings.adminPass = "zażółć: gęślą";
+  check("brak hasła", get(""), NO);
+  check("dobre hasło", get("Authorization: Basic YWRtaW46emHFvMOzxYLEhzogZ8SZxZtsxIU=\r\n"), HTTP_200);
+  check("inny użytkownik", get("Authorization: Basic cm9vdDp6YcW8w7PFgsSHOiBnxJnFm2zEhQ==\r\n"), NO);
+  check("początek hasła", get("Authorization: Basic YWRtaW46emHFvMOzxYLEhw==\r\n"), NO);
+  check("samo Basic", get("Authorization: Basic \r\n"), NO);
+  check("Digest", get("Authorization: Digest username=\"admin\"\r\n"), NO);
+  physical = true;
+  check("tryb ratunkowy z cykli zasilania", get(""), HTTP_200);
+  physical = false;
+  settings.adminPass = "";
+  check("obca strona", get("Origin: http://zlo.example\r\n"), FORBIDDEN);
+  check("własna strona", get("Origin: http://192.168.1.5\r\n"), HTTP_200);
+  check("obca nazwa: na adres IP", get("", "zlo.example"), "HTTP/1.1 302 Found");
+}
+
 int main(int argc, char** argv) {
   port = argc > 1 ? atoi(argv[1]) : 18080;
   const std::string only = argc > 2 ? argv[2] : "";
@@ -272,11 +201,13 @@ int main(int argc, char** argv) {
   server = new ESP8266WebServer(port);
   server->addHandler(new Routes());
   server->on("/upload", HTTP_POST, collect, upload);
+  server->on("/auth", HTTP_GET, [] { WebAuth::check(*server) ? server->send(200, "text/plain", "ok") : WebAuth::request(*server); });
+  WebAuth::setup(*server);
   server->begin();
   const struct {
     const char* name;
     void (*fn)();
-  } cases[] = {{"plain", casePlain}, {"many", caseMany}, {"boundary", caseBoundary}, {"cut", caseCut}, {"upload", caseUpload}, {"text", caseText}};
+  } cases[] = {{"plain", casePlain}, {"many", caseMany}, {"boundary", caseBoundary}, {"cut", caseCut}, {"upload", caseUpload}, {"text", caseText}, {"auth", caseAuth}};
   for (const auto& c : cases)
     if (only.empty() || only == c.name) c.fn();
   if (failed) printf("BŁĘDY: %d\n", failed);

@@ -8,6 +8,9 @@
   z wynikiem „BEZPIECZNY”, surowy obraz ≤ 671 744 B (zachowana droga powrotu do oryginału).
 * Aktualizacja firmware na urządzeniu jest dwuetapowa: przywróć oryginał, potem wgraj `.bin.gz`
   przez `/update` oryginału.
+* Bootloader (`bootloader/boot.bin`) i układ zadania (`firmware/geekmagic_custom/boot_job.h`) są zamrożone: raz wgrany zostaje na
+  urządzeniach na zawsze, więc nowy firmware musi być z nim zgodny. `bootloader/build.sh --write` tylko z kompletem testów
+  `tools/test_boot/run.sh` (małe obrazy i prawdziwe pliki w obie strony).
 * Przed merge na `main`: `./build.sh`, potem `tools/update_release.sh` i commit katalogu `release/`
   (aktualny `.bin.gz`). CI ostrzega, gdy plik nie zgadza się z buildem.
 * Repozytorium jest publiczne (MIT): **nigdy** nie commituj firmware GeekMagic (`release/stock/` jest w .gitignore;

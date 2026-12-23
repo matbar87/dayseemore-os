@@ -8,6 +8,7 @@ and contains, the components below. Each keeps its own licence.
 | Arduino ESP8266 core 3.1.2 (incl. Espressif NONOS SDK, lwIP, BearSSL, LittleFS) | linked into the firmware; downloaded by `tools/setup_toolchain.sh` | core: LGPL-2.1; SDK: Espressif licence; lwIP: BSD; BearSSL: MIT; LittleFS: BSD-3-Clause |
 | TFT_eSPI 2.5.43 (fragment) | the ST7789 start-up register values and one gamma curve in `st7789.cpp` / `display.cpp`; the library itself is no longer linked | FreeBSD (BSD-2-Clause), © 2023 Bodmer – notice below |
 | ArduinoJson 7.4.3 | linked into the firmware | MIT |
+| eboot (from the Arduino ESP8266 core) | `bootloader/boot.c` is based on it; `bootloader/boot.bin` also contains uzlib | BSD-3-Clause, © 2015-2016 Ivan Grokhotkov – [LICENSE](bootloader/LICENSE); uzlib: zlib |
 | uzlib (fragment) | `firmware/geekmagic_custom/src/uzlib/` | zlib – [LICENSE](firmware/geekmagic_custom/src/uzlib/LICENSE) |
 | Barlow font | `fonts/` (converted into `fonts.cpp`) | SIL Open Font License 1.1 – [OFL.txt](fonts/OFL.txt) |
 | Barlow font (subset) | `android/app/src/main/res/font/`, inside the Android app | SIL Open Font License 1.1 – [OFL.txt](android/app/src/main/assets/OFL.txt) |

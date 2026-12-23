@@ -289,6 +289,14 @@ int main(int argc, char** argv) {
       sh->cut = 0;
       settle(k);
       kept += sh->version != wantVersion;
+      // Panel nie może proponować niekompletnej poprzedniej wersji.
+      if (sh->version && !has("\"old\":\"\"")) {
+        if (cycle(BACK) != RESTART) bad("poprzednia wersja nie do przywrócenia", k);
+        settle(k);
+        if (!has("\"failed\":0")) bad("poprzednia wersja uszkodzona", k);
+        runs++;
+        continue;
+      }
       if (sh->version != wantVersion && !is(from == updated ? newRaw : oldRaw)) bad("inna wersja", k);
       runs++;
     }
@@ -301,6 +309,8 @@ int main(int argc, char** argv) {
   flow("tryb ratunkowy nowej wersji", ready, UPDATE, &newGz, RESCUE, 1, "\"failed\":1");
   flow("nowa wersja bez sieci", ready, UPDATE, &newGz, OFFLINE, 1, "\"failed\":1");
   flow("ręczny powrót do poprzedniej", updated, BACK, nullptr, IDLE, 1, "\"old\":\"" FW_VERSION "\"");
+
+  flow("druga aktualizacja", updated, UPDATE, &oldGz, IDLE, 1, "\"old\":\"" FW_VERSION "\"");
 
   scenario = "obcy firmware";
   restore(ready);
