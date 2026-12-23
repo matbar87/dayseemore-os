@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#FF0B1220</color>
+    <!-- Kolory ekranów ustawia Look.kt według motywu urządzenia; tu tylko tło do chwili pierwszego rysowania. -->
+    <style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/brand</item>
+        <item name="android:colorAccent">#FF7DD3FC</item>
+    </style>
+    <style name="Invisible" parent="@android:style/Theme.Translucent.NoTitleBar"/>
+</resources>
