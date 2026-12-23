@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), { execFile
 const EX = path.join(__dirname, '../../examples/'), LIVE = process.env.LIVE;
 const read = f => fs.readFileSync(EX + f, 'utf8');
 const SETS = {
-  pl: { files: ['karty.gs', 'karty-gmail.gs', 'karty-arkusz.gs', 'karty-dysk.gs', 'karty-youtube.gs'], list: 'WYBRANE_KARTY', all: 'wszystkieKarty' },
+  pl: { files: ['karty.gs', 'karty-gmail.gs', 'karty-arkusz.gs', 'karty-dysk.gs', 'karty-youtube.gs', 'karty-imieniny.gs'], list: 'WYBRANE_KARTY', all: 'wszystkieKarty' },
   en: { files: ['cards.gs', 'cards-gmail.gs', 'cards-sheets.gs', 'cards-drive.gs', 'cards-youtube.gs'], list: 'MY_CARDS', all: 'allCards' }
 };
 const FONT = new Set([...(Array(94).fill(0).map((_, i) => String.fromCharCode(33 + i)).filter(c => !'^`~|\\{}'.includes(c)).join('') + ' ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°·–µ³−')]);

@@ -37,10 +37,11 @@ urządzenie dostaje 6 pierwszych, które nie są ukryte.
 | `rower` | wolne rowery na najbliższej stacji Nextbike | brak stacji w promieniu 5 km, przerwa zimowa | nextbike |
 | `pylki` | najsilniej pylący gatunek | poza sezonem | Open-Meteo |
 
-**Dodatki**: weź tylko te, których chcesz. Przy każdym Google zapyta o dostęp do kolejnej usługi.
+**Dodatki**: weź tylko te, których chcesz. Przy każdym oprócz imienin Google zapyta o dostęp do kolejnej usługi.
 
 | Plik | Karty | Co przygotować |
 |---|---|---|
+| [karty-imieniny.gs](../examples/karty-imieniny.gs) | `imieniny`: kto obchodzi dziś i jutro | nic; działa bez internetu |
 | [karty-gmail.gs](../examples/karty-gmail.gs) | `paczki`: do odbioru albo dziś u kuriera; `rachunki`: najbliższy termin płatności | do `rachunki`: etykieta **Rachunki** w Gmailu; po zapłaceniu zdejmij ją z maila |
 | [karty-arkusz.gs](../examples/karty-arkusz.gs) | `budzet`, `nawyk`, `waga`, `akcje` | uruchom raz **przygotujArkusz**; w dzienniku będzie adres nowego arkusza |
 | [karty-dysk.gs](../examples/karty-dysk.gs) | `dysk`: konto Google zajęte w ponad 80% | w edytorze: **Usługi + → Google Drive API → Dodaj** |
@@ -81,6 +82,7 @@ w `karty-arkusz.gs` (`zakladka: '…'`) i zachowaj kolejność dalszych kolumn p
 * `ostrzezenia` i `rzeka` nie zastępują alertów RCB ani komunikatów służb.
 * `rzeka`: nazwy wodowskazów są na [hydro.imgw.pl](https://hydro.imgw.pl). Gdy nazwa się nie zgadza, dziennik podaje 5 najbliższych.
   Wykres pojawia się po kilku godzinach, bo skrypt sam zbiera historię.
+* `imieniny`: kalendarze imienin różnią się między sobą, więc czyjegoś dnia może brakować. Listę możesz poprawić w pliku.
 * `odjazdy` zależą od tego, czy Mapy Google mają rozkłady Twojego miasta.
 * `rower`: systemy Nextbike i ich nazwy (`nextbike_…`) są w [spisie GBFS](https://github.com/MobilityData/gbfs/blob/master/systems.csv).
 * `pylki`: darmowy limit Open-Meteo liczy się na adres IP, a adresy serwerów Google są wspólne, więc ta karta może czasem zniknąć.
@@ -109,6 +111,7 @@ Testy obu zestawów na atrapach usług Google: `node tools/test_cards/test.js`.
 Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone.
 Regulamin IMGW-PIB pozwala bezpłatnie używać danych do celów prywatnych.
 
+Lista imienin: pakiet npm [imieniny](https://www.npmjs.com/package/imieniny) (MIT), skrócona i poprawiona ·
 PSE S.A. · Deutscher Wetterdienst przez [Bright Sky](https://brightsky.dev) (CC BY 4.0, dane przetworzone) ·
 [NOAA SWPC](https://www.swpc.noaa.gov) (domena publiczna) · nextbike (CC0) ·
 [Open-Meteo](https://open-meteo.com) (CC BY 4.0, tylko do użytku niekomercyjnego, dane przetworzone).

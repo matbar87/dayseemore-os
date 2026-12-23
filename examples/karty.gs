@@ -10,7 +10,7 @@
 // Ten plik:      smieci, urodziny, odliczanie, tydzien, odjazdy, prad, oszczedzaj, ostrzezenia, szyby, pranie, rzeka,
 //                sklepy, zorza, rower, pylki
 // Osobne pliki:  paczki, rachunki (karty-gmail.gs); budzet, nawyk, waga, akcje (karty-arkusz.gs);
-//                dysk (karty-dysk.gs); youtube (karty-youtube.gs)
+//                dysk (karty-dysk.gs); youtube (karty-youtube.gs); imieniny (karty-imieniny.gs)
 const WYBRANE_KARTY = ['ostrzezenia', 'smieci', 'oszczedzaj', 'szyby', 'urodziny', 'odliczanie', 'prad', 'pranie', 'sklepy', 'zorza', 'tydzien'];
 const MIEJSCE = { lat: 52.23, lon: 21.01 };   // współrzędne z panelu: Pogoda → Lokalizacja
 const POWIAT = '1465';                        // 4 pierwsze cyfry kodu TERYT powiatu (1465 = Warszawa)
@@ -397,6 +397,7 @@ function handlowa(d) {  // ostatnia niedziela I, IV, VI, VIII; przed Wielkanocą
 function wszystkieKarty() {
   return Object.assign({}, KARTY_ZRODLA, typeof KARTY_GMAIL === 'undefined' ? {} : KARTY_GMAIL, typeof KARTY_ARKUSZ === 'undefined' ? {} : KARTY_ARKUSZ,
     typeof KARTY_DYSK === 'undefined' ? {} : KARTY_DYSK, typeof KARTY_YOUTUBE === 'undefined' ? {} : KARTY_YOUTUBE,
+    typeof KARTY_IMIENINY === 'undefined' ? {} : KARTY_IMIENINY,
     typeof MOJE_KARTY === 'undefined' ? {} : MOJE_KARTY);
 }
 

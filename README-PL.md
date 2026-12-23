@@ -51,7 +51,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
   albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
-  oraz **[23 gotowe karty](docs/CARDS-PL.md)** do wklejenia w skrypcie: wywóz śmieci, paczki, rachunki, budżet, odjazdy, pranie, cena prądu…
+  oraz **[24 gotowe karty](docs/CARDS-PL.md)** do wklejenia w skrypcie: wywóz śmieci, paczki, rachunki, budżet, odjazdy, pranie, cena prądu…
 * **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
 * **[aplikacja na Androida](android/README-PL.md)** ([pobierz APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
   znajduje urządzenia w sieci, podgląd na żywo, minutnik, stoper i Pomodoro z ustawieniami, wiadomości na ekran,

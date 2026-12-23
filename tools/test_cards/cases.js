@@ -70,6 +70,10 @@ module.exports = ({ world, check, format }) => {
   one(w, 'youtube', { title: 'Mój kanał', value: '12,3 tys.', unit: 'subskrypcji', text: 'wyświetleń: 1000' });
   for (let i = 1; i < 20; i++) { w.channel.statistics.viewCount = String(1000 + i * i * 10); w.now = new Date(Date.parse(T) + i * 864e5).toISOString(); one(w, 'youtube', i > 2 ? { mark: Math.min(i, 14) - 1, text: 'dziś wyświetleń: ' + (2 * i - 1) * 10 } : {}); }
 
+  w = world('pl', T); one(w, 'imieniny', { title: 'Imieniny', value: 'Wiktoria', text: 'Sławomir, Sławomira. Jutro: Adam, Ewa, Grzegorz' });
+  one(w, 'imieniny', { value: 'Maria Magdalena', text: 'Bolesława. Jutro: Bogna' }, '2027-07-22T10:00:00Z'); one(w, 'imieniny', { value: 'Sylwester', text: 'Melania, Sebastian. Jutro: Mieczysław, Mieczysława, Mieszko' }, '2026-12-31T22:59:00Z');
+  for (let i = 0; i < 366; i++) { const r = one(w, 'imieniny', { title: 'Imieniny' }, new Date(Date.UTC(2028, 0, 1 + i, 9)).toISOString()); check(/^\p{Lu}\p{Ll}+( \p{Lu}\p{Ll}+)?$/u.test(r.value) && /^((\p{Lu}\p{Ll}+(, |\. ))*)Jutro: \p{Lu}[\p{L}, ]+$/u.test(r.text), 'imieniny ' + w.now + ': ' + r.value + ' / ' + r.text); }
+
   // --- Pogoda, prąd i sklepy
   const weather = f => u => { const b = Date.parse(u.match(/&date=([\d-]+)/)[1] + 'T00:00:00Z'), tz = decodeURIComponent(u.match(/tz=(.*)/)[1]); return { weather: Array(90).fill(0).map((_, i) => { const d = new Date(b + (i - 14) * 36e5); return { timestamp: format(d, tz, "yyyy-MM-dd'T'HH") + ':00:00+00:00', condition: 'dry', precipitation: 0, cloud_cover: 90, ...f(Number(format(d, tz, 'H'))) }; }) }; };
   w = world('pl', T); w.net = { brightsky: weather(() => ({ temperature: 2, dew_point: 1, cloud_cover: 10 })) }; one(w, 'szyby', { title: 'Szyby dziś rano', value: 2, text: 'Szron: wyjdź 5 minut wcześniej' });
