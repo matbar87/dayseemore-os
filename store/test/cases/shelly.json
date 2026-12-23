@@ -1,7 +1,0 @@
-[
- { "time": "2026-12-23T18:00:00Z", "net": { "http://192.168.1.40/rpc/Switch.GetStatus?id=0": { "id": 0, "output": true, "apower": 1842.3, "voltage": 231.4, "aenergy": { "total": 8421.3, "by_minute": [30.1, 31, 30.4] } } },
-   "pl": { "title": "Pralka", "value": "1842", "unit": "W", "text": "włączone, licznik 8,4 kWh" }, "en": { "title": "Washing machine", "value": "1842", "text": "on, meter 8.4 kWh" } },
- { "time": "2026-12-23T18:00:00Z", "set": { "gen": "status", "host": "192.168.1.7", "name": "Lampa" }, "net": { "http://192.168.1.7/status": { "relays": [{ "ison": false }], "meters": [{ "power": 0, "total": 120000 }] } },
-   "pl": { "title": "Lampa", "value": "0", "text": "wyłączone, licznik 2,0 kWh" }, "en": { "text": "off, meter 2.0 kWh" } },
- { "time": "2026-12-23T18:00:00Z", "net": {}, "pl": "HTTP 404", "en": "HTTP 404" }
-]

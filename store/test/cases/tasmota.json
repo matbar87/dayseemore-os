@@ -1,4 +1,0 @@
-[
- { "time": "2026-12-23T18:00:00Z", "net": { "http://192.168.1.41/cm?cmnd=Status%208": { "StatusSNS": { "Time": "2026-12-23T19:00:00", "ENERGY": { "Total": 12.3, "Yesterday": 1.204, "Today": 0.857, "Power": 87, "Voltage": 230 } } } },
-   "pl": { "title": "Lodówka", "value": "87", "unit": "W", "text": "dziś 0,86 kWh, wczoraj 1,20" }, "en": { "title": "Fridge", "text": "today 0.86 kWh, yesterday 1.20" } }
-]
