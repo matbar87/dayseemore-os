@@ -2,7 +2,8 @@
 
 [English](INTEGRATIONS.md) · **Polski**
 
-Wszystko działa w sieci domowej. `IP` to adres urządzenia (np. `192.168.1.23` albo `geekmagic.local`).
+Wszystko działa w sieci domowej. `IP` to adres urządzenia (np. `192.168.1.23` albo `dayseemore.local`;
+urządzenia skonfigurowane przed wersją 0.8.4 mają nazwę `geekmagic.local`, dopóki jej nie zmienisz w panelu).
 Gdy panel ma hasło, dodaj do zapytań użytkownika `admin` i to hasło (`curl -u admin:hasło …`).
 Gotowe przykłady z adresem Twojego urządzenia są w panelu: **Własne karty** i **Powiadomienia**.
 

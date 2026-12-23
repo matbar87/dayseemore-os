@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_NAME    "Dayseemore OS"
-#define FW_VERSION "0.8.3"
+#define FW_VERSION "0.8.4"
 
 // --- Sprzęt (potwierdzone w konfiguracji ESPHome dla "geekmagic-ultra") ---
 // Wyświetlacz ST7789V 240x240, SPI sprzętowe, bez linii CS, SPI mode 3.
@@ -38,7 +38,7 @@
 #define STABLE_UPTIME_MS 15000UL
 
 // Punkt dostępowy awaryjny (gdy brak połączenia z WiFi).
-#define FALLBACK_AP_SSID  "GeekMagic-Setup"
+#define FALLBACK_AP_SSID  "Dayseemore-Setup"
 #define WIFI_CONNECT_TIMEOUT_MS 25000UL
 
 #define DEFAULT_TZ "CET-1CEST,M3.5.0,M10.5.0/3"   // Europe/Warsaw

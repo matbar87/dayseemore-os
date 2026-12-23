@@ -4,7 +4,7 @@
 //
 // Najważniejsza zasada: urządzenie ZAWSZE musi dać się zaktualizować przez WiFi.
 //  - strona /update jest dostępna w każdym trybie (normalnym, AP, ratunkowym),
-//  - gdy WiFi nie działa -> punkt dostępowy "GeekMagic-Setup" (http://192.168.4.1),
+//  - gdy WiFi nie działa -> punkt dostępowy "Dayseemore-Setup" (http://192.168.4.1),
 //  - powtarzające się awarie -> tryb ratunkowy (bez ekranu/aplikacji, tylko WiFi + OTA),
 //  - nie modyfikujemy plików oryginalnego firmware w LittleFS ani układu pamięci flash.
 

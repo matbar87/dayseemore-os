@@ -100,8 +100,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.8.3 | ≈613 000 (`.gz`: ≈430 000) |
-| Free for OTA while our firmware 0.8.3 runs | 434 176 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
+| Our firmware 0.8.4 | ≈613 000 (`.gz`: ≈430 000) |
+| Free for OTA while our firmware 0.8.4 runs | 434 176 → the next version installs directly, and stock comes back as `.bin.gz` (363 816, browser-made copy ≈370 000) |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -133,7 +133,7 @@ Conclusions:
 | Power loss while saving settings | empty/truncated configuration | Write to a temporary file, size check, atomic rename. |
 | Crash while mounting LittleFS or loading settings | restart loop, also in rescue mode | After 5 failures in a row: **deep rescue mode** – no LittleFS and no settings, only Wi-Fi from the SDK, AP and `/update`. |
 | Out of memory during an HTTPS connection (calendar) | restart | Free-memory threshold before connecting; an RTC marker – after a crash during TLS, fetching is paused until a manual refresh. |
-| New firmware does not join Wi-Fi | no access | After 25 s it opens the `GeekMagic-Setup` AP (captive portal, http://192.168.4.1) with `/update`. While someone is connected to the AP, STA connection attempts are paused (otherwise the radio hops channels and the phone loses the connection). Wi-Fi comes from our own config, the SDK record, or the stock `/wifi.json` (read only). |
+| New firmware does not join Wi-Fi | no access | After 25 s it opens the `Dayseemore-Setup` AP (captive portal, http://192.168.4.1) with `/update`. While someone is connected to the AP, STA connection attempts are paused (otherwise the radio hops channels and the phone loses the connection). Wi-Fi comes from our own config, the SDK record, or the stock `/wifi.json` (read only). |
 | Bug in the application code → restart loop | no access | **Rescue mode**: after 3 restarts caused by an exception/watchdog, or after 4 quick power cycles, only Wi-Fi, AP and `/update` start (no display, no application). |
 | Crash before `SafeBoot::begin()` (very early) | → UART | Minimal code before that point. Tested on a device with UART attached before releasing a version. |
 | Power loss while eboot copies | → UART | Cannot be eliminated on the ESP8266. The window lasts a few seconds. |

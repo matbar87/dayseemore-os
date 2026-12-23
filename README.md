@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.8.3. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.8.4. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.8.3.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.8.4.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -81,7 +81,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   It recognises the GeekMagic stock firmware, compresses images that are too big, and blocks images that
   would leave no way back,
 * protection against requests from other sites (Origin/Host header checks) and an optional panel password,
-* **QR codes instead of typing addresses**: with no Wi-Fi the screen shows a code that joins the `GeekMagic-Setup` network
+* **QR codes instead of typing addresses**: with no Wi-Fi the screen shows a code that joins the `Dayseemore-Setup` network
   and then one that opens the panel (http://192.168.4.1); once connected to your Wi-Fi, a code with the new address
   (for 10 s, can be turned off in the panel: Clock),
 * rescue mode after repeated crashes or 4 quick power cycles (then without the panel password,
@@ -125,14 +125,14 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.8.3.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.8.4.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
    (or your own `build/geekmagic_custom.bin.gz`).
    The raw `.bin` (≈610 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈430 KB) fits.
-3. After the restart open `http://<IP>/` (or `http://geekmagic.local/`).
-   If the device does not join your Wi-Fi, scan the QR codes on its screen (they join the `GeekMagic-Setup` network
+3. After the restart open `http://<IP>/` (or `http://dayseemore.local/`).
+   If the device does not join your Wi-Fi, scan the QR codes on its screen (they join the `Dayseemore-Setup` network
    and open the panel).
    On the first visit the browser downloads the panel from GitHub and stores it on the device (a few seconds). Without
    internet in the browser, point it to the `release/panel.gz` file.

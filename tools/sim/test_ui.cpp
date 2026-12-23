@@ -130,10 +130,10 @@ void fresh(const char* what) {
 // Kod QR na wyświetlaczu: porównanie z tym, co koduje Qr::make (0 = nie ma kodu ani jego białego tła).
 int qrShown() {
   if (matrix[52 - Screen::style.top - 10][120] != 0xFFFF) return 0;
-  const char* codes[] = {"WIFI:T:nopass;S:GeekMagic-Setup;;", "http://192.168.4.1/", "http://192.168.1.23/"};
+  const char* codes[] = {"WIFI:T:nopass;S:Dayseemore-Setup;;", "http://192.168.4.1/", "http://192.168.1.23/"};
   for (int i = 0; i < 3; i++) {
     // Sumy kodów zgodnych piksel w piksel z biblioteką "qrcode" i odczytanych przez OpenCV.
-    static const uint32_t SUM[] = {0x2834ADE3u, 0x0958FB02u, 0xD71A51C1u};
+    static const uint32_t SUM[] = {0x90A38B68u, 0x0958FB02u, 0xD71A51C1u};
     uint32_t rows[Qr::N], sum = 2166136261u;
     Qr::make(codes[i], rows);
     for (uint32_t r : rows) sum = (sum ^ r) * 16777619u;

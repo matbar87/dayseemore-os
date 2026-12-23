@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
   ScreenState s6 = s; s6.wx = &clearNight; s6.hour = 23; s6.minute = 11; s6.city = L("Szczebrzeszyn", "San Francisco");
   render(path("07_granat_noc_bez_aqi").c_str(), s6, preset("Granat"));
 
-  ScreenState ap; ap.timeValid = false; ap.ip = "192.168.4.1"; ap.apSsid = "GeekMagic-Setup";
+  ScreenState ap; ap.timeValid = false; ap.ip = "192.168.4.1"; ap.apSsid = "Dayseemore-Setup";
   render(path("08_brak_wifi").c_str(), ap, preset("Bursztyn"));
 
   ScreenState noloc = s; noloc.locationSet = false; noloc.wx = nullptr; noloc.city = "";

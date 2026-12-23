@@ -18,7 +18,7 @@ const int REMINDER_COUNT = 6;
 
 struct Settings {
   // Wi-Fi / system
-  String ssid, pass, hostname = "geekmagic";
+  String ssid, pass, hostname = "dayseemore";
   bool noWifi = false;        // po resecie fabrycznym: tylko punkt dostępowy do konfiguracji
   String tz;                  // pusty = DEFAULT_TZ
   String adminPass;           // pusty = brak hasła (jak w stocku)

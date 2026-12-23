@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.8.3. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.8.4. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.8.3.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.8.4.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
@@ -81,7 +81,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
 * ochrona przed żądaniami z obcych stron (sprawdzanie nagłówków Origin/Host) i opcjonalne hasło panelu,
-* **kody QR zamiast wpisywania adresów**: bez WiFi ekran pokazuje kod łączący z siecią `GeekMagic-Setup`, a potem kod
+* **kody QR zamiast wpisywania adresów**: bez WiFi ekran pokazuje kod łączący z siecią `Dayseemore-Setup`, a potem kod
   otwierający panel (http://192.168.4.1); po połączeniu z domową siecią – kod z nowym adresem
   (przez 10 s, można wyłączyć w panelu: Zegar),
 * tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
@@ -125,8 +125,8 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`release/dayseemore-os-v<wersja>.bin.gz`**
    (albo własny `build/geekmagic_custom.bin.gz`).
    Surowy `.bin` (≈610 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈430 KB) się mieści.
-3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
-   Jeśli urządzenie nie połączy się z WiFi, zeskanuj kody QR z jego ekranu (łączą z siecią `GeekMagic-Setup`
+3. Po restarcie otwórz `http://<IP>/` (lub `http://dayseemore.local/`).
+   Jeśli urządzenie nie połączy się z WiFi, zeskanuj kody QR z jego ekranu (łączą z siecią `Dayseemore-Setup`
    i otwierają panel).
    Przy pierwszym wejściu przeglądarka pobiera panel z GitHuba i zapisuje go na urządzeniu (kilka sekund). Bez internetu
    w przeglądarce wskaż plik `release/panel.gz` ręcznie.

@@ -100,8 +100,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.8.3 | ≈613 000 (`.gz`: ≈430 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.8.3 | 434 176 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Nasz firmware 0.8.4 | ≈613 000 (`.gz`: ≈430 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.8.4 | 434 176 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -133,7 +133,7 @@ Wnioski:
 | Zanik zasilania w trakcie zapisu ustawień | pusta/ucięta konfiguracja | Zapis do pliku tymczasowego, sprawdzenie rozmiaru, atomowa zamiana nazwy. |
 | Awaria przy montowaniu LittleFS lub wczytywaniu ustawień | pętla restartów także w trybie ratunkowym | Po 5 awariach z rzędu **głęboki tryb ratunkowy**: bez LittleFS i ustawień, tylko Wi-Fi z SDK, AP i `/update`. |
 | Brak pamięci przy połączeniu HTTPS (kalendarz) | restart | Próg wolnej pamięci przed połączeniem; znacznik w RTC – po awarii w trakcie TLS pobieranie wstrzymane do ręcznego odświeżenia. |
-| Nowy firmware nie łączy się z WiFi | brak dostępu | Po 25 s otwiera AP `GeekMagic-Setup` (captive portal, http://192.168.4.1) z `/update`. Gdy ktoś jest podłączony do AP, próby łączenia STA są wstrzymane (inaczej radio skacze po kanałach i telefon traci połączenie). WiFi bierze z własnej konfiguracji, z zapisu SDK albo z `/wifi.json` oryginału (tylko odczyt). |
+| Nowy firmware nie łączy się z WiFi | brak dostępu | Po 25 s otwiera AP `Dayseemore-Setup` (captive portal, http://192.168.4.1) z `/update`. Gdy ktoś jest podłączony do AP, próby łączenia STA są wstrzymane (inaczej radio skacze po kanałach i telefon traci połączenie). WiFi bierze z własnej konfiguracji, z zapisu SDK albo z `/wifi.json` oryginału (tylko odczyt). |
 | Błąd w kodzie aplikacji → pętla restartów | brak dostępu | **Tryb ratunkowy**: po 3 restartach z wyjątkiem/watchdogiem albo po 4 szybkich włączeniach zasilania startuje tylko WiFi, AP i `/update` (bez ekranu i aplikacji). |
 | Awaria przed `SafeBoot::begin()` (bardzo wczesna) | → UART | Minimalny kod przed tym punktem. Testy na urządzeniu z podpiętym UART-em przed udostępnieniem wersji. |
 | Zanik zasilania podczas kopiowania przez eboot | → UART | Nie da się wyeliminować na ESP8266. Okno trwa kilka sekund. |

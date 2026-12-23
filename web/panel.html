@@ -127,7 +127,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   .top h1{font-size:17px;white-space:nowrap}
   .top .pill{min-width:0;flex:0 1 auto}
   #pTime{flex:none}
-  nav.side{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .menu{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .menu a:last-child{margin-right:14vw}
   .card{padding:14px}
   .scr{grid-template-columns:1fr 58px auto auto;gap:8px 6px}
   .mv{flex-direction:column;gap:2px}.mv button{padding:2px 8px;font-size:11px}
@@ -612,7 +613,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label>Hasło</label><input id="pass" type="password" placeholder="(bez zmian)" autocomplete="new-password">
     <label>Nazwa w sieci (hostname)</label><input id="hostname" maxlength="32">
     <div class="btns"><button class="pri" data-save="ssid,pass,hostname">Zapisz i połącz ponownie</button><span class="msg"></span></div>
-    <p class="note">Gdy zabraknie Wi-Fi, połącz się z siecią <b>GeekMagic-Setup</b> i otwórz http://192.168.4.1.</p>
+    <p class="note">Gdy zabraknie Wi-Fi, połącz się z siecią <b>Dayseemore-Setup</b> i otwórz http://192.168.4.1.</p>
   </div>
   <div class="card">
     <h2>Hasło panelu</h2>
@@ -867,6 +868,8 @@ function modes(){
   for(let i=0;i<6;i++){$('rm'+i+'_n').style.visibility=$('rm'+i+'_rep').value==='6'?'':'hidden'}
   $('nightClk').style.opacity=$('nightBox').style.opacity=$('night_en').checked?1:.45;
 }
+// Nazwa trafia do adresu .local i tematów MQTT: tylko litery bez ogonków, cyfry i myślniki.
+$('hostname').onchange=e=>{e.target.value=e.target.value.replace(/ł/g,'l').replace(/Ł/g,'L').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'')||'dayseemore'};
 function marks(){$('shiftV').textContent=$('shift_y').value+' px';$('brtV').textContent=$('brtQuick').value+'%';$('brtDayV').textContent=$('brightness').value+'%';$('brtNightV').textContent=$('night_brt').value+'%'}
 
 $$('[data-save]').forEach(b=>b.onclick=async()=>{
@@ -964,7 +967,7 @@ $('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urz�
 $('reboot').onclick=()=>confirm(P('Uruchomić urządzenie ponownie?','Restart the device?'))&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
 $('rescueBtn').onclick=()=>confirm(P('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?','Restart in rescue mode (Wi-Fi and update only)?'))&&api('/api/rescue',{});
 $('factory').onclick=()=>{const k=$('keepWifi').checked;
-  if(!confirm(P('Przywrócić ustawienia fabryczne tego firmware?','Reset this firmware to factory settings?')+(k?'':'\n\n'+P('Ustawienia Wi-Fi też znikną. Potem połącz się z siecią GeekMagic-Setup.','Wi-Fi settings will be erased too. Then join the GeekMagic-Setup network.'))))return;
+  if(!confirm(P('Przywrócić ustawienia fabryczne tego firmware?','Reset this firmware to factory settings?')+(k?'':'\n\n'+P('Ustawienia Wi-Fi też znikną. Potem połącz się z siecią Dayseemore-Setup.','Wi-Fi settings will be erased too. Then join the Dayseemore-Setup network.'))))return;
   api('/api/factory',{keepwifi:k?1:0}).then(()=>setTimeout(()=>location.reload(),15000))};
 
 
@@ -1196,7 +1199,7 @@ function extraHelp(){const h='http://'+location.host,o=JSON.stringify(Object.ass
   $('cdScript').textContent=P(`// Karty.gs – każda pozycja listy to osobny ekran.\nfunction cards() {\n  const teraz = new Date(), koniec = new Date(teraz.getFullYear() + 1, 0, 1);\n  return [\n    { id: 'rok', title: 'Nowy Rok', value: Math.ceil((koniec - teraz) / 86400000), unit: 'dni', text: 'do końca roku' }\n    // , { id: 'prad', title: 'Prąd teraz', value: '42', unit: 'gr/kWh', chart: [22, 20, 18], mark: 2, warn: 45 }\n  ];\n}`,`// Cards.gs – every list item is a separate screen.\nfunction cards() {\n  const now = new Date(), end = new Date(now.getFullYear() + 1, 0, 1);\n  return [\n    { id: 'year', title: 'New Year', value: Math.ceil((end - now) / 86400000), unit: 'days', text: 'until the end of the year' }\n    // , { id: 'power', title: 'Power price', value: '42', unit: 'c/kWh', chart: [22, 20, 18], mark: 2, warn: 45 }\n  ];\n}`);
   $('ntHttp').textContent=`curl -X POST ${h}/api/notify -d "title=${P('Pralka','Washing machine')}" -d "message=${P('Pranie gotowe','Laundry is done')}" -d time=30\n\n# title, message, from, time (3-3600 s), priority: low | normal | high`;
   $('ntHa').textContent=`# configuration.yaml\nrest_command:\n  smalltv_notify:\n    url: ${h}/api/notify\n    method: post\n    content_type: application/json\n    payload: '{"title":{{ title|tojson }},"message":{{ message|tojson }},"from":"Home Assistant"}'`;
-  const b=st&&st.mqtt?st.mqtt.base:'dayseemore/geekmagic';
+  const b='dayseemore/'+(S.hostname||'dayseemore');
   $('mqTopics').textContent=[['status','online / offline'],['state',P('stan w JSON','state as JSON')],['set/screen','weather, timer, calendar, card, rain…'],['set/brightness','0-100'],['set/rotation','ON / OFF'],['set/notify',P('tekst albo JSON jak wyżej','text or JSON as above')],['set/card',P('JSON jak w zakładce Własne karty','JSON as in the Custom cards tab')],['set/timer','start, pause, reset, dismiss'],['set/stopwatch','start, pause, reset'],['set/pomodoro','start, pause, reset, skip']].map(([a,c])=>b+'/'+a+'  – '+c).join('\n')}
 const dur=m=>{m=Math.max(5,Math.round(m/5)*5);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 function rainText(r){if(!r.valid)return r.error?P('Błąd: ','Error: ')+r.error:P('brak danych','no data');

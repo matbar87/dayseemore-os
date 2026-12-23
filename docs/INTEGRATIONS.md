@@ -2,7 +2,8 @@
 
 **English** · [Polski](INTEGRATIONS-PL.md)
 
-Everything works inside your home network. `IP` is the device address (e.g. `192.168.1.23` or `geekmagic.local`).
+Everything works inside your home network. `IP` is the device address (e.g. `192.168.1.23` or `dayseemore.local`;
+devices set up before version 0.8.4 keep the name `geekmagic.local` until you change it in the panel).
 If the panel has a password, add the user `admin` and that password to the requests (`curl -u admin:password …`).
 Ready examples with your device's address are in the panel: **Custom cards** and **Notifications**.
 
