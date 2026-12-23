@@ -11,7 +11,7 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 
 > Status: wersja 0.8.4. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.9.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.9.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
@@ -65,7 +65,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   skala jakości powietrza i zegar nocny),
 * **dzień roku**: numer dnia, postęp roku, dni do końca, tydzień ISO,
 * **status internetu**: ping (ICMP) do routera i 1.1.1.1 co 20 s, straty, sygnał Wi-Fi, historia 10 min,
-* przełączanie ekranów z panelu i automatyczna rotacja (czas osobno dla każdego ekranu, własna kolejność,
+* przełączanie ekranów z panelu i automatyczna rotacja (domyślnie po 6 s, jeden czas dla wszystkich albo osobny dla każdego, własna kolejność,
   okna czasowe – np. Pomodoro tylko 8:00–17:00),
 * położenie obrazu (panel → Wygląd): obudowa zasłania dolne linie matrycy (domyślnie 8 px), więc obraz jest układany
   tylko na widocznej części; podgląd w panelu i aplikacji pokazuje dokładnie tę część,
@@ -156,8 +156,9 @@ urządzenia (pierwsze 4 KB pamięci flash) na [stały](bootloader/boot.c). Od te
 
 * instalacja przerwana brakiem prądu zaczyna się od nowa i sama się dokańcza,
 * nową wersję, która 4 razy z rzędu nie uruchomi się poprawnie, zastępuje poprzednia,
-* poprzednia wersja zostaje na urządzeniu i można ją przywrócić z panelu. Zajmuje ok. 600 KB; gdy brakuje miejsca, panel
-  pokazuje, które zdjęcia wgrane w oryginalnym firmware możesz usunąć. Nic nie usuwa się samo.
+* poprzednia wersja zostaje na urządzeniu i można ją przywrócić z panelu. Zajmuje ok. 430 KB,
+  a pierwsza aktualizacja z włączoną ochroną odbywa się jeszcze bez niej. Gdy brakuje miejsca, panel pokazuje, które zdjęcia
+  wgrane w oryginalnym firmware możesz usunąć. Pliki samego oryginału zostają, bo wymaga ich powrót do niego.
 
 To dobrowolne. Zapis 4 KB trwa ułamek sekundy, ale brak prądu właśnie wtedy oznacza naprawę przez UART, dlatego najpierw
 pobierz `/backup/flash.bin`. Bez ochrony aktualizacje działają tak jak dotąd.

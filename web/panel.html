@@ -497,6 +497,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Ekrany</h2>
     <label class="check"><input type="checkbox" id="rot">Przełączaj ekrany automatycznie</label>
+    <div class="btns" style="margin:0 0 16px"><label for="secAll" style="margin:0">Czas każdego ekranu (s)</label><input type="number" id="secAll" min="3" max="3600" required style="width:90px"><button id="secSet">Ustaw wszystkie</button><button id="onSet">Włącz wszystkie</button><span class="msg"></span></div>
     <div class="scr" id="scrList">
       <span class="msg">Ekran (kolejność)</span><span class="msg">Czas (s)</span><span></span><span></span>
     </div>
@@ -694,6 +695,10 @@ const SCRL=['Pogoda i zegar','Minutnik','Stoper','Kalendarz','Prognoza (jutro, p
     `<div class="win"><span>godziny</span><input type="time" id="s${i}_from"><span>–</span><input type="time" id="s${i}_to"></div></div>`;
     keys.push(`s${i}_en`,`s${i}_sec`,`s${i}_from`,`s${i}_to`)});
   document.getElementById('scrList').innerHTML=h;document.getElementById('scrSave').dataset.save=keys.join(',');
+  // Jeden czas i włączenie wszystkich: wypełnia wiersze (zanim zadziała zapis) i od razu zapisuje.
+  for(const [id,end,put] of [['secSet','_sec',e=>e.value=document.getElementById('secAll').value],['onSet','_en',e=>e.checked=true]]){
+    const b=document.getElementById(id),k=keys.filter(x=>x.endsWith(end));b.dataset.save=k.join(',');
+    b.addEventListener('click',e=>{if(id==='secSet'&&!document.getElementById('secAll').reportValidity())return e.stopImmediatePropagation();k.forEach(x=>put(document.getElementById(x)))},true)}
   document.getElementById('ovScreens').innerHTML=SCR.map((n,i)=>`<button data-show="${i}">${n}</button>`).join('')})();
 // Wiersze przypomnień (nazwa, termin, powtarzanie, co ile dni).
 (()=>{let h='',keys=[];for(let i=0;i<6;i++){h+=`<div class="rrow"><input id="rm${i}_name" maxlength="24" placeholder="np. Leki"><input type="datetime-local" id="rm${i}_at"><select id="rm${i}_rep" class="rep rep6"></select><input type="number" id="rm${i}_n" min="1" max="365" title="co ile dni"></div>`;
@@ -739,7 +744,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Zmieniaj wydarzenie co':'Switch event every','nie przełączaj':'don’t switch','Zapisz i połącz':'Save and connect',
 'Domyślnie: kalendarz główny.':'Default: the main calendar.','Pobierz listę kalendarzy':'Load calendar list','Zapisz wybór':'Save selection',
 'Przełączaj ekrany automatycznie':'Switch screens automatically',
-'Ekran (kolejność)':'Screen (order)','Czas (s)':'Time (s)','Pogoda i zegar':'Weather and clock','Pokaż':'Show','Wyżej':'Up','Niżej':'Down','Prognoza (jutro, pojutrze)':'Forecast (next two days)',
+'Czas każdego ekranu (s)':'Time per screen (s)','Ustaw wszystkie':'Set for all','Włącz wszystkie':'Turn all on','Ekran (kolejność)':'Screen (order)','Czas (s)':'Time (s)','Pogoda i zegar':'Weather and clock','Pokaż':'Show','Wyżej':'Up','Niżej':'Down','Prognoza (jutro, pojutrze)':'Forecast (next two days)',
 'Zmiany widać od razu. Zapisz, aby je zachować.':'Changes show right away. Save to keep them.',
 'Styl ekranów':'Screen style','Styl':'Style','Obwód (pierścień przy krawędzi)':'Ring (around the edge)','Pole (kolorowe tło)':'Field (color background)','Ekran pogody':'Weather screen','Duży zegar i trzy strony danych':'Big clock and three pages of data','Wszystkie dane naraz':'All data at once','Zmieniaj dane pogody co':'Switch weather data every',
 'Postęp odliczania pokazuje pierścień albo poziom koloru, który opada z czasem.':'The ring shows countdown progress; in Field, it is a color level that drops with time.',
@@ -860,7 +865,8 @@ function fill(){
   scrOrderFill();modes();marks();presetMarks();extraHelp();
 }
 // Kolejność ekranów: wiersze w #scrList, zapisywane jako "0,4,3,1,2".
-function scrOrderFill(){const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCR.length);
+function scrOrderFill(){$('secAll').value=SCR.every((_,i)=>S[`s${i}_sec`]===S.s0_sec)?S.s0_sec||'':'';
+  const ids=(S.scr_order||'').split(',').filter(x=>/^\d+$/.test(x)&&+x<SCR.length);
   SCR.forEach((_,i)=>{if(!ids.includes(''+i))ids.push(''+i)});
   const L=$('scrList');[...new Set(ids)].forEach(i=>{const r=L.querySelector('.srow[data-id="'+i+'"]');if(r)L.appendChild(r)});scrOrderSync()}
 function scrOrderSync(){const rows=[...$$('#scrList .srow')];$('scr_order').value=rows.map(r=>r.dataset.id).join(',');
@@ -966,7 +972,7 @@ const STOCK={name:'Ultra-V9.0.50',size:363816,crc:'6ae8c1',md5:'2d5c4d3c3022f9f0
 let stockHere=null;
 async function loadStock(){try{const r=await api('/api/stockfw');stockHere=r.present&&r.fits?r:null;
   $('stockBox').innerHTML=r.present?P('Na urządzeniu jest kopia: ','The device holds a copy: ')+`<b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">'+P('nie mieści się w miejscu na aktualizację','does not fit in the update space')+'</span>'):P('Przeglądarka pobierze oryginalny firmware ze strony producenta na GitHubie.','The browser will download the stock firmware from the manufacturer’s GitHub page.');
-  $('stockSave').hidden=r.present;$('stockDel').hidden=!r.present}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
+  $('stockSave').hidden=r.present;$('stockDel').hidden=!r.present;bootShow()}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
 // Wysyła plik formularzem; prog dostaje postęp w procentach. /update odpowiada tekstem, reszta JSON-em.
 const sendFile=(url,name,data,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append(name,new Blob([data]),name);
   x.open('POST',url);x.upload.onprogress=e=>prog&&prog(Math.round(e.loaded/e.total*100));x.onerror=()=>no(new Error(P('przerwane połączenie','connection lost')));
@@ -980,7 +986,7 @@ async function stockGet(b){flash(b,P('Pobieram…','Downloading…'),'run');
   return gz}
 $('stockSave').onclick=async e=>{const b=e.target;b.disabled=true;
   try{await sendFile(`/api/stockfw?size=${STOCK.size}&crc=${STOCK.crc}&name=${STOCK.name}`,'stock',await stockGet(b),p=>flash(b,P('Zapisuję… ','Saving… ')+p+'%','run'));
-    await loadStock();flash(b,P('Zapisano kopię','Copy saved'),'ok')}catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
+    await loadStock();loadInfo();flash(b,P('Zapisano kopię','Copy saved'),'ok')}catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 $('stockRestore').onclick=async e=>{const b=e.target;
   if(!confirm(P('Przywrócić oryginalny firmware ','Restore the stock firmware ')+(stockHere||STOCK).name+'?\n\n'+P('Ten panel przestanie działać. Nie odłączaj zasilania przez ok. minutę.','This panel will stop working. Do not unplug the device for about a minute.')))return;
   b.disabled=true;
@@ -988,7 +994,7 @@ $('stockRestore').onclick=async e=>{const b=e.target;
     else await sendFile(`/update?size=${STOCK.size}&md5=${STOCK.md5}`,'firmware',await stockGet(b),p=>flash(b,P('Wysyłam… ','Sending… ')+p+'%','run'));
     flash(b,P('Gotowe. Panel producenta będzie pod tym samym adresem za ok. minutę.','Done. The manufacturer’s panel will be at the same address in about a minute.'),'ok');clearTimeout(pollT);clearTimeout(shotT)}
   catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad');b.disabled=false}};
-$('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urządzenia?','Delete the stock copy from the device?')))return;await api('/api/stockfw/delete',{});loadStock()};
+$('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urządzenia?','Delete the stock copy from the device?')))return;await api('/api/stockfw/delete',{});await loadStock();loadInfo()};
 
 // ---- konserwacja ----
 $('reboot').onclick=()=>confirm(P('Uruchomić urządzenie ponownie?','Restart the device?'))&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
@@ -1273,13 +1279,18 @@ const KB=v=>Math.ceil(v/1024)+' KB',STOCK_FILES=['/image/boot.gif','/image/boot.
 function bootShow(){const i=INFO;if(!i)return;
   $('bootSt').textContent=i.boot===2?P('włączona','on'):P('wyłączona','off');$('bootGo').hidden=i.boot===2;
   $('oldGo').hidden=!i.old;$('oldGo').textContent=P('Przywróć wersję ','Restore version ')+i.old;
-  // Kopia działającej wersji zajmuje tyle co firmware, a obok musi się zmieścić plik nowej.
-  const lack=i.boot===2?Math.ceil((i.sketch*1.006+(NEW&&newer(NEW.version,i.version)?NEW.size:i.sketch*.72))/8192+2)*8192-i.room:0;
-  if(lack>0)photoShow(lack);else $('photoBox').hidden=true}
-async function photoShow(lack){let l;try{l=(await api('/api/photos')).slice(1).filter(f=>!STOCK_FILES.includes(f[0])).sort((a,b)=>b[1]-a[1])}catch(e){return}
+  photoShow()}
+// Miejsce na poprzednią wersję. Obok działającej (cur: urządzenie ma już jej plik) musi się zmieścić plik następnej.
+async function photoShow(){let l=[];const need=()=>NEW?NEW.size:INFO.sketch*.72,lack=()=>INFO.boot===2?need()*(INFO.cur?1:2)-INFO.free:0;
+  // Za pierwszym razem poprzednia wersja byłaby kopią bez kompresji, a na nią miejsca zwykle nie ma.
+  const once=()=>INFO.boot===2&&!INFO.cur&&INFO.free<need()+INFO.sketch*1.006;
+  if(lack()>0)try{l=(await api('/api/photos')).slice(1).filter(f=>!STOCK_FILES.includes(f[0])).sort((a,b)=>b[1]-a[1])}catch(e){return}
+  const n=lack();if(n<=0)l=[];  // rozmiar nowej wersji mógł przyjść w trakcie pobierania listy
   // LittleFS przydziela miejsce blokami po 8 KB.
-  const size=f=>Math.ceil(f[1]/8192)*8192,box=$('photos');$('photoBox').hidden=false;
-  $('photoSt').textContent=P('Brakuje ','')+KB(lack)+P(', by zachować poprzednią wersję. ',' more is needed to keep the previous version. ')+(l.length?P('Możesz usunąć zdjęcia wgrane w oryginalnym firmware:','You can delete photos added in the stock firmware:'):P('Aktualizacja zadziała, ale bez poprzedniej wersji.','Updates will work, but without the previous version.'));
+  const size=f=>Math.ceil(f[1]/8192)*8192,box=$('photos'),ways=[];$('photoBox').hidden=n<=0&&!once();
+  if(!$('stockDel').hidden)ways.push(P('kopię oryginału (poniżej)','the stock copy (below)'));if(l.length)ways.push(P('zdjęcia','photos'));
+  $('photoSt').textContent=n>0?P('Aby zachowywać poprzednią wersję przy aktualizacjach, zwolnij ','To keep the previous version at updates, free up ')+KB(n)+(ways.length?P(': usuń ',': delete ')+ways.join(P(' lub ',' or ')):'')+'.'
+    :P('Najbliższa aktualizacja odbędzie się jeszcze bez poprzedniej wersji, a każda następna już z nią.','The next update will still run without the previous version, and every later one will keep it.');
   box.innerHTML=l.map((f,i)=>`<label class="check"><input type="checkbox" value="${i}">${esc(f[0].split('/').pop())}<small>&nbsp;${KB(size(f))}</small></label>`).join('');
   const del=$('photoDel'),picked=()=>[...box.querySelectorAll(':checked')].map(c=>l[c.value]);
   (box.onchange=()=>{const p=picked();del.hidden=!p.length;del.textContent=P('Usuń zaznaczone (','Delete selected (')+KB(p.reduce((a,f)=>a+size(f),0))+')'})();

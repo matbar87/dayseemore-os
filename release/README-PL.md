@@ -6,7 +6,7 @@
 
 | Plik | Co to jest | Kiedy go użyć |
 |---|---|---|
-| **`dayseemore-os-v0.9.0.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
+| **`dayseemore-os-v0.9.1.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
 | `panel.gz` | panel WWW tej wersji, trzymany w pamięci plików urządzenia | przeglądarka instaluje go sama; ręcznie tylko, gdy nie ma ona internetu |
 | `latest.json` | wersja, rozmiar i MD5 | czyta go panel przy sprawdzaniu aktualizacji |
 | `SHA256SUMS.txt` | sumy SHA-256 firmware i panelu | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
@@ -26,7 +26,7 @@ Oryginalny firmware należy do GeekMagic i nie jest tu rozpowszechniany. Pobierz
 
 1. Ustal adres IP urządzenia (oryginał pokazuje go na ekranie; jest też na liście klientów w routerze).
 2. Otwórz w przeglądarce `http://<IP urządzenia>/update` (strona aktualizacji oryginału).
-3. Wybierz **`dayseemore-os-v0.9.0.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
+3. Wybierz **`dayseemore-os-v0.9.1.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
    minucie urządzenie uruchomi się ponownie z Dayseemore OS.
 4. Otwórz `http://<IP urządzenia>/` (albo `http://dayseemore.local/`). Przeglądarka pobierze panel z GitHuba i zapisze go
    na urządzeniu; bez internetu w przeglądarce wskaż plik `panel.gz`. Jeśli urządzenie nie połączy się z Wi-Fi,
@@ -62,8 +62,10 @@ poprzednia. Do poprzedniej wersji można też wrócić ręcznie, przyciskiem w t
 * **Nie odłączaj zasilania podczas włączania ochrony.** Zapis trwa ułamek sekundy, ale brak prądu właśnie wtedy oznacza
   naprawę przez UART ([docs/ANALYSIS-PL.md](../docs/ANALYSIS-PL.md#8-ostatnia-deska-ratunku-uart)). Najpierw pobierz `/backup/flash.bin`.
 * Ochrona zostaje na stałe: nie nadpisują jej późniejsze aktualizacje ani oryginał, a oryginał działa z nią normalnie.
-* Poprzednia wersja potrzebuje ok. 600 KB. Gdy się nie mieści, panel pokazuje zdjęcia wgrane w oryginalnym firmware razem
-  z rozmiarami; usuń te, których nie potrzebujesz. Bez tego miejsca aktualizacje też działają, tylko bez poprzedniej wersji.
+* Urządzenie zachowuje plik, z którego się zainstalowało (ok. 430 KB), i przy następnej aktualizacji to on jest poprzednią
+  wersją. Dlatego pierwsza aktualizacja z ochroną zwykle odbywa się bez poprzedniej wersji, a każda następna już z nią.
+* Gdy poprzednia wersja się nie mieści, panel pokazuje zdjęcia wgrane w oryginalnym firmware razem z rozmiarami; usuń te,
+  których nie potrzebujesz. Bez tego miejsca aktualizacje też działają, tylko bez poprzedniej wersji.
 
 ## D. Powrót do oryginału
 

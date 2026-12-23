@@ -43,9 +43,9 @@ struct Settings {
   String themeName = "Bursztyn";
   Theme theme;
   // Ekrany i rotacja
-  bool rotation = false;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, false, true, true, true, false, false, true, true};
-  int scrSeconds[SCR_COUNT] = {30, 10, 10, 15, 10, 10, 15, 10, 10, 10, 10, 10, 10, 10, 10, 10};
+  bool rotation = true;
+  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true};
+  int scrSeconds[SCR_COUNT] = {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6};
   // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
   // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
   int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};

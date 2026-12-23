@@ -100,7 +100,7 @@ bool fs::FS::info(FSInfo& i) {
 static bool has(const char* text) { return strstr(sh->info, text); }
 
 // ---- jeden start urządzenia ----
-enum Do { IDLE, CRASH, RESCUE, OFFLINE, INSTALL, UPDATE, FOREIGN, BACK, STOCK, FILL };
+enum Do { IDLE, CRASH, RESCUE, OFFLINE, INSTALL, UPDATE, FOREIGN, BACK, STOCK, FILL, TIGHT };
 
 static void post(ESP8266WebServer& s, ESP8266WebServer::Route& r, const Bytes& body) {
   if (r.upload) {
@@ -149,11 +149,12 @@ static void firmware(Do act, const Bytes* gz) {
     Boot::loop();
     ESP.restart();
   }
-  if (act == FILL) {  // zostaje miejsce na nową wersję, ale nie na kopię obecnej
+  if (act == FILL || act == TIGHT) {  // zostaje miejsce na nową wersję, ale nie na kopię obecnej; TIGHT: na pliki obu
+    const uint32_t leave = 32768 + (act == FILL ? gz->size() + 24576 : oldGz.size() + newGz.size() + 16384);
     for (int i = 0;; i++) {
       FSInfo fi;
       LittleFS.info(fi);
-      if (fi.totalBytes - fi.usedBytes < 32768 + gz->size() + 24576) break;
+      if (fi.totalBytes - fi.usedBytes < leave) break;
       File f = LittleFS.open(("/image" + std::to_string(i)).c_str(), "w");
       Bytes junk(8000, i);
       f.write(junk.data(), junk.size());
@@ -247,7 +248,7 @@ int main(int argc, char** argv) {
   base = snap();
 
   scenario = "wgranie bootloadera";
-  if (cycle() != IDLE_END || !has("\"boot\":0") || !has("\"room\":0")) bad("stan przed wgraniem", 0);
+  if (cycle() != IDLE_END || !has("\"boot\":0") || !has("\"free\":0")) bad("stan przed wgraniem", 0);
   Bytes wrong = bootBin;
   wrong[100] ^= 1;
   if (cycle(INSTALL, &wrong) != IDLE_END || !has("false") || memcmp(FL, oldRaw.data(), 4096)) bad("przyjęty zły bootloader", 0);
@@ -277,7 +278,9 @@ int main(int argc, char** argv) {
     const long all = sh->ops;
     if (sh->version != wantVersion || !has(wantInfo)) bad("zły wynik", 0);
     const Bytes end = snap();
-    long runs = 0, kept = 0;
+    restore(from);
+    const bool fromNew = is(newRaw);
+    long runs = 0, kept = 0, noFile = 0;
     // Zanik przy każdej operacji (gęsto na początku i końcu), potem jeszcze jeden chwilę później.
     for (long k = 1; k <= all; k++) {
       if (k % parts != part || !(k < 40 || k > all - 400 || k / parts % 5 == 0)) continue;
@@ -289,6 +292,7 @@ int main(int argc, char** argv) {
       sh->cut = 0;
       settle(k);
       kept += sh->version != wantVersion;
+      noFile += !has("\"cur\":1");
       // Panel nie może proponować niekompletnej poprzedniej wersji.
       if (sh->version && !has("\"old\":\"\"")) {
         if (cycle(BACK) != RESTART) bad("poprzednia wersja nie do przywrócenia", k);
@@ -297,13 +301,13 @@ int main(int argc, char** argv) {
         runs++;
         continue;
       }
-      if (sh->version != wantVersion && !is(from == updated ? newRaw : oldRaw)) bad("inna wersja", k);
+      if (sh->version != wantVersion && !is(fromNew ? newRaw : oldRaw)) bad("inna wersja", k);
       runs++;
     }
-    printf("  %s: operacji %ld, prób z zanikiem %ld (bez zmiany wersji: %ld)\n", name, all, runs, kept), fflush(stdout);
+    printf("  %s: operacji %ld, prób z zanikiem %ld (bez zmiany wersji: %ld, bez pliku działającej: %ld)\n", name, all, runs, kept, noFile), fflush(stdout);
     return end;
   };
-  updated = flow("aktualizacja", ready, UPDATE, &newGz, IDLE, 2, "\"failed\":0,\"room\"");
+  updated = flow("aktualizacja", ready, UPDATE, &newGz, IDLE, 2, "\"failed\":0,\"cur\":1");
   if (!has("\"old\":\"" FW_VERSION "\"")) bad("brak poprzedniej wersji", 0);
   flow("nowa wersja się zawiesza", ready, UPDATE, &newGz, CRASH, 1, "\"failed\":1");
   flow("tryb ratunkowy nowej wersji", ready, UPDATE, &newGz, RESCUE, 1, "\"failed\":1");
@@ -311,6 +315,22 @@ int main(int argc, char** argv) {
   flow("ręczny powrót do poprzedniej", updated, BACK, nullptr, IDLE, 1, "\"old\":\"" FW_VERSION "\"");
 
   flow("druga aktualizacja", updated, UPDATE, &oldGz, IDLE, 1, "\"old\":\"" FW_VERSION "\"");
+  flow("druga wersja się zawiesza", updated, UPDATE, &oldGz, CRASH, 1, "\"cur\":1");
+
+  // Jak na urządzeniu z plikami oryginału: miejsca jest na dwa pliki .gz, ale nie na kopię nowszej wersji bez kompresji.
+  scenario = "mało miejsca";
+  restore(ready);
+  cycle(TIGHT);
+  if (cycle(UPDATE, &newGz) != RESTART) bad("odrzucona", 0);
+  settle(0);
+  if (sh->version != 2 || !has("\"cur\":1")) bad("pierwsza aktualizacja", 0);
+  const Bytes small = snap();
+  const Bytes both = flow("mało miejsca, druga aktualizacja", small, UPDATE, &oldGz, IDLE, 1, "\"old\":\"" FW_VERSION "\"");
+  scenario = "mało miejsca, trzecia aktualizacja";
+  restore(both);
+  if (cycle(UPDATE, &newGz) != RESTART) bad("odrzucona", 0);
+  settle(0);
+  if (sh->version != 2 || !has("\"cur\":1") || !has("\"old\":\"" FW_VERSION "\"")) bad("zły wynik", 0);
 
   scenario = "obcy firmware";
   restore(ready);

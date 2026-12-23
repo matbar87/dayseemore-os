@@ -99,8 +99,8 @@ void ring(Canvas& c, const Arc* arcs, int n, const Colors& k, bool clock = false
 template <class F>
 void gauge(Canvas& c, const Colors& k, uint16_t col, int left, bool full, F body);
 
-// Ikona pogody (kod WMO) w polu size x size na tle palety.
-void weatherIcon(Canvas& c, int x, int y, int size, int code, bool day, const Colors& k);
+// Ikona pogody (kod WMO) na środku pola w x h, możliwie duża; całe pole dostaje tło palety.
+void weatherIcon(Canvas& c, int x, int y, int w, int h, int code, bool day, const Colors& k);
 // Trójkąt wzrostu / spadku 8x7 px stojący na linii bazowej y.
 void triangle(Canvas& c, int x, int y, bool up, uint16_t col);
 }  // namespace ScreenUtil

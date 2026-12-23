@@ -14,6 +14,7 @@
 namespace {
 const char* const F_NEW = OWN_DIR "/new.gz";
 const char* const F_OLD = OWN_DIR "/old.gz";
+const char* const F_CUR = OWN_DIR "/cur.gz";  // plik działającej wersji: przy następnej aktualizacji staje się old.gz
 const uint32_t SECTOR = 4096;
 const uint32_t SPARE = 32768;  // miejsce, które zostaje w LittleFS na ustawienia
 
@@ -21,7 +22,7 @@ ESP8266WebServer* srv = nullptr;
 bool ours = false;             // w sektorze 0 jest nasz bootloader...
 bool ready = false;            // ...i zostawił już znak, że działa
 bool pending = false;          // ta wersja jest na próbie
-uint32_t oldSize = 0;          // rozmiar pliku poprzedniej wersji (0: nie ma jej)
+bool backup = false;           // zadanie ma poprzednią wersję
 bool settled = false;          // porządki po starcie zrobione albo zlecono już kolejną instalację
 uint8_t failed = 0;            // 1: nowa wersja nie działała i wróciła ta, 2: plik był uszkodzony
 char oldVersion[16];
@@ -82,9 +83,6 @@ uint32_t fileSize(const char* name) {
   return f ? f.size() : 0;
 }
 
-// Plik innego rozmiaru to pozostałość po przerwanej aktualizacji, a nie wersja z zadania.
-bool haveOld() { return oldSize && fileSize(F_OLD) == oldSize; }
-
 bool mapFile(const char* name, boot_image& im) {
   std::unique_ptr<lfs_file_t> f(new (std::nothrow) lfs_file_t);
   lfs_t* fs = PeekFS::lfs();
@@ -96,7 +94,16 @@ bool mapFile(const char* name, boot_image& im) {
   return ok;
 }
 
-// Działający firmware prosto z flash jako .gz bez kompresji: bootloader czyta tylko .gz i sprawdza ich sumę.
+// Czy ten plik to obraz, który teraz działa (prev: który działał przed nim)? Rozstrzygają bloki z zadania: z nich
+// bootloader wgrał i sprawdził obraz. Pliki po przerwanej aktualizacji leżą w innych blokach.
+bool match(const char* name, bool prev) {
+  std::unique_ptr<boot_job> j(new (std::nothrow) boot_job);
+  std::unique_ptr<boot_image> f(new (std::nothrow) boot_image);
+  if (!ready || !j || !f || !readJob(*j) || (j->rolled ? j->installed : prev) || !mapFile(name, *f)) return false;
+  return !memcmp(f.get(), &j->img[prev || !j->rolled], sizeof *f);
+}
+
+// Zapas na wypadek braku F_CUR: działający firmware prosto z flash jako .gz bez kompresji.
 bool saveOld() {
   const uint32_t size = (ESP.getSketchSize() + SECTOR - 1) & ~(SECTOR - 1), N = 1024;
   if (freeSpace() < size + size / N * 5 + 18) return false;
@@ -187,12 +194,12 @@ void Boot::begin() {
   ready = !j->touched || !j->tries[0] || !j->rolled;  // te pola zeruje tylko bootloader
   failed = j->rolled ? 0 : j->touched ? 2 : 1;
   pending = !j->installed && j->confirmed && j->rolled;
-  if (j->rolled && j->img[1].size != 0xFFFFFFFF) oldSize = j->img[1].size;
+  backup = j->img[1].size != 0xFFFFFFFF;
   memcpy(oldVersion, j->version, sizeof oldVersion - 1);
 }
 
 void Boot::giveUp() {
-  if (!pending || !oldSize) return;  // w głębokim trybie ratunkowym nie ma LittleFS; plik sprawdzi bootloader
+  if (!pending || !backup) return;  // w głębokim trybie ratunkowym nie ma LittleFS; plik sprawdzi bootloader
   for (int i = 0; i < BOOT_TRIES; i++) clear(offsetof(boot_job, tries) + 4 * i);
   SafeBoot::forget();
   ESP.restart();
@@ -204,17 +211,22 @@ void Boot::loop() {
   settled = true;
   if (pending) clear(offsetof(boot_job, confirmed));
   pending = false;
+  if (match(F_NEW, false)) LittleFS.rename(F_NEW, F_CUR);
+  if (match(F_OLD, false)) LittleFS.rename(F_OLD, F_CUR);  // wróciła poprzednia albo przerwano zlecanie następnej
+  if (match(F_NEW, true)) LittleFS.rename(F_NEW, F_OLD);   // przerwany ręczny powrót
   LittleFS.remove(F_NEW);
-  if (!haveOld()) LittleFS.remove(F_OLD);
+  if (!match(F_OLD, true)) LittleFS.remove(F_OLD);
+  if (!match(F_CUR, false)) LittleFS.remove(F_CUR);
 }
 
 void Boot::dropNew() { LittleFS.remove(F_NEW); }
 
-uint32_t Boot::room() { return ready ? freeSpace() + fileSize(F_OLD) : 0; }
+uint32_t Boot::room() { return ready ? freeSpace() + fileSize(F_OLD) + fileSize(F_CUR) : 0; }
 
 File Boot::newFile(uint32_t size) {
   LittleFS.remove(F_NEW);
   if (freeSpace() < size) LittleFS.remove(F_OLD);
+  if (freeSpace() < size) LittleFS.remove(F_CUR);
   return LittleFS.open(F_NEW, "w");
 }
 
@@ -222,16 +234,23 @@ PGM_P Boot::start(bool trial, const char* file) {
   std::unique_ptr<boot_job> j(new (std::nothrow) boot_job);
   if (!j) return TRP("za mało pamięci", "out of memory");
   memset(j.get(), 0xFF, sizeof *j);
-  LittleFS.remove(F_OLD);
+  const bool cur = trial && match(F_CUR, false) && LittleFS.rename(F_CUR, F_OLD);
+  if (!cur) {
+    LittleFS.remove(F_OLD);
+    LittleFS.remove(F_CUR);
+  }
   if (!trial) {
     j->confirmed = 0;
-  } else if (saveOld() && mapFile(F_OLD, j->img[1])) {
+  } else if ((cur || saveOld()) && mapFile(F_OLD, j->img[1])) {
     strcpy_P(j->version, PSTR(FW_VERSION));
   } else {
     LittleFS.remove(F_OLD);
     memset(&j->img[1], 0xFF, sizeof j->img[1]);
   }
-  if (!mapFile(file ? file : F_NEW, j->img[0]) || !writeJob(*j)) return TRP("błąd zapisu", "write error");
+  if (!mapFile(file ? file : F_NEW, j->img[0]) || !writeJob(*j)) {
+    if (cur) LittleFS.rename(F_OLD, F_CUR);
+    return TRP("błąd zapisu", "write error");
+  }
   settled = true;  // loop() nie może już ruszyć pliku ani zadania, które czekają na restart
   return nullptr;
 }
@@ -241,10 +260,13 @@ void Boot::info(String& j) {
   j += ready ? 2 : ours;
   j += F(",\"failed\":");
   j += failed;
-  j += F(",\"room\":");
-  j += room();
+  // cur: jest plik działającej wersji (F_NEW: jeszcze przed porządkami po instalacji); free: miejsce na plik następnej obok niego.
+  j += F(",\"cur\":");
+  j += match(F_CUR, false) || match(F_NEW, false);
+  j += F(",\"free\":");
+  j += ready ? freeSpace() + fileSize(F_OLD) : 0;
   j += F(",\"old\":\"");
-  if (!pending && haveOld()) j += oldVersion;
+  if (!pending && match(F_OLD, true)) j += oldVersion;
   j += '"';
 }
 
@@ -260,7 +282,7 @@ void Boot::setup(ESP8266WebServer& server) {
   // Poprzednia wersja staje się nową na próbę, a obecna - poprzednią.
   server.on(F("/api/boot/back"), HTTP_POST, []() {
     if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
-    PGM_P e = haveOld() && LittleFS.rename(F_OLD, F_NEW) ? nullptr : TRP("brak poprzedniej wersji", "no previous version");
+    PGM_P e = !pending && match(F_OLD, true) && LittleFS.rename(F_OLD, F_NEW) ? nullptr : TRP("brak poprzedniej wersji", "no previous version");
     if (!e && (e = start(true))) LittleFS.rename(F_NEW, F_OLD);
     reply(e);
     if (!e) Ota::restartSoon();

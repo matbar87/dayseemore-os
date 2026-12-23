@@ -103,8 +103,13 @@ the device accepts only the file whose MD5 is built into the firmware. Differenc
 * **Every file is unpacked twice**: first without writing anything, to check the gzip CRC-32, then for real, with every
   sector read back. A damaged file changes nothing.
 * **A new version runs on trial.** After 15 s of work with Wi-Fi (or 10 minutes without it) it confirms itself. After 4 starts
-  without a confirmation, or when the new version enters rescue mode, the bootloader restores the previous one, saved
-  before the update as `/custom/old.gz` (≈614 KB). Only images that can confirm themselves (ours since 0.9.0) run on trial.
+  without a confirmation, or when the new version enters rescue mode, the bootloader restores the previous one
+  (`/custom/old.gz`). Only images that can confirm themselves (ours since 0.9.0) run on trial.
+
+* **The previous version is the file it was installed from** (since 0.9.1). After a confirmed start the firmware keeps the
+  installed file as `/custom/cur.gz` (≈430 KB), and at the next update renames it to `old.gz`. It recognises the file by its
+  LittleFS blocks: they must be the ones the bootloader installed from, so the file has already been checked. Without such a
+  file (the first update with protection on) the running firmware is copied from the flash uncompressed (≈614 KB), if it fits.
 
 The job layout (`firmware/geekmagic_custom/boot_job.h`) and `boot.bin` are frozen: devices will keep the bootloader for good, so
 newer firmware must stay compatible with it.
@@ -120,8 +125,8 @@ The stock `/update` page subtracts another 4 KB.
 | Stock 9.0.50 (`.bin`) | 505 200 |
 | Stock 9.0.50 after `gzip -9` | 363 845 |
 | **Max file uploadable from the stock 9.0.50 `/update` page** | **536 576** (`.bin` or `.bin.gz`) |
-| Our firmware 0.9.0 | ≈608 000 (`.gz`: ≈426 000) |
-| Free for OTA while our firmware 0.9.0 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816). With our bootloader: all the free space in LittleFS |
+| Our firmware 0.9.1 | ≈608 000 (`.gz`: ≈427 000) |
+| Free for OTA while our firmware 0.9.1 runs | 438 272 → the next version installs directly, and stock comes back as `.bin.gz` (363 816). With our bootloader: all the free space in LittleFS |
 | Reserve required for the way back (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Max size of our firmware with the way back preserved** | 671 744 |
 
@@ -217,7 +222,8 @@ Originally not verifiable without the device (to check at the first start, ideal
 * version 0.7.1: uploading firmware, the panel and the stock copy through the new form reader (`web_form.cpp`),
 * version 0.8.0: how the new screens look on the real panel, especially the thin ring at the edge of the case,
 * version 0.8.1: how many lines the case really hides (the image position slider),
-* version 0.9.0: turning on update protection and installing with the new bootloader – tested only in simulation so far,
+* version 0.9.0: turning on update protection and installing with the new bootloader. The bootloader itself works on a real device; an installation from
+  LittleFS and a return to the previous version have been tested only in simulation so far,
 * display colors and orientation (registers in `st7789.cpp`),
 * backlight polarity,
 * the actual format and contents of `/wifi.json` (whether the password is plain text since 9.0.32),

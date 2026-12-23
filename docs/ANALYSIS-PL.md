@@ -103,8 +103,13 @@ urządzenie przyjmuje tylko plik, którego suma MD5 jest wpisana w firmware. Ró
 * **Każdy plik jest rozpakowywany dwa razy**: najpierw bez zapisu, żeby sprawdzić sumę CRC-32 gzip, potem naprawdę, z odczytem
   kontrolnym każdego sektora. Uszkodzony plik niczego nie zmienia.
 * **Nowa wersja działa na próbę.** Po 15 s pracy z Wi-Fi (albo 10 minutach bez niego) potwierdza, że działa. Po 4 startach bez
-  potwierdzenia albo gdy nowa wersja wejdzie w tryb ratunkowy, bootloader przywraca poprzednią, zapisaną przed aktualizacją
-  jako `/custom/old.gz` (≈614 KB). Na próbę działają tylko obrazy, które umieją to potwierdzić (nasze od 0.9.0).
+  potwierdzenia albo gdy nowa wersja wejdzie w tryb ratunkowy, bootloader przywraca poprzednią
+  (`/custom/old.gz`). Na próbę działają tylko obrazy, które umieją to potwierdzić (nasze od 0.9.0).
+
+* **Poprzednia wersja to plik, z którego została zainstalowana** (od 0.9.1). Po potwierdzonym starcie firmware zostawia
+  zainstalowany plik jako `/custom/cur.gz` (≈430 KB), a przy następnej aktualizacji zmienia jego nazwę na `old.gz`. Poznaje go
+  po blokach w LittleFS: muszą to być te, z których instalował bootloader, więc plik jest już sprawdzony. Gdy takiego pliku nie
+  ma (pierwsza aktualizacja z ochroną), działający firmware jest kopiowany z flash bez kompresji (≈614 KB), o ile się zmieści.
 
 Układ zadania (`firmware/geekmagic_custom/boot_job.h`) i `boot.bin` są zamrożone: bootloader zostaje na urządzeniach na zawsze,
 więc nowszy firmware musi być z nim zgodny.
@@ -120,8 +125,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.9.0 | ≈608 000 (`.gz`: ≈426 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.9.0 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
+| Nasz firmware 0.9.1 | ≈608 000 (`.gz`: ≈427 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.9.1 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -217,7 +222,8 @@ Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruc
 * wersja 0.7.1: wgranie firmware, panelu i kopii oryginału przez nowe czytanie formularzy (`web_form.cpp`),
 * wersja 0.8.0: wygląd nowych ekranów na prawdziwej matrycy, zwłaszcza cienki pierścień przy krawędzi obudowy,
 * wersja 0.8.1: ile linii naprawdę zasłania obudowa (suwak położenia obrazu),
-* wersja 0.9.0: włączenie ochrony aktualizacji i instalacja nowym bootloaderem – na razie sprawdzone tylko w symulacji,
+* wersja 0.9.0: włączenie ochrony aktualizacji i instalacja nowym bootloaderem. Sam bootloader działa na prawdziwym urządzeniu; instalacja
+  z LittleFS i powrót do poprzedniej wersji są na razie sprawdzone tylko w symulacji,
 * kolory i orientacja ekranu (rejestry w `st7789.cpp`),
 * polaryzacja podświetlenia,
 * faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),

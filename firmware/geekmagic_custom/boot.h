@@ -2,8 +2,8 @@
 //
 // Bootloader (bootloader/boot.c) wgrywa użytkownik osobnym przyciskiem w panelu. Od tej chwili:
 //  * nowa wersja trafia jako plik do LittleFS, a instalacja przerwana zanikiem zasilania zaczyna się od nowa,
-//  * działająca wersja zostaje jako poprzednia (jeśli jest miejsce): wraca sama, gdy nowa nie potwierdzi,
-//    że działa, albo na żądanie z panelu.
+//  * plik zainstalowanej wersji zostaje i przy następnej aktualizacji jest poprzednią: wraca sama, gdy nowa nie
+//    potwierdzi, że działa, albo na żądanie z panelu.
 // Bez tego bootloadera wszystko idzie dotychczasową drogą przez Updater.
 #pragma once
 #include <ESP8266WebServer.h>

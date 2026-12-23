@@ -254,6 +254,8 @@ int main(int argc, char** argv) {
   rates.valid = todo.valid = mails.valid = true;
 
   // Po starcie: najpierw pogoda, a "Następne" (pierwsze na liście), gdy kalendarz się pobierze.
+  check(settings.rotation, "domyślnie ekrany się przełączają", 0);
+  settings.rotation = false;
   settings.scrOrder = "5";
   Ui::begin();
   run(5);
@@ -323,12 +325,17 @@ int main(int argc, char** argv) {
       fresh("minutę później");
     }
   }
-  // Z rotacją ekrany nadal się zmieniają.
+  // Z rotacją ekrany nadal się zmieniają: domyślnie każdy, który ma dane, po 6 s.
   settings.rotation = true;
   Ui::show(SCR_WEATHER);
-  int seen = 0;
-  for (int i = 0; i < 300; i++) run(1), seen |= 1 << Ui::current();
-  check(seen >> SCR_FX & 1 && seen >> SCR_FORECAST & 1 && seen & 1, "rotacja", seen);
+  int seen = 0, last = SCR_WEATHER, stay = 0, turns = 0;
+  for (int i = 0; i < 300; i++) {
+    run(1), stay++, seen |= 1 << Ui::current();
+    if (Ui::current() == last) continue;
+    if (turns++) check(stay >= 6 && stay <= 7, "czas ekranu", stay);
+    last = Ui::current(), stay = 0;
+  }
+  for (int id : {SCR_WEATHER, SCR_FORECAST, SCR_AIR, SCR_FX, SCR_DAY, SCR_NET}) check(seen >> id & 1, "rotacja bez ekranu", id);
   printf("wybór ekranu: %d sprawdzeń, błędów: %d\n", checks, failures);
   return failures ? 1 : 0;
 }

@@ -149,7 +149,7 @@ void Screen::drawRain(Canvas& c, const ScreenState& s, const RainView& v, const 
   const int x0 = mx(), x1 = 240 - x0;
   char d[24];
   const int icon = v.startMin > 0 ? 46 : 62;  // pod mniejszą ikoną mieści się czas trwania
-  weatherIcon(c, x1 + 4 - icon, 58, icon, v.startMin < 0 ? 3 : v.snow ? 73 : 63, true, z);
+  weatherIcon(c, x1 - icon, 58, icon, icon, v.startMin < 0 ? 3 : v.snow ? 73 : 63, true, z);
   if (v.startMin < 0) {
     put(c, TR("Bez opadów", "No rain"), x0, 90, FONT_TEXT, z.text, z);
     put(c, TR("przez najbliższe 2 h", "for the next 2 h"), x0, 112, FONT_SMALL, z.muted, z);

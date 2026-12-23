@@ -6,7 +6,7 @@
 
 | File | What it is | When to use it |
 |---|---|---|
-| **`dayseemore-os-v0.9.0.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` |
+| **`dayseemore-os-v0.9.1.bin.gz`** | Dayseemore OS, current version | **install / update** – upload it at `http://<device IP>/update` |
 | `panel.gz` | web panel of this version, kept in the device's file system | the browser installs it by itself; by hand only when the browser has no internet |
 | `latest.json` | version, size and MD5 | read by the panel when it checks for updates |
 | `SHA256SUMS.txt` | SHA-256 checksums of the firmware and the panel | to check the download (`sha256sum -c SHA256SUMS.txt`) |
@@ -26,7 +26,7 @@ The original firmware belongs to GeekMagic and is not redistributed here. Get it
 
 1. Find the device's IP address (the stock firmware shows it on screen; your router's client list also has it).
 2. Open `http://<device IP>/update` in a browser (the stock firmware's update page).
-3. Choose **`dayseemore-os-v0.9.0.bin.gz`** and start the update. Do not unplug the device – after about
+3. Choose **`dayseemore-os-v0.9.1.bin.gz`** and start the update. Do not unplug the device – after about
    a minute it restarts into Dayseemore OS.
 4. Open `http://<device IP>/` (or `http://dayseemore.local/`). The browser downloads the panel from GitHub and stores it on
    the device; without internet in the browser point it to the `panel.gz` file. If the device does not join your Wi-Fi,
@@ -62,8 +62,10 @@ previous one. The previous version can also be restored by hand with a button in
   very moment leaves the device needing a repair over UART ([docs/ANALYSIS.md](../docs/ANALYSIS.md#8-last-resort-uart)).
   Download `/backup/flash.bin` first.
 * Protection is permanent: later updates and the stock firmware do not overwrite it, and the stock firmware works with it as usual.
-* The previous version needs about 600 KB. When it does not fit, the panel lists the photos added in the stock firmware with
-  their sizes; delete the ones you do not need. Without that space updates still work, only without the previous version.
+* The device keeps the file it installed (about 430 KB), and at the next update that file becomes the previous version. So the
+  first update with protection on usually runs without a previous version, and every later one has it.
+* When the previous version does not fit, the panel lists the photos added in the stock firmware with their sizes; delete the
+  ones you do not need. Without that space updates still work, only without the previous version.
 
 ## D. Going back to stock
 

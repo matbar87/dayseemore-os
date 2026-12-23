@@ -98,15 +98,27 @@ Icon iconFor(int code) {
   }
 }
 
-// Ikona narysowana w polu 64x64; f skaluje ją do pola na ekranie.
+// Granice rysunku w polu 64x64 {lewo, góra, szerokość, wysokość}: każda ikona wypełnia swoje miejsce na ekranie.
+const uint8_t ICON_BOX[][4] PROGMEM = {
+    {7, 7, 50, 50}, {1, 0, 55, 53}, {10, 19, 45, 34}, {9, 13, 46, 48}, {12, 13, 41, 46}, {12, 13, 41, 46},
+    {0, 0, 54, 58}, {12, 13, 41, 46}, {12, 13, 41, 49}, {12, 11, 41, 53},
+    {14, 14, 36, 36}, {9, 8, 47, 45}, {9, 6, 45, 52}};  // noc: bezchmurnie, przejaśnienia, przelotne opady
+
+int iconBox(int code, bool day) {
+  const Icon i = iconFor(code);
+  if (day) return i;
+  return i == I_CLEAR ? 10 : i == I_PARTLY ? 11 : i == I_SHOWERS ? 12 : i;
+}
+
+// Ikona narysowana w polu 64x64; (ox, oy) i f przenoszą jej granice na pole na ekranie.
 struct Icon64 {
   Canvas& c;
-  float f;
+  float f, ox, oy;
   uint16_t bg, sun, moon, cloud, cloudDark, rain, snow, fog;
 
-  void dot(float x, float y, float r, uint16_t col) { c.fillCircle(x * f, y * f, r * f, col, BG_READ); }
+  void dot(float x, float y, float r, uint16_t col) { c.fillCircle((x - ox) * f, (y - oy) * f, r * f, col, BG_READ); }
   void line(float x0, float y0, float x1, float y1, float w, uint16_t col) {
-    c.wideLine(x0 * f, y0 * f, x1 * f, y1 * f, w * f, col, BG_READ);
+    c.wideLine((x0 - ox) * f, (y0 - oy) * f, (x1 - ox) * f, (y1 - oy) * f, w * f, col, BG_READ);
   }
   void drawSun(float cx, float cy, float r) {
     for (int i = 0; i < 8; i++) {
@@ -218,11 +230,14 @@ void umbrella(Canvas& c, int x, int base, uint16_t col, uint16_t bg) {
 
 }  // namespace
 
-void ScreenUtil::weatherIcon(Canvas& c, int x, int y, int size, int code, bool day, const Colors& k) {
-  Canvas* layer = c.createLayer(size, size);  // kształty się nakładają: składanie poza ekranem
+void ScreenUtil::weatherIcon(Canvas& c, int x, int y, int w, int h, int code, bool day, const Colors& k) {
+  uint8_t b[4];
+  memcpy_P(b, ICON_BOX[iconBox(code, day)], sizeof b);
+  const float f = std::min((float)w / b[2], (float)h / b[3]);
+  Canvas* layer = c.createLayer(w, h);  // kształty się nakładają: składanie poza ekranem
   if (!layer) return;
-  layer->fillRect(0, 0, size, size, k.bg);
-  Icon64 i{*layer, size / 64.0f};
+  layer->fillRect(0, 0, w, h, k.bg);
+  Icon64 i{*layer, f, b[0] - (w / f - b[2]) / 2, b[1] - (h / f - b[3]) / 2};  // środek rysunku w środku pola
   i.bg = k.bg;
   if (k.field) {  // na kolorze motywu żółte słońce i szare chmury giną: biel i kolor tekstu
     i.sun = i.moon = i.rain = i.snow = i.fog = k.text;
@@ -457,7 +472,22 @@ void Screen::drawClock(Canvas& c, const ScreenState& s, const Theme& t) {
   const Colors k(t), z = zone(c, k, k.accent, cutY(), false);
   char buf[8];
   formatClock(buf, sizeof buf, s);
-  put(c, buf, mx() - 1, style.wxAll ? 62 : 87, style.wxAll ? FONT_MID : FONT_HERO, z.accent, z, LEFT, style.wxAll ? 110 : 169);
+  const uint8_t* const font = style.wxAll ? FONT_MID : FONT_HERO;
+  const int tight = style.wxAll ? 1 : 3;  // cyfry bliżej siebie niż w czcionce: zostaje więcej miejsca na ikonę
+  auto cell = [&](char ch) {
+    const char one[2] = {ch, 0};
+    return c.textWidth(one, font) - tight;
+  };
+  // Ikona pogody wypełnia miejsce obok najszerszych minut (00), więc zmienia rozmiar najwyżej raz na godzinę.
+  int x = mx() - 1;
+  const int right = 241 - mx(), field = x + cell(buf[0]) + cell(buf[1]) + cell(':') + 2 * cell('0') + tight;
+  const int icon = std::min(style.wxAll ? 64 : 58, right - field - 2);
+  for (char *p = buf, one[2] = {}; (one[0] = *p); p++) {
+    put(c, one, x, style.wxAll ? 62 : 87, font, z.accent, z, LEFT, p[1] ? 1 : right - icon - x);
+    x += cell(*p);
+  }
+  if (const WeatherData* w = data(s))
+    weatherIcon(c, right - icon, style.wxAll ? 23 : 26, icon, style.wxAll ? 47 : 60, w->code, w->isDay, z);
   dayRing(c, s, k);  // po zegarze: tło pola cyfr sięga narożnika pierścienia
 }
 
@@ -502,11 +532,11 @@ void Screen::drawPage(Canvas& c, const ScreenState& s, const Theme& t) {
 }
 
 void Screen::drawAll(Canvas& c, const ScreenState& s, const Theme& t) {
-  const Colors k(t), z = zone(c, k, k.accent, cutY(), true);
+  const Colors k(t);
+  zone(c, k, k.accent, cutY(), true);
   const WeatherData* w = data(s);
   const int x0 = mx(), x1 = 240 - x0, y = nowY();
   char buf[48];
-  if (w) weatherIcon(c, x1 - 34, style.wxAll ? 26 : 35, 42, w->code, w->isDay, z);
   drawClock(c, s, t);
   drawInfoLine(c, s, t);
   if (!w) {
@@ -583,7 +613,7 @@ void forecastDay(Canvas& c, int y, const char* day, int wday, const DayForecast&
   putFit(c, label, x0, y, FONT_SMALL, k.accent, k, labelW);
   if (!f.valid) return put(c, TR("brak danych", "no data"), 120, y + 36, FONT_SMALL, k.muted, k, MID);
   put(c, buf, x1, y, FONT_SMALL, k.muted, k, RIGHT);
-  weatherIcon(c, x0, y + 3, 46, f.code, true, k);
+  weatherIcon(c, x0, y + 5, 46, 40, f.code, true, k);
   snprintf_P(buf, sizeof buf, PSTR("%s"), Screen::weatherDescription(f.code));
   putFit(c, buf, tx, y + 22, c.textWidth(buf, FONT_TEXT) <= x1 - tx ? FONT_TEXT : FONT_SMALL, k.text, k, x1 - tx);
 

@@ -363,7 +363,7 @@ int main(int argc, char** argv) {
   const Colors ik(preset("Bursztyn"));
   for (int i = 0; i < 10; i++)
     for (int n = 0; n < 2; n++)
-      ScreenUtil::weatherIcon(sheet, i * 64, n * 64, 64, codes[i], n == 0, Screen::style.field ? ik.on(ik.accent) : ik);
+      ScreenUtil::weatherIcon(sheet, i * 64, n * 64, 64, 64, codes[i], n == 0, Screen::style.field ? ik.on(ik.accent) : ik);
   sheet.writePpm(path("10_ikony").c_str());
   printf("%s\n", path("10_ikony").c_str());
   // Własne karty, powiadomienia, deszcz na 2 godziny, zegar nocny

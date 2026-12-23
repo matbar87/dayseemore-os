@@ -11,7 +11,7 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 
 > Status: version 0.8.4. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.9.0.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.9.1.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -64,7 +64,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   the air-quality scale and the night clock),
 * **day of year**: day number, year progress, days left, ISO week,
 * **internet status**: ping (ICMP) to the router and 1.1.1.1 every 20 s, losses, Wi-Fi signal, 10-minute history,
-* switching screens from the panel and automatic rotation (time per screen, custom order,
+* switching screens from the panel and automatic rotation (6 s per screen by default, one time for all or each its own, custom order,
   time windows – e.g. Pomodoro only 8:00–17:00),
 * image position (panel → Appearance): the case hides the bottom lines of the display (8 px by default), so the image
   is laid out only on the visible part; the preview in the panel and the app shows exactly that part,
@@ -128,7 +128,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.9.0.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.9.1.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
@@ -162,8 +162,9 @@ of the device (the first 4 KB of the flash) with a [permanent one](bootloader/bo
 
 * an installation cut off by a power failure starts again and finishes by itself,
 * a new version that does not start properly 4 times in a row is replaced with the previous one,
-* the previous version stays on the device and can be restored from the panel. It takes about 600 KB; when there is not
-  enough room, the panel shows which photos added in the stock firmware you can delete. Nothing is deleted by itself.
+* the previous version stays on the device and can be restored from the panel. It takes about 430 KB, and
+  the first update with protection on runs without it. When there is not enough room, the panel shows which photos added in
+  the stock firmware you can delete. The files of the stock firmware itself stay, because returning to stock needs them.
 
 This is voluntary. Writing the 4 KB takes a fraction of a second, but a power cut at that very moment means a UART repair,
 so download `/backup/flash.bin` first. Without protection updates work as before.
