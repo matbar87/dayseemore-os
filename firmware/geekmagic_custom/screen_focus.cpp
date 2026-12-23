@@ -40,7 +40,7 @@ void Screen::drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& 
   const char* name = TR("Następne", "Next event");
   const int idx = nextEvent(cal, now);
   if (idx < 0) {
-    if (!full) return;
+    if (!full) return header(c, s, name, zone(c, k, k.accent, HEAD, false));
     if (!cal.configured) message(c, s, name, TR("Połącz kalendarz", "Connect your calendar"), TR("w panelu w przeglądarce", "in the web panel"), k);
     else if (!cal.valid) message(c, s, name, TR("Brak danych kalendarza", "No calendar data"), nullptr, k);
     else message(c, s, name, TR("Na dziś to wszystko", "That's all for today"), TR("brak kolejnych wydarzeń", "no more events"), k);
@@ -55,7 +55,7 @@ void Screen::drawNextEvent(Canvas& c, const ScreenState& s, const CalendarData& 
   int nx = -1;
   for (int i = 0; i < cal.count; i++) {
     const CalEvent& x = cal.ev[i];
-    if (i != idx && !x.allDay && x.start > (ongoing ? now : e.start) && (nx < 0 || x.start < cal.ev[nx].start)) nx = i;
+    if (i != idx && !x.allDay && (ongoing ? x.start > now : x.start >= e.start) && (nx < 0 || x.start < cal.ev[nx].start)) nx = i;
   }
   if (nx >= 0) {
     char at[16];

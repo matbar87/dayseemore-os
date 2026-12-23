@@ -152,27 +152,38 @@ void Screen::drawDayOfYear(Canvas& c, const ScreenState& s, const Theme& t, bool
   if (left) snprintf_P(rest, sizeof rest, TRP("do końca roku: %d %s", "%d %s left this year"), left, left == 1 ? TR("dzień", "day") : TR("dni", "days"));
   else snprintf_P(rest, sizeof rest, TRP("ostatni dzień roku!", "last day of the year!"));
   snprintf_P(week, sizeof week, TRP("tydzień %d", "week %d"), isoWeek(s.year, s.yday, s.wday));
-  gauge(c, k, k.accent, day * 1440 / days, full, [&](Canvas& d, const Colors& p) {
-    header(d, s, name, p);
-    if (!full) return;
-    put(d, num, 120, 130, FONT_HERO, p.text, p, MID);
-    put(d, of, 120, 154, FONT_SMALL, p.muted, p, MID);
-    put(d, pct, 120, 182, FONT_TEXT, p.accent, p, MID);
-    put(d, rest, 120, 202, FONT_SMALL, p.muted, p, MID);
-    put(d, week, 120, 219, FONT_SMALL, p.muted, p, MID);
-  });
-  if (style.field) return;
-  // Obwód podzielony na miesiące; ciemniejsze: te, które dopiero będą.
+  // Rok podzielony na miesiące (obwód albo pasek w "Polu"); ciemniejsze: dni, które dopiero będą.
   static const uint8_t LEN[12] PROGMEM = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const int end = style.field ? 240 - 2 * mx() : 1440, half = style.field ? 1 : 4, now = day * end / days;
   Arc m[13];
   int n = 0, from = 0;
   for (int i = 0; i < 12; i++) {
-    const int to = from + pgm_read_byte(&LEN[i]) + (i == 1 && leap), a = from * 1440 / days + 4, b = to * 1440 / days - 4;
-    const int now = day * 1440 / days;
+    const int to = from + pgm_read_byte(&LEN[i]) + (i == 1 && leap);
+    const int a = from ? from * end / days + half : style.field ? 0 : half, b = to < days || !style.field ? to * end / days - half : end;
     if (a < now) m[n++] = {a, b < now ? b : now, k.accent};
     if (b > now) m[n++] = {a > now ? a : now, b, k.line};
     from = to;
   }
+  if (style.field) {
+    const Colors z = zone(c, k, k.accent, 142, full);
+    header(c, s, name, z);
+    if (!full) return;
+    put(c, of, number(c, num, mx(), 124, 150, z.text, z) + 8, 124, FONT_TEXT, z.muted, z);
+    for (int i = 0; i < n; i++) c.fillRect(mx() + m[i].from, 156, m[i].to - m[i].from, 8, m[i].col);
+    put(c, pct, mx(), 188, FONT_TEXT, k.accent, k);
+    put(c, rest, mx(), 207, FONT_SMALL, k.muted, k);
+    put(c, week, mx(), 224, FONT_SMALL, k.muted, k);
+    return;
+  }
+  if (full) {
+    c.fillRect(0, 0, 240, SCREEN_END, k.bg);
+    put(c, num, 120, 130, FONT_HERO, k.text, k, MID);
+    put(c, of, 120, 154, FONT_SMALL, k.muted, k, MID);
+    put(c, pct, 120, 182, FONT_TEXT, k.accent, k, MID);
+    put(c, rest, 120, 202, FONT_SMALL, k.muted, k, MID);
+    put(c, week, 120, 219, FONT_SMALL, k.muted, k, MID);
+  }
+  header(c, s, name, k);
   Colors gap = k;
   gap.line = k.bg;  // przerwy między miesiącami w kolorze tła
   ring(c, m, n, gap);

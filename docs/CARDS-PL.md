@@ -50,14 +50,14 @@ urządzenie dostaje 6 pierwszych, które nie są ukryte.
 ## Instalacja
 
 1. Otwórz projekt kalendarza na [script.google.com](https://script.google.com). Jeśli skrypt kalendarza pochodzi z panelu starszego
-   niż 0.8.2, najpierw wklej aktualny (panel → **Urządzenie → Konto Google**).
+   niż 0.8.3, najpierw wklej aktualny (panel → **Urządzenie → Konto Google**).
 2. **Pliki + → Skrypt**, nazwa `Karty`. Usuń to, co tam jest, i wklej całą zawartość [karty.gs](../examples/karty.gs)
    (na GitHubie: przycisk **Copy raw file**). Jeśli masz już własną funkcję `cards()`, usuń ją: może być tylko jedna.
 3. Dodatki wklej tak samo, każdy jako osobny plik, i zrób to, co podaje tabela wyżej.
 4. Na górze pliku `Karty` uzupełnij część **USTAW U SIEBIE**: listę kart (`WYBRANE_KARTY`), współrzędne i kod powiatu, czyli
    4 pierwsze cyfry TERYT ([wyszukiwarka GUS](https://eteryt.stat.gov.pl)). Niepotrzebne karty usuń z listy.
    Ustawienia dodatków są na górze ich plików.
-5. Wybierz funkcję **autoryzuj**, kliknij **Uruchom** i zezwól na dostęp. W dzienniku zobaczysz gotowe karty,
+5. Wybierz funkcję **authorize**, kliknij **Uruchom** i zezwól na dostęp. W dzienniku zobaczysz gotowe karty,
    te czekające w kolejce i błędy.
 6. **Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: Nowa wersja → Wdróż**. Powtórz ten krok po każdej zmianie w skrypcie.
 7. W panelu urządzenia: **Własne karty → Pobieraj karty ze skryptu Google**, co 15 minut (co 5 przy `odjazdy` i `rower`).

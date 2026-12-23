@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testy na PC: harmonogramy, mDNS, MQTT, deszcz, odświeżanie ekranów, obraz na matrycy i podgląd (z wykrywaniem wyjścia poza bufor).
+# Testy na PC: harmonogramy, mDNS, MQTT, deszcz, wybór ekranu, odświeżanie ekranów, obraz na matrycy i podgląd (z wykrywaniem wyjścia poza bufor).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FW="$ROOT/firmware/geekmagic_custom"
@@ -9,12 +9,16 @@ CC=(g++ -std=c++17 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=u
 "${CC[@]}" "$ROOT/tools/sim/test_schedule.cpp" "$FW/schedule.cpp" -o "$T/schedule" &
 "${CC[@]}" "$ROOT/tools/sim/test_proto.cpp" "$FW/mdns_proto.cpp" "$FW/mqtt_proto.cpp" "$FW/rain_calc.cpp" -o "$T/proto" &
 "${CC[@]}" -O1 "$ROOT"/tools/sim/{test_redraw,host_canvas}.cpp "$FW"/screen*.cpp \
-  "$FW"/{schedule,fonts,font_render,canvas_raster,rain_calc}.cpp -o "$T/redraw" &
-"${CC[@]}" -O2 "$ROOT/tools/sim/test_matrix.cpp" "$FW"/{canvas_tft,schedule,fonts,font_render,canvas_raster,rain_calc}.cpp \
+  "$FW"/{schedule,fonts,font_render,canvas_raster,rain_calc,qr}.cpp -o "$T/redraw" &
+"${CC[@]}" -O2 "$ROOT/tools/sim/test_matrix.cpp" "$FW"/{canvas_tft,schedule,fonts,font_render,canvas_raster,rain_calc,qr}.cpp \
   "$FW"/screen*.cpp -Wl,--wrap=_ZN10ScreenUtil4ringER6CanvasPKNS_3ArcEiRK6Colorsbi -o "$T/matrix" &
-wait %1; wait %2; wait %3; wait %4
+"${CC[@]:0:5}" -I"$ROOT/tools/sim/ui" "${CC[@]:5}" -O1 "$ROOT/tools/sim/test_ui.cpp" "$FW"/{ui,canvas_tft,schedule,fonts,font_render,canvas_raster,rain_calc,qr}.cpp \
+  "$FW"/screen*.cpp -o "$T/ui" &
+wait %1; wait %2; wait %3; wait %4; wait %5
 "$T/schedule"
 "$T/proto"
+"$T/ui"
+"$T/ui" wifi
 pids=()
 for v in 0 1 2 3; do "$T/matrix" $v & pids+=($!); done
 for v in {0..15}; do "$T/redraw" $v & pids+=($!); done

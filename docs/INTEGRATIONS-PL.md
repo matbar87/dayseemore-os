@@ -41,7 +41,7 @@ function cards() {
 }
 ```
 
-Potem uruchom **autoryzuj** (gdy funkcja używa nowych usług Google), wdróż nową wersję i włącz
+Potem uruchom **authorize** (gdy funkcja używa nowych usług Google), wdróż nową wersję i włącz
 **Własne karty → Pobieraj karty ze skryptu Google**.
 
 Gotowe karty (wywóz śmieci, paczki, budżet, odjazdy, cena prądu, ostrzeżenia IMGW, pranie…): [CARDS-PL.md](CARDS-PL.md).

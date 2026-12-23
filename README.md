@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.8.2. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.8.3. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.8.2.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.8.3.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -45,7 +45,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   number of open tasks and the nearest due date,
 * **Smart Reminder**: up to 6 reminders (medicine, watering plants, bills…), one-off or repeating –
   daily, workdays, weekly, monthly, yearly or **every N days**; when due, the reminder screen takes over
-  the display (the screen flashes), confirm with "Done" in the panel (`POST /api/reminder i=N|all`),
+  the display (the screen flashes), confirm with "Done" in the panel (`POST /api/reminder i=N|all`)
+  and the previous screen returns,
 * **detailed air quality**: PM2.5, PM10, NO₂, O₃, a 12 h AQI forecast and the best time to air the room,
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
   chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
@@ -70,7 +71,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 * **one-click return to stock**: a copy of the original firmware stored on the device
   (checked with CRC32 + MD5 before flashing); the stock file comes from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
-  weather interval, ready-made themes and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
+  weather interval, ready-made themes (Amber by default) and 7 colors (applied instantly), brightness and night mode, Wi-Fi with
   scanning, time zone, panel password, restart, settings reset, firmware update, settings backup in the browser
   and in a file, color test (dark greys and theme line colors) with a choice of the panel's gamma curve (when a
   dark background glows too much or gets a tint),
@@ -80,7 +81,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   It recognises the GeekMagic stock firmware, compresses images that are too big, and blocks images that
   would leave no way back,
 * protection against requests from other sites (Origin/Host header checks) and an optional panel password,
-* AP `GeekMagic-Setup` (http://192.168.4.1) when there is no Wi-Fi connection,
+* **QR codes instead of typing addresses**: with no Wi-Fi the screen shows a code that joins the `GeekMagic-Setup` network
+  and then one that opens the panel (http://192.168.4.1); once connected to your Wi-Fi, a code with the new address,
 * rescue mode after repeated crashes or 4 quick power cycles (then without the panel password,
   in case it was forgotten); if crashes continue there too – deep mode without the file system and settings,
 * backups: `/backup/flash.bin` (all 4 MB) and `/backup/fs.bin` (LittleFS),
@@ -122,14 +124,15 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.8.2.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.8.3.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
    (or your own `build/geekmagic_custom.bin.gz`).
-   The raw `.bin` (≈610 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈428 KB) fits.
+   The raw `.bin` (≈610 KB) is bigger than the stock page's limit (536 KB); the `.gz` (≈430 KB) fits.
 3. After the restart open `http://<IP>/` (or `http://geekmagic.local/`).
-   If the device does not join your Wi-Fi, connect to the `GeekMagic-Setup` network.
+   If the device does not join your Wi-Fi, scan the QR codes on its screen (they join the `GeekMagic-Setup` network
+   and open the panel).
    On the first visit the browser downloads the panel from GitHub and stores it on the device (a few seconds). Without
    internet in the browser, point it to the `release/panel.gz` file.
 4. **Download the backups right away**: `/backup/flash.bin` and `/backup/fs.bin`.
@@ -170,7 +173,7 @@ Details and the UART emergency procedure: [docs/ANALYSIS.md](docs/ANALYSIS.md#7-
 firmware/geekmagic_custom/   firmware code:
   main.cpp                     Wi-Fi, web server and panel API
   screen*.cpp                  screen layouts - shared with the simulator (screen_style.cpp: both styles)
-  ui.cpp                       screen choice and rotation, refresh, alarm, night mode
+  ui.cpp                       screen choice and rotation, refresh, alarm, night mode, when to show a QR code (qr.cpp)
   weather.cpp, rain.cpp        Open-Meteo: forecast, air quality, rain for 2 hours
   cards.cpp, notify.cpp        custom cards and notifications
   mqtt.cpp                     MQTT and Home Assistant discovery

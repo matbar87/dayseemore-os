@@ -341,8 +341,13 @@ const WeatherData* data(const ScreenState& s) { return s.wx && s.wx->valid ? s.w
 
 void dayRing(Canvas& c, const ScreenState& s, const Colors& k) {
   const WeatherData* w = data(s);
-  const Arc a{w ? w->sunrise : 0, w && w->sunrise >= 0 ? w->sunset : 0, k.warm};  // od wschodu do zachodu
-  ring(c, &a, 1, k, true, s.timeValid ? s.hour * 60 + s.minute : -1);
+  Arc a[2];
+  int n = 0;
+  if (w && w->sunrise >= 0 && w->sunset >= 0) {  // od wschodu do zachodu; latem na północy słońce zachodzi po północy
+    if (w->sunrise < w->sunset) a[n++] = {w->sunrise, w->sunset, k.warm};
+    else if (w->sunrise > w->sunset) a[n++] = {0, w->sunset, k.warm}, a[n++] = {w->sunrise, 1440, k.warm};
+  }
+  ring(c, a, n, k, true, s.timeValid ? s.hour * 60 + s.minute : -1);
 }
 
 // Dana na stronie: wartość z jednostką i podpis (ze strzałką wiatru, gdy arrowTo >= 0).

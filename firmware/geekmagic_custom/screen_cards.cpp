@@ -147,8 +147,9 @@ void Screen::drawRain(Canvas& c, const ScreenState& s, const RainView& v, const 
   header(c, s, name, z);
   if (!full) return;
   const int x0 = mx(), x1 = 240 - x0;
-  char d[24], b[48];
-  weatherIcon(c, x1 - 58, 58, 62, v.startMin < 0 ? 3 : v.snow ? 73 : 63, true, z);
+  char d[24];
+  const int icon = v.startMin > 0 ? 46 : 62;  // pod mniejszą ikoną mieści się czas trwania
+  weatherIcon(c, x1 + 4 - icon, 58, icon, v.startMin < 0 ? 3 : v.snow ? 73 : 63, true, z);
   if (v.startMin < 0) {
     put(c, TR("Bez opadów", "No rain"), x0, 90, FONT_TEXT, z.text, z);
     put(c, TR("przez najbliższe 2 h", "for the next 2 h"), x0, 112, FONT_SMALL, z.muted, z);
@@ -164,8 +165,8 @@ void Screen::drawRain(Canvas& c, const ScreenState& s, const RainView& v, const 
     put(c, min < 60 ? "min" : "h", x + 6, 136, FONT_TEXT, z.muted, z);
     if (!now) {
       duration(d, sizeof d, round5(v.endMin - v.startMin));
-      snprintf_P(b, sizeof b, v.open ? TRP("min. %s", "at least %s") : TRP("potrwa ok. %s", "for about %s"), d);
-      putFit(c, b, x1, 136, FONT_SMALL, z.muted, z, x1 - x - 44, RIGHT);
+      put(c, v.open ? TR("co najmniej", "at least") : TR("potrwa ok.", "for about"), x1, 120, FONT_SMALL, z.muted, z, RIGHT);
+      put(c, d, x1, 136, FONT_SMALL, z.muted, z, RIGHT);
     }
   }
 

@@ -41,7 +41,7 @@ function cards() {
 }
 ```
 
-Then run **autoryzuj** (when the function uses new Google services), deploy a new version and turn on
+Then run **authorize** (when the function uses new Google services), deploy a new version and turn on
 **Custom cards → Fetch cards from the Google script**.
 
 Ready-made cards (trash collection, parcels, budget, departures, weather warnings, laundry…): [CARDS.md](CARDS.md).

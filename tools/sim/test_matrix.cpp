@@ -2,11 +2,13 @@
 // wyświetlaczu, dla każdego położenia obrazu z panelu (0-14 linii zasłoniętych przez obudowę).
 //  * podgląd dla panelu i aplikacji = widoczna część matrycy, piksel w piksel;
 //  * pierścień ma 3 px od każdej krawędzi widocznej części, treść jest w nim wyśrodkowana i nic go nie zamazuje;
-//  * pierścień i znacznik pory dnia nie zamazują treści (każda minuta doby).
+//  * pierścień i znacznik pory dnia nie zamazują treści (każda minuta doby);
+//  * nagłówek w "Polu" ma jednolite tło od górnej krawędzi (żadnego paska), przy każdym poziomie i dniu roku.
 // Linker podmienia ScreenUtil::ring (--wrap w test.sh), żeby dało się narysować samą treść.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <initializer_list>
 #include "canvas_tft.h"
 #include "lang.h"
 #include "schedule.h"
@@ -118,6 +120,14 @@ int contentDamage(int rows, uint16_t bg, F draw) {
 }
 }  // namespace
 
+// Pierwszy wiersz nagłówka, którego tło różni się od górnej krawędzi (0 = jednolite).
+int headerStrip() {
+  for (int y = 1; y < ScreenUtil::HEAD - Screen::style.top; y++)
+    for (int x : {0, 239})
+      if (matrix[y][x] != matrix[0][x]) return y;
+  return 0;
+}
+
 // Argument: wariant wyglądu 0-3 (test.sh uruchamia je równolegle); bez niego wszystkie.
 int main(int argc, char** argv) {
   const int only = argc > 1 ? atoi(argv[1]) : -1;
@@ -160,7 +170,12 @@ int main(int argc, char** argv) {
         check(matrix[239][1] == matrix[rows - 1][1], "pas pod obudową", hidden, name);
         const int diff = preview ? previewDiff(rows, [&](Canvas& p) { f(p, true); }) : 0;
         check(!diff, "podgląd inny niż matryca", hidden, name, diff);
-        if (Screen::style.field) return;
+        if (Screen::style.field) {
+          check(!headerStrip(), "pasek na nagłówku", hidden, name, headerStrip());
+          f(c, false);
+          check(!headerStrip(), "pasek na nagłówku po odświeżeniu", hidden, name, headerStrip());
+          return;
+        }
         int bad = ringDamage(rows, k, minute);
         check(!bad, "uszkodzony pierścień", hidden, name, badX, badY);
         f(c, false);
@@ -186,7 +201,31 @@ int main(int argc, char** argv) {
           bad = contentDamage(rows, k.bg, [&] { Screen::drawCalendar(c, s, cal, now, t, true, 0); });
           check(!bad, "pierścień zamazał treść", hidden, "kalendarz", badX, badY);
         }
-      if (style < 2) draw("minutnik", -1, true, [&](Canvas& d, bool full) { Screen::drawTimer(d, s, tv, t, full); });
+      if (style < 2) {
+        // Każdy układ cyfr i każdy poziom: od pełnego do zera.
+        for (long rem : {431L, 3599L, 35999L, 36000L, 75528L, 86399L, 86400L, 40 * 86400L}) {
+          tv.remaining = rem;
+          for (long total = rem; total <= rem * 1.4; total += Screen::style.field ? rem / 50 + 1 : rem / 3 + 1) {
+            tv.total = total;
+            draw("minutnik", -1, total == rem, [&](Canvas& d, bool full) { Screen::drawTimer(d, s, tv, t, full); });
+          }
+          StopwatchView sv;
+          sv.running = true;
+          sv.elapsed = rem;
+          draw("stoper", -1, false, [&](Canvas& d, bool full) { Screen::drawStopwatch(d, s, sv, t, full); });
+        }
+        for (int v = 0; v <= 1500; v += Screen::style.field ? 7 : 125) {
+          PomoView p;
+          p.phase = POMO_WORK; p.running = true; p.total = 1500; p.remaining = 1500 - v;
+          draw("pomodoro", -1, false, [&](Canvas& d, bool full) { Screen::drawPomodoro(d, s, p, t, full); });
+          draw("następne", -1, false, [&](Canvas& d, bool full) { Screen::drawNextEvent(d, s, cal, now - 2100 + v * 2, t, full); });
+        }
+        ScreenState q = s;
+        for (q.yday = 0; q.yday < 365; q.yday += Screen::style.field ? 1 : 45) {
+          if (Screen::style.field) draw("dzień roku", -1, false, [&](Canvas& d, bool full) { Screen::drawDayOfYear(d, q, t, full); });
+          else check(!contentDamage(rows, k.bg, [&] { Screen::drawDayOfYear(c, q, t, true); }), "pierścień zamazał treść", hidden, "dzień roku", badX, badY);
+        }
+      }
       if (Screen::style.field) continue;
       // Bez znacznika: sam pierścień i treść w środku.
       ScreenState q = s;

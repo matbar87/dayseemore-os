@@ -34,11 +34,11 @@ Panel wstawia do skryptu tylko te części, które są włączone (Gmail, zadani
 o dostęp do poczty ani zadań.
 
 **Zadania (Google Tasks)** wymagają włączenia usługi zaawansowanej: w edytorze Apps Script po lewej
-**Usługi +** → **Google Tasks API** → **Dodaj**. Potem uruchom funkcję `autoryzuj` i wdróż nową wersję (poniżej). Termin zadania
+**Usługi +** → **Google Tasks API** → **Dodaj**. Potem uruchom funkcję `authorize` i wdróż nową wersję (poniżej). Termin zadania
 w Google Tasks to sam dzień, więc „na dziś” i „zaległe” liczą się według strefy czasowej projektu skryptu
 (Ustawienia projektu → Strefa czasowa).
 
-Bez poprawnego tokenu skrypt odpowiada tylko `{"error":"zły token"}`.
+Bez poprawnego tokenu skrypt odpowiada tylko `{"error":"wrong token"}`.
 
 ## Krok po kroku
 
@@ -50,7 +50,7 @@ Bez poprawnego tokenu skrypt odpowiada tylko `{"error":"zły token"}`.
    którego kalendarz chcesz pokazywać. Nazwij projekt, np. „SmallTV kalendarz”.
 4. Usuń przykładową funkcję `myFunction` i **wklej skrypt**. Zapisz (Ctrl+S / ikona dyskietki).
    Gdy włączone są zadania: **Usługi +** → **Google Tasks API** → **Dodaj**.
-   Następnie u góry wybierz funkcję **autoryzuj** → **Uruchom** i zezwól na dostęp (patrz punkt 6).
+   Następnie u góry wybierz funkcję **authorize** → **Uruchom** i zezwól na dostęp (patrz punkt 6).
 5. **Wdróż → Nowe wdrożenie** → przy „Wybierz typ” kliknij koło zębate → **Aplikacja internetowa**:
    * Opis: dowolny,
    * **Wykonaj jako: Ja** (Twoje konto – dzięki temu skrypt widzi Twoje kalendarze),
@@ -73,7 +73,7 @@ Sprawdzenie w przeglądarce (zamiast `TOKEN` wpisz swój token):
 ## Zmiany i utrzymanie
 
 * **Zmiana kodu lub tokenu, włączenie Gmaila lub zadań**: wklej nową wersję, zapisz, uruchom funkcję
-  **autoryzuj** (tylko tak Google zapyta o nowe uprawnienia – samo wdrożenie nowej wersji o nie nie pyta,
+  **authorize** (tylko tak Google zapyta o nowe uprawnienia – samo wdrożenie nowej wersji o nie nie pyta,
   a skrypt kończy się wtedy błędem „Nie masz uprawnień…”), potem **Wdróż → Zarządzaj wdrożeniami →
   ołówek → Wersja: Nowa wersja → Wdróż**. Adres `/exec` zostaje ten sam. (Samo zapisanie kodu nie zmienia
   działającego wdrożenia!) Nie trzeba zakładać nowego projektu.
@@ -91,7 +91,7 @@ Sprawdzenie w przeglądarce (zamiast `TOKEN` wpisz swój token):
 * Każdy, kto zna **adres /exec i token**, może odczytać dzisiejsze wydarzenia z wybranych kalendarzy
   (tytuł, godziny, kolor). Nic więcej – skrypt nie zapisuje niczego w kalendarzu i nie zwraca opisów,
   miejsc ani uczestników. Z Gmaila – tylko liczby, nadawcę i temat, nigdy treści. Traktuj token jak hasło.
-* „Kto ma dostęp: Każdy” nie daje nikomu dostępu do konta: bez tokenu skrypt odpowiada tylko „zły token”,
+* „Kto ma dostęp: Każdy” nie daje nikomu dostępu do konta: bez tokenu skrypt odpowiada tylko „wrong token”,
   a kod skryptu możesz zmienić tylko Ty. Dla Gmaila Google wymaga szerokiego uprawnienia do poczty
   (inaczej się nie da w Apps Script), ale skrypt tylko czyta – nic nie wysyła, nie zmienia ani nie usuwa.
 * Token jest zapisany w urządzeniu i widoczny w panelu – jeśli inni domownicy nie powinni go znać,
@@ -104,10 +104,10 @@ Sprawdzenie w przeglądarce (zamiast `TOKEN` wpisz swój token):
 
 | Komunikat | Co zrobić |
 |---|---|
-| `skrypt: zły token` | token w panelu ≠ token w skrypcie; wklej skrypt ponownie i wdróż **nową wersję** |
+| `skrypt: wrong token` | token w panelu ≠ token w skrypcie; wklej skrypt ponownie i wdróż **nową wersję** |
 | `HTTP 401/403` | wdrożenie ma dostęp inny niż „Każdy” albo nie zostało autoryzowane |
-| `Nie masz uprawnień do wywołania…` | skrypt używa nowej usługi bez zgody: w edytorze uruchom **autoryzuj**, potem wdróż nową wersję |
-| `zaktualizuj skrypt` | włączono Gmail, zadania lub własne karty, a wdrożony jest starszy skrypt – skopiuj, wklej, autoryzuj, wdróż |
+| `Nie masz uprawnień do wywołania…` | skrypt używa nowej usługi bez zgody: w edytorze uruchom **authorize**, potem wdróż nową wersję |
+| `zaktualizuj skrypt` | włączono Gmail, zadania lub własne karty, a wdrożony jest starszy skrypt – skopiuj, wklej, uruchom `authorize`, wdróż |
 | `odpowiedź nie jest JSON-em` | adres nie kończy się na `/exec` albo wdrożenie zostało zarchiwizowane |
 | `… / TLS: …` | problem z połączeniem szyfrowanym (czas urządzenia? certyfikat?) – sprawdź zegar w panelu |
 | `za mało pamięci` | chwilowy brak RAM (szyfrowanie potrzebuje ~25 KB); urządzenie ponowi próbę za 2 minuty |

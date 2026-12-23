@@ -8,7 +8,7 @@ TMP="$(mktemp -d)"
 FW="$ROOT/firmware/geekmagic_custom"
 g++ -std=c++17 -O2 -Wall -Wno-unused-function -I"$ROOT/tools/sim" -I"$FW" \
   "$ROOT"/tools/sim/{sim_main,host_canvas}.cpp "$FW"/screen*.cpp \
-  "$FW"/{schedule,fonts,font_render,canvas_raster,rain_calc}.cpp -o "$TMP/sim"
+  "$FW"/{schedule,fonts,font_render,canvas_raster,rain_calc,qr}.cpp -o "$TMP/sim"
 mkdir -p "$OUT"
 "$TMP/sim" "$TMP" >/dev/null
 python3 - "$TMP" "$OUT" <<'PY'

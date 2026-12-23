@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.8.2. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
+> Status: wersja 0.8.3. Język: **angielski domyślnie**, polski do wyboru w panelu (Device → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.8.2.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.8.3.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 
@@ -45,7 +45,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   liczba otwartych i najbliższy termin,
 * **Smart Reminder**: do 6 przypomnień (leki, podlewanie, rachunki…) jednorazowych lub cyklicznych –
   codziennie, dni robocze, co tydzień, co miesiąc, co roku albo **co N dni**; w terminie ekran przypomnienia
-  przejmuje wyświetlacz (ekran miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`),
+  przejmuje wyświetlacz (ekran miga), potwierdzenie „Zrobione” w panelu (`POST /api/reminder i=N|all`), a potem
+  wraca poprzedni ekran,
 * **szczegółowa jakość powietrza**: PM2.5, PM10, NO₂, O₃, prognoza AQI na 12 h i najlepsza pora na wietrzenie,
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
@@ -70,7 +71,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   tylko na widocznej części; podgląd w panelu i aplikacji pokazuje dokładnie tę część,
 * **powrót do oryginału jednym kliknięciem**: kopia oryginalnego firmware w pamięci urządzenia
   (sprawdzana CRC32 + MD5 przed wgraniem); plik oryginału z [repozytorium producenta](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
-* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy
+* **panel WWW po angielsku lub polsku** (działa też na telefonie od 360 px szerokości): podgląd ekranu na żywo, wyszukiwarka miejscowości, interwał pogody, gotowe motywy (domyślnie Bursztyn)
   i 7 kolorów do wyboru (zmiana widoczna od razu), jasność i tryb nocny, Wi-Fi ze skanowaniem, strefa czasowa,
   hasło panelu, restart, reset ustawień, aktualizacja firmware, kopia ustawień w przeglądarce i w pliku,
   test kolorów (ciemne szarości i kolory linii z motywów) z wyborem krzywej gamma matrycy (gdy ciemne tło świeci
@@ -80,7 +81,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   nagłówek obrazu i rozmiar po rozpakowaniu) oraz sumą MD5 sprawdzaną przed zleceniem kopii.
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
 * ochrona przed żądaniami z obcych stron (sprawdzanie nagłówków Origin/Host) i opcjonalne hasło panelu,
-* AP `GeekMagic-Setup` (http://192.168.4.1), gdy nie ma połączenia z WiFi,
+* **kody QR zamiast wpisywania adresów**: bez WiFi ekran pokazuje kod łączący z siecią `GeekMagic-Setup`, a potem kod
+  otwierający panel (http://192.168.4.1); po połączeniu z domową siecią – kod z nowym adresem,
 * tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
   gdyby zostało zapomniane); gdy awarie trwają także w nim – tryb głęboki bez systemu plików i ustawień,
 * kopie zapasowe: `/backup/flash.bin` (całe 4 MB) i `/backup/fs.bin` (LittleFS),
@@ -121,9 +123,10 @@ albo ręcznym uruchomieniu (gałęzie robocze niczego nie budują). Na `main` pu
 
 2. Wejdź na `http://<IP urządzenia>/update` (strona oryginalnego firmware) i wgraj **`release/dayseemore-os-v<wersja>.bin.gz`**
    (albo własny `build/geekmagic_custom.bin.gz`).
-   Surowy `.bin` (≈610 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈428 KB) się mieści.
+   Surowy `.bin` (≈610 KB) jest większy niż limit strony oryginału (536 KB), wersja `.gz` (≈430 KB) się mieści.
 3. Po restarcie otwórz `http://<IP>/` (lub `http://geekmagic.local/`).
-   Jeśli urządzenie nie połączy się z WiFi, połącz się z siecią `GeekMagic-Setup`.
+   Jeśli urządzenie nie połączy się z WiFi, zeskanuj kody QR z jego ekranu (łączą z siecią `GeekMagic-Setup`
+   i otwierają panel).
    Przy pierwszym wejściu przeglądarka pobiera panel z GitHuba i zapisuje go na urządzeniu (kilka sekund). Bez internetu
    w przeglądarce wskaż plik `release/panel.gz` ręcznie.
 4. **Od razu pobierz kopie** `/backup/flash.bin` i `/backup/fs.bin`.
@@ -164,7 +167,7 @@ Szczegóły i procedura awaryjna przez UART: [docs/ANALYSIS-PL.md](docs/ANALYSIS
 firmware/geekmagic_custom/   kod firmware:
   main.cpp                     Wi-Fi, serwer WWW i API panelu
   screen.cpp, screen_tools.cpp układ ekranów (pogoda / minutnik, stoper, alarm) - wspólny z symulatorem
-  ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny
+  ui.cpp                       wybór i rotacja ekranów, odświeżanie, alarm, tryb nocny, kiedy pokazać kod QR (qr.cpp)
   weather.cpp, rain.cpp        Open-Meteo: prognoza, jakość powietrza, deszcz na 2 godziny
   cards.cpp, notify.cpp        własne karty i powiadomienia
   mqtt.cpp                     MQTT i wykrywanie w Home Assistant

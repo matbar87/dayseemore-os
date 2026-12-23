@@ -99,9 +99,10 @@ void ScreenUtil::counter(Canvas& c, long sec, uint16_t col, const Colors& k) {
     snprintf_P(a, sizeof a, PSTR("%02d:%02d"), m, s);
     b[0] = 0;
   }
+  const uint8_t* small = h >= 10 ? FONT_VALUE : FONT_MID;  // "20:58 48" większymi sekundami zachodziłoby na pierścień
   const int gap = b[0] ? 8 : 0;
-  const int x = 120 - (digitsWidth(c, a, FONT_HERO) + gap + digitsWidth(c, b, FONT_MID)) / 2;
-  digits(c, b, digits(c, a, x, 151, FONT_HERO, col, k) + gap, 151, FONT_MID, k.muted, k);
+  const int x = 120 - (digitsWidth(c, a, FONT_HERO) + gap + digitsWidth(c, b, small)) / 2;
+  digits(c, b, digits(c, a, x, 151, FONT_HERO, col, k) + gap, 151, small, k.muted, k);
 }
 
 int ScreenUtil::number(Canvas& c, const char* s, int x, int y, int maxW, uint16_t col, const Colors& k) {

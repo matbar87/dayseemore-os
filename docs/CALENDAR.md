@@ -33,11 +33,11 @@ The panel puts into the script only the parts that are enabled (Gmail, tasks) �
 not ask for access to your mail or tasks.
 
 **Tasks (Google Tasks)** need an advanced service: in the Apps Script editor, on the left,
-**Services +** → **Google Tasks API** → **Add**. Then run the `autoryzuj` function and deploy a new version (below).
+**Services +** → **Google Tasks API** → **Add**. Then run the `authorize` function and deploy a new version (below).
 A Google Tasks due date is a day only, so "today" and "overdue" follow the script project's time zone
 (Project Settings → Time zone).
 
-Without the correct token the script only answers `{"error":"zły token"}` ("wrong token").
+Without the correct token the script only answers `{"error":"wrong token"}`.
 
 ## Step by step
 
@@ -49,7 +49,7 @@ Without the correct token the script only answers `{"error":"zły token"}` ("wro
    calendar you want to show. Name the project, e.g. "SmallTV calendar".
 4. Delete the sample `myFunction` and **paste the script**. Save (Ctrl+S / the disk icon).
    With tasks enabled: **Services +** → **Google Tasks API** → **Add**.
-   Then at the top choose the function **autoryzuj** ("authorise") → **Run** and allow access (see step 6).
+   Then at the top choose the function **authorize** → **Run** and allow access (see step 6).
 5. **Deploy → New deployment** → next to "Select type" click the gear → **Web app**:
    * Description: anything,
    * **Execute as: Me** (your account – this is how the script sees your calendars),
@@ -72,7 +72,7 @@ Check in a browser (put your token instead of `TOKEN`):
 ## Changes and upkeep
 
 * **Changing the code or the token, enabling Gmail or tasks**: paste the new version, save, run the
-  **autoryzuj** function (this is the only way Google asks for new permissions – deploying a new version
+  **authorize** function (this is the only way Google asks for new permissions – deploying a new version
   does not, and the script then fails with "You do not have permission to call…"), then **Deploy → Manage
   deployments → pencil → Version: New version → Deploy**. The `/exec` address stays the same. (Saving the code
   alone does not change the running deployment!) No need to create a new project.
@@ -92,7 +92,7 @@ Check in a browser (put your token instead of `TOKEN`):
   descriptions, places or guests. From Gmail – only counts, sender and subject, never the message body.
   Treat the token like a password.
 * "Who has access: Anyone" gives nobody access to your account: without the token the script only answers
-  "zły token", and only you can change its code. For Gmail, Google requires a broad mail permission
+  "wrong token", and only you can change its code. For Gmail, Google requires a broad mail permission
   (Apps Script has no narrower one), but the script only reads – it sends, changes and deletes nothing.
 * The token is stored on the device and visible in the panel – if others at home should not know it,
   set a **panel password** (Device → Panel password).
@@ -104,9 +104,9 @@ Check in a browser (put your token instead of `TOKEN`):
 
 | Message | What to do |
 |---|---|
-| `skrypt: zły token` / `script: wrong token` | token in the panel ≠ token in the script; paste the script again and deploy a **new version** |
+| `script: wrong token` | token in the panel ≠ token in the script; paste the script again and deploy a **new version** |
 | `HTTP 401/403` | the deployment's access is not "Anyone", or it was not authorised |
-| `You do not have permission to call…` | the script uses a new service without consent: run **autoryzuj** in the editor, then deploy a new version |
+| `You do not have permission to call…` | the script uses a new service without consent: run **authorize** in the editor, then deploy a new version |
 | `update the script` | Gmail, tasks or custom cards were enabled but an older script is deployed – copy, paste, authorise, deploy |
 | `response is not JSON` | the address does not end with `/exec`, or the deployment was archived |
 | `… / TLS: …` | problem with the encrypted connection (device time? certificate?) – check the clock in the panel |

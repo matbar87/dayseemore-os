@@ -65,6 +65,8 @@ namespace Screen {
   void drawRain(Canvas& c, const ScreenState& s, const RainView& v, const Theme& t, bool full);
   // Zegar nocny: duże ciemnoczerwone cyfry i temperatura na zewnątrz.
   void drawNight(Canvas& c, const ScreenState& s);
+  // Kod QR (code) z nagłówkiem i podpisem: dołączenie do sieci urządzenia albo adres panelu.
+  void drawQr(Canvas& c, const char* title, const char* code, const char* label, const Theme& t);
   // Alarm minutnika: cały ekran naprzemiennie w kolorze ostrzegawczym (phase) i tle.
   void drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase);
   // Plansza testu kolorów (porównanie ekranu z podglądem w panelu).

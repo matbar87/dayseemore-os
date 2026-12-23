@@ -1,16 +1,16 @@
-// Dayseemore OS – most do usług Google (Apps Script): kalendarz, opcjonalnie poczta, zadania i własne karty.
-// Wklej do nowego projektu na https://script.google.com i wdróż jako aplikację internetową:
-//   Wdróż → Nowe wdrożenie → Aplikacja internetowa, „Wykonaj jako: Ja”, „Kto ma dostęp: Każdy”.
-// Skrypt działa na Twoim koncie; urządzenie dostaje wyłącznie dzisiejsze wydarzenia
-// i tylko wtedy, gdy poda poprawny TOKEN (ustaw długi, losowy ciąg – panel urządzenia go podpowiada).
-// Skrypt tylko czyta dane (nic nie wysyła, nie zmienia ani nie usuwa).
-// Po wklejeniu nowej wersji z dodatkowymi usługami wybierz u góry funkcję „autoryzuj” i kliknij
-// „Uruchom” – Google zapyta o nowe uprawnienia (samo wdrożenie nowej wersji o nie nie pyta).
+// Dayseemore OS – bridge to Google services (Apps Script): calendar, optionally mail, tasks and custom cards.
+// Paste it into a new project at https://script.google.com and deploy it as a web app:
+//   Deploy → New deployment → Web app, "Execute as: Me", "Who has access: Anyone".
+// The script runs in your account; the device gets only today's events, and only when it sends
+// the correct TOKEN (use a long random string – the device panel suggests one).
+// The script only reads data (it sends, changes and deletes nothing).
+// After pasting a new version with more services, choose the function "authorize" at the top and click
+// "Run" – Google then asks for the new permissions (deploying a new version alone does not ask).
 const TOKEN = '__TOKEN__';
 const MAX_EVENTS = 8;
 
-// Uruchom raz w edytorze po każdej zmianie usług: wywołuje każdą usługę, więc Google pyta o zgodę.
-function autoryzuj() {
+// Run once in the editor after every change of services: it calls each service, so Google asks for access.
+function authorize() {
   CalendarApp.getDefaultCalendar();
   //MAIL{
   GmailApp.getInboxUnreadCount();
@@ -19,15 +19,15 @@ function autoryzuj() {
   Tasks.Tasklists.list({ maxResults: 1 });
   //}TASKS
   if (typeof cards === 'function') cards();
-  Logger.log('OK – uprawnienia nadane. Teraz: Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: nowa.');
+  Logger.log('OK – access granted. Now: Deploy → Manage deployments → Edit → Version: New version.');
 }
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (!TOKEN || TOKEN.indexOf('__') === 0 || p.token !== TOKEN) return out({ error: 'zły token' });
+  if (!TOKEN || TOKEN.indexOf('__') === 0 || p.token !== TOKEN) return out({ error: 'wrong token' });
   const props = PropertiesService.getScriptProperties();
 
-  // Lista kalendarzy do wyboru w panelu
+  // Calendars to choose from in the panel
   if (p.list) {
     const sel = selected(props);
     return out({
@@ -37,15 +37,15 @@ function doGet(e) {
       }))
     });
   }
-  // Zapis wyboru (identyfikatory rozdzielone przecinkami)
+  // Save the choice (ids separated by commas)
   if (p.select !== undefined) {
     props.setProperty('cals', String(p.select));
     return out({ ok: true });
   }
 
   const res = {};
-  // Wydarzenia z zakresu [from, to) podanego przez urządzenie (lokalna doba), które jeszcze trwają
-  // (ev=0: urządzenie odświeża tylko pocztę lub zadania).
+  // Events that are not over yet, from the range [from, to) sent by the device (its local day)
+  // (ev=0: the device refreshes only mail or tasks).
   if (p.ev !== '0') res.events = events(p, props);
   //MAIL{
   if (p.mail) res.mail = mail(p);
@@ -57,10 +57,10 @@ function doGet(e) {
   return out(res);
 }
 
-// Własne karty: funkcja cards() w osobnym pliku projektu (panel → Karty pokazuje przykład),
-// dzięki czemu wklejenie nowej wersji tego skryptu jej nie nadpisze.
+// Custom cards: the function cards() in a separate project file (panel → Cards shows an example),
+// so pasting a new version of this script does not overwrite it.
 function cardList() {
-  if (typeof cards !== 'function') return { error: 'brak funkcji cards() / no cards() function' };
+  if (typeof cards !== 'function') return { error: 'no cards() function' };
   try {
     return cards();
   } catch (x) {
@@ -79,8 +79,8 @@ function events(p, props) {
   cals.forEach(cal => {
     const color = cal.getColor();
     cal.getEvents(from, to).forEach(ev => {
-      if (ev.getEndTime().getTime() <= now) return;                          // już się skończyło
-      try { if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (x) {}  // odrzucone
+      if (ev.getEndTime().getTime() <= now) return;                          // already over
+      try { if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (x) {}  // declined
       list.push({
         t: ev.getTitle().slice(0, 60),
         s: Math.floor(ev.getStartTime().getTime() / 1000),
@@ -95,11 +95,11 @@ function events(p, props) {
 }
 //MAIL{
 
-// Gmail: nieprzeczytane wątki w Odebranych z dziś (do 100), wszystkie nieprzeczytane
-// i 3 najnowsze dzisiejsze (nadawca, temat).
+// Gmail: today's unread threads in the inbox (up to 100), all unread ones
+// and the 3 newest from today (sender, subject).
 function mail(p) {
   try {
-    // Początek doby wg urządzenia (from, sekundy unix) - Gmail przyjmuje go w after:
+    // Start of the day on the device (from, unix seconds) - Gmail accepts it in after:
     const from = p.from ? Number(p.from) : Math.floor(startOfDay().getTime() / 1000);
     const today = GmailApp.search('in:inbox is:unread after:' + from, 0, 100);
     const items = today.slice(0, 3).map(t => {
@@ -115,8 +115,8 @@ function mail(p) {
 //}MAIL
 //TASKS{
 
-// Google Tasks (wymaga usługi „Google Tasks API”: edytor → Usługi + → Google Tasks API → Dodaj).
-// Termin zadania to sam dzień (Google zapisuje go jako północ UTC).
+// Google Tasks (needs the "Google Tasks API" service: editor → Services + → Google Tasks API → Add).
+// A due date is a day without time (Google stores it as midnight UTC).
 function tasks() {
   try {
     const tz = Session.getScriptTimeZone(), today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
@@ -141,7 +141,7 @@ function tasks() {
     const res = { n, od, td, i: list.slice(0, 5).map(x => ({ t: x.t, o: x.o })) };
     if (next) {
       const [y, m, d] = next.d.split('-').map(Number);
-      res.nx = { t: next.t, d: Math.floor(new Date(y, m - 1, d, 12).getTime() / 1000) };  // południe danego dnia
+      res.nx = { t: next.t, d: Math.floor(new Date(y, m - 1, d, 12).getTime() / 1000) };  // noon of that day
     }
     return res;
   } catch (x) {

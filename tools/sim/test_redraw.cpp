@@ -4,11 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <algorithm>
 #include <functional>
+#include <string>
 #include "host_canvas.h"
 #include "lang.h"
 #include "schedule.h"
 #include "screen.h"
+#include "screen_common.h"
 #include "themes.h"
 
 namespace {
@@ -145,6 +148,9 @@ void all(const Theme& t) {
   tv.total = 0;
   seconds("minutnik bez paska", 130, 0, timer);
   tv.total = 11 * 86400;
+  tv.total = 86400;
+  seconds("minutnik 20 h", 72010, 71930, timer);
+  tv.total = 11 * 86400;
   seconds("minutnik dni", 10 * 86400 + 20, 10 * 86400 - 40, timer);
   seconds("minutnik 2 dni", 2 * 86400 + 20, 2 * 86400 - 40, timer);
   {  // sam napis pod cyframi zmienia się bez rysowania całego ekranu, np. po ustawieniu czasu
@@ -187,6 +193,10 @@ void all(const Theme& t) {
     });
   }
 
+  CalendarData empty;
+  empty.configured = empty.valid = true;
+  minutes("następne, pusto", s, [&](Canvas& c, const ScreenState& x, bool full) { Screen::drawNextEvent(c, x, empty, now, t, full); });
+
   MailData mail;
   minutes("gmail", s, [&](Canvas& c, const ScreenState& x, bool full) { Screen::drawMail(c, x, mail, true, t, full); });
   FxData fx;
@@ -209,6 +219,61 @@ void all(const Theme& t) {
   rain.valid = true;
   minutes("deszcz", s, [&](Canvas& c, const ScreenState& x, bool full) { Screen::drawRain(c, x, rain, t, full); });
 }
+void expect(bool ok, const char* what, int a = 0) {
+  checks++;
+  if (!ok) failures++, printf("ŹLE %s: %d\n", what, a);
+}
+
+// Zawijanie nie gubi tekstu, także ze słowem szerszym niż ekran, i nie przecina polskich liter.
+void wrapping() {
+  Shot c;
+  const char* texts[] = {"supercalifragilisticexpialidocious i dalej", "żółćżółćżółćżółćżółćżółćżółćżółćżółć koniec", "https://example.com/dlugi/adres?x=1 reszta",
+                         "ab  cd", "zwykły opis w dwóch wierszach na karcie"};
+  for (const char* text : texts)
+    for (int w = 60; w <= 220; w += 7) {
+      char l[12][64], l1[64], l2[64];
+      const int n = ScreenUtil::wrapLines(c, text, FONT_TEXT, w, l, 12);
+      std::string got, want;
+      for (int i = 0; i < n; i++) got += l[i], expect(c.textWidth(l[i], FONT_TEXT) <= w, "za szeroki wiersz", i);
+      for (const char* p = text; *p; p++)
+        if (*p != ' ') want += *p;
+      got.erase(std::remove(got.begin(), got.end(), ' '), got.end());
+      expect(got == want, text, w);
+      ScreenUtil::wrap2(c, text, FONT_TEXT, w, l1, l2, sizeof l1);
+      expect(c.textWidth(l1, FONT_TEXT) <= w && c.textWidth(l2, FONT_TEXT) <= w, "za szeroki tytuł", w);
+      expect(!l2[0] || (l2[0] & 0xC0) != 0x80, "przecięta litera", w);
+    }
+}
+
+// Prognoza po północy bez nowych danych: "pojutrze" staje się "jutrem", a potem nie ma już nic.
+void rolling() {
+  WeatherData w = weather();
+  w.days[0].mday = 31;
+  w.days[1].mday = 1;
+  expect(!w.roll(30) && w.days[0].tmax == -9, "prognoza w dniu pobrania");
+  expect(w.roll(31) && w.days[0].valid && w.days[0].tmax == 3 && !w.days[1].valid && w.tmax == -9, "prognoza dzień później");
+  expect(!w.roll(31), "przesunięcie tylko raz");
+  expect(w.roll(1) && !w.days[0].valid && w.tmax == 3 && w.popToday == 5, "prognoza dwa dni później");
+  expect(!w.roll(2), "brak prognozy");
+}
+
+// Zachód słońca po północy: dzień na pierścieniu ma tyle samo pikseli co równie długi bez północy w środku.
+void lateSunset(const Theme& t) {
+  if (Screen::style.field) return;
+  WeatherData w = weather();
+  ScreenState s;
+  s.locationSet = true; s.wx = &w;
+  int px[2];
+  for (int i = 0; i < 2; i++) {
+    w.sunrise = i ? 175 : 100;
+    w.sunset = i ? 5 : 1370;
+    Shot c;
+    Screen::drawAll(c, s, t);
+    px[i] = 0;
+    for (int y = 0; y < c.height(); y++) px[i] += c.pixel(4, y) == rgb565(t.warm);
+  }
+  expect(px[0] > 100 && abs(px[0] - px[1]) < 12, "zachód po północy", px[1]);
+}
 }  // namespace
 
 // Bez argumentu: wszystkie warianty wyglądu; z numerem (0-15): jeden (test.sh uruchamia je równolegle).
@@ -222,6 +287,9 @@ int main(int argc, char** argv) {
     Lang::pl = !(v & 4);
     Screen::style.window(HIDDEN[v / 4]);
     all(THEME_PRESETS[v % THEME_PRESET_COUNT].t);
+    if (v < 2) wrapping();
+    if (!v) rolling();
+    lateSunset(THEME_PRESETS[0].t);
   }
   printf("odświeżanie: %d porównań, błędów: %d\n", checks, failures);
   return failures ? 1 : 0;

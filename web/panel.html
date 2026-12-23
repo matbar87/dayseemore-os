@@ -451,7 +451,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label>Odświeżanie</label>
     <select id="cards_int"><option value="5">co 5 min</option><option value="10">co 10 min</option><option value="15">co 15 min</option><option value="30">co 30 min</option><option value="60">co godzinę</option><option value="180">co 3 godziny</option></select>
     <div class="btns"><button class="pri" data-save="cards_en,cards_int">Zapisz</button><button data-gref>Odśwież teraz</button><span class="msg"></span></div>
-    <p class="note">W Apps Script dodaj plik (Pliki + → Skrypt) z funkcją <b>cards()</b>, uruchom <b>autoryzuj</b> i wdróż nową wersję: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
+    <p class="note">W Apps Script dodaj plik (Pliki + → Skrypt) z funkcją <b>cards()</b>, uruchom <b>authorize</b> i wdróż nową wersję: <a href="#urzadzenie" data-to="gUpd">Urządzenie → Konto Google</a>.</p>
     <pre class="code" id="cdScript"></pre>
   </div>
   <div class="card">
@@ -589,7 +589,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <li>Otwórz <a href="https://script.new" target="_blank" rel="noopener">script.new</a> i zaloguj się kontem z kalendarzem.</li>
       <li>Zastąp kod skryptem (przycisk <b>Kopiuj skrypt</b>) i zapisz.</li>
       <li>Gdy włączone są Zadania: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.</li>
-      <li>U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu: <i>Zaawansowane → Przejdź do…</i></li>
+      <li>U góry wybierz funkcję <b>authorize</b> → <b>Uruchom</b> i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu: <i>Zaawansowane → Przejdź do…</i></li>
       <li><b>Wdróż → Nowe wdrożenie</b> → koło zębate → <b>Aplikacja internetowa</b>. Ustaw: <b>Wykonaj jako: Ja</b>, <b>Kto ma dostęp: Każdy</b> → <b>Wdróż</b>.</li>
       <li>Skopiuj <b>URL aplikacji internetowej</b> (kończy się na <code>/exec</code>) i wklej poniżej.</li>
     </ol>
@@ -602,7 +602,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <label>URL aplikacji internetowej</label><input id="cal_url" placeholder="https://script.google.com/macros/s/…/exec" maxlength="200" spellcheck="false">
     <div class="btns"><button class="pri" data-save="cal_url,cal_token">Zapisz i połącz</button><span class="msg"></span></div>
     <div class="upd" id="gUpd"></div>
-    <details><summary>Czy to bezpieczne?</summary><p class="note">Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „zły token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.</p></details>
+    <details><summary>Czy to bezpieczne?</summary><p class="note">Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „wrong token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.</p></details>
   </div>
   <div class="card">
     <h2>Wi-Fi</h2>
@@ -649,6 +649,22 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     </div>
     <label class="check"><input type="checkbox" id="keepWifi" checked>Zachowaj Wi-Fi przy resecie</label>
     <p class="note">Reset nie usuwa zdjęć ani ustawień oryginalnego firmware.</p>
+  </div>
+  <div class="card">
+    <h2>O autorze</h2>
+    <div class="kv">
+      <span>Autor</span><span>Mateusz Barniak</span>
+      <span>Strona</span><span><a href="https://barniak.net/" target="_blank" rel="noopener">barniak.net</a></span>
+      <span>GitHub</span><span><a href="https://github.com/matbar87" target="_blank" rel="noopener">github.com/matbar87</a></span>
+      <span>E-mail</span><span><a href="mailto:mateusz@barniak.net">mateusz@barniak.net</a></span>
+    </div>
+    <p class="note">Błąd albo pomysł na Dayseemore OS? <a href="https://github.com/matbar87/dayseemore-os/issues" target="_blank" rel="noopener">Zgłoś na GitHubie</a>.</p>
+    <h2 style="margin-top:18px">Moja druga aplikacja: SpeakMic</h2>
+    <p class="note" style="margin-top:0">Darmowe transmisje głosu na żywo (do 100 słuchaczy) i krótkofalówka dla grup (do 20 osób). Działa w przeglądarce, bez instalacji i konta.</p>
+    <div class="btns"><a href="https://speakmic.com/" target="_blank" rel="noopener"><button class="pri">Otwórz SpeakMic</button></a></div>
+    <h2 style="margin-top:18px">Wesprzyj autora</h2>
+    <p class="note" style="margin-top:0">Lubisz Dayseemore OS albo SpeakMic? Postaw kawę, a pomożesz rozwijać oba projekty.</p>
+    <div class="btns"><a href="https://buymeacoffee.com/matbar" target="_blank" rel="noopener"><button>Buy Me a Coffee</button></a><a href="https://suppi.pl/speakmic" target="_blank" rel="noopener"><button>Suppi</button></a></div>
   </div>
 </section>
 </div>
@@ -731,7 +747,9 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Pobierz plik ustawień':'Download settings file','Wczytaj z pliku':'Load from file','Powrót do oryginalnego firmware':'Return to the stock firmware','Sprawdzam…':'Checking…',
 'Przywróć oryginał':'Restore stock','Usuń kopię':'Delete copy','Najpierw zapisz kopię:':'First save a copy:','Aktualizacja':'Update',
 '→ plik oryginału → „Zapisz jako kopię oryginału”. Do tego firmware wrócisz przez stronę /update oryginału.':'→ stock file → “Save as stock copy”. To come back to this firmware use the stock /update page.',
-'Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Tryb ratunkowy':'Rescue mode','Przywróć ustawienia fabryczne':'Factory reset','Zachowaj Wi-Fi przy resecie':'Keep Wi-Fi on reset',
+'O autorze':'About the author','Autor':'Author','Strona':'Website','Błąd albo pomysł na Dayseemore OS?':'Found a bug in Dayseemore OS or have an idea?',
+'Moja druga aplikacja: SpeakMic':'My other app: SpeakMic','Darmowe transmisje głosu na żywo (do 100 słuchaczy) i krótkofalówka dla grup (do 20 osób). Działa w przeglądarce, bez instalacji i konta.':'Free live voice broadcasts (up to 100 listeners) and a walkie-talkie for groups (up to 20 people). Works in the browser, no app or sign-up needed.',
+'Otwórz SpeakMic':'Open SpeakMic','Wesprzyj autora':'Support the author','Lubisz Dayseemore OS albo SpeakMic? Postaw kawę, a pomożesz rozwijać oba projekty.':'Enjoying Dayseemore OS or SpeakMic? Buy me a coffee and help both projects grow.','Zgłoś na GitHubie':'Report it on GitHub','Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Tryb ratunkowy':'Rescue mode','Przywróć ustawienia fabryczne':'Factory reset','Zachowaj Wi-Fi przy resecie':'Keep Wi-Fi on reset',
 'Reset nie usuwa zdjęć ani ustawień oryginalnego firmware.':'The reset does not delete the stock firmware’s photos or settings.',
 'Czas minął!':'Time’s up!','Granat':'Navy','Grafit':'Graphite','Las':'Forest','Zmierzch':'Dusk','Bursztyn':'Amber','Jasny':'Light','Własny':'Custom','Język':'Language',
 'Uruchom przyciskiem Start.':'Start it with the Start button.',
@@ -741,7 +759,7 @@ Object.assign(EN,{'Po włączeniu zaktualizuj skrypt:':'After turning this on, u
 Object.assign(EN,{"Przypomnienia": "Reminders", "Najbliższe": "Upcoming", "Wszystkie zrobione": "All done", "Lista": "List", 'Np. leki albo podlewanie roślin. Przypomnienie czeka na potwierdzenie do 24 godzin.':'E.g. medicines or watering plants. A reminder waits up to 24 hours for you to confirm it.', 'Pusta nazwa wyłącza przypomnienie.':'An empty name turns the reminder off.', "np. Leki": "e.g. Medicines", "co ile dni": "every how many days", "Usługi +": "Services +", "Dodaj": "Add", "Zadania": "Tasks", "Dzień roku": "Day of year", "Internet": "Internet", "Zadania Google": "Google Tasks", "Status internetu": "Internet status"});
 Object.assign(EN,{"Kursy NBP": "NBP rates", "Następne": "Next event", "Powietrze": "Air quality", "Kursy": "Rates", "Następne wydarzenie (odliczanie)": "Next event (countdown)", "Jakość powietrza": "Air quality", "godziny": "hours", 'Sesje skupienia na zmianę z przerwami.':'Focus sessions alternating with breaks.', "Pomiń": "Skip", "Pomiń fazę": "Skip phase", "Zakończ": "Finish", "Statystyki": "Statistics", 'wybierz i zapisz':'pick one and save', "Skupienie (min)": "Focus (min)", "Przerwa (min)": "Break (min)", "Długa przerwa (min)": "Long break (min)", "Długa przerwa co … sesji (0 = nigdy)": "Long break every … sessions (0 = never)", 'Dzienny cel w sesjach (0 = bez celu)':'Daily goal in sessions (0 = none)', "Kolejna faza startuje sama": "Start the next phase automatically", 'Puste pole wyłącza kursy.':'An empty field turns rates off.', 'Ekran pojawia się tylko w podanych godzinach. Takie same godziny = zawsze.':'A screen appears only within its hours. Same hours = always.', 'Ekrany bez danych są pomijane, np. zatrzymany minutnik. Alarmy i powiadomienia pojawiają się zawsze.':'Screens with nothing to show are skipped, e.g. a stopped timer. Alarms and notifications always appear.'});
 const tr=s=>LANG==='pl'?s:(EN[s]||s);
-Object.assign(EN,{"Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", 'Dzisiejsze nieprzeczytane: liczba oraz nadawca i temat trzech ostatnich. Treść wiadomości nie trafia do urządzenia.':'Today’s unread mail: the count plus sender and subject of the latest three. Message text never reaches the device.', 'Pokazuj nowe wiadomości':'Show new messages', 'Pokazuj zadania':'Show tasks', "Konto Google": "Google account", 'Kalendarz, Gmail i Zadania działają przez skrypt na Twoim koncie Google. Skrypt tylko odczytuje dane.':'Calendar, Gmail and Tasks work through a script in your Google account. The script only reads data.', "Zastąp kod skryptem (przycisk": "Replace the code with the script (the", ") i zapisz.": " button) and save.", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu:": "and allow access. The warning is about your own script:", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", 'Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „zły token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.':'Even with “Anyone”, without the token the script only answers “zły token” (wrong token), so keep the token to yourself. Google requires a broad permission for Gmail, but the script only reads and never sends message text. Revoke access at myaccount.google.com → Security → Third-party apps & services.', 'Średnie kursy w złotych i wykres 30 ostatnich notowań. Nowe kursy: w dni robocze po 12:00.':'National Bank of Poland average rates in PLN with a chart of the last 30. New rates: working days after 12:00.', 'Waluty: do 4 kodów (GOLD = 1 g złota)':'Currencies: up to 4 codes (GOLD = 1 g of gold)'});
+Object.assign(EN,{"Najpierw połącz konto Google:": "First connect your Google account:", "Urządzenie → Konto Google": "Device → Google account", "Kalendarze": "Calendars", 'Dzisiejsze nieprzeczytane: liczba oraz nadawca i temat trzech ostatnich. Treść wiadomości nie trafia do urządzenia.':'Today’s unread mail: the count plus sender and subject of the latest three. Message text never reaches the device.', 'Pokazuj nowe wiadomości':'Show new messages', 'Pokazuj zadania':'Show tasks', "Konto Google": "Google account", 'Kalendarz, Gmail i Zadania działają przez skrypt na Twoim koncie Google. Skrypt tylko odczytuje dane.':'Calendar, Gmail and Tasks work through a script in your Google account. The script only reads data.', "Zastąp kod skryptem (przycisk": "Replace the code with the script (the", ") i zapisz.": " button) and save.", "Gdy włączone są Zadania: po lewej": "If Tasks are on: on the left", "U góry wybierz funkcję": "At the top choose the function", "Uruchom": "Run", "i zezwól na dostęp. Ostrzeżenie dotyczy Twojego skryptu:": "and allow access. The warning is about your own script:", ", potem": ", then", "Czy to bezpieczne?": "Is it safe?", 'Mimo ustawienia „Każdy” skrypt bez tokenu odpowiada tylko „wrong token”, więc nikomu go nie podawaj. Google wymaga dla Gmaila szerokiej zgody, ale skrypt tylko czyta i nie wysyła treści wiadomości. Dostęp odbierzesz w myaccount.google.com → Bezpieczeństwo → Połączenia z aplikacjami innych firm.':'Even with “Anyone”, without the token the script only answers “wrong token”, so keep the token to yourself. Google requires a broad permission for Gmail, but the script only reads and never sends message text. Revoke access at myaccount.google.com → Security → Third-party apps & services.', 'Średnie kursy w złotych i wykres 30 ostatnich notowań. Nowe kursy: w dni robocze po 12:00.':'National Bank of Poland average rates in PLN with a chart of the last 30. New rates: working days after 12:00.', 'Waluty: do 4 kodów (GOLD = 1 g złota)':'Currencies: up to 4 codes (GOLD = 1 g of gold)'});
 Object.assign(EN,{"Własne karty":"Custom cards","Powiadomienia":"Notifications","Własna karta":"Custom card","Deszcz (2 godziny)":"Rain (2 hours)","Deszcz":"Rain",
 'Do 6 własnych ekranów z danymi ze skryptu Google lub zapytań HTTP.':'Up to 6 screens of your own, fed by a Google script or HTTP requests.',
 "Na urządzeniu":"On the device","Wyślij przykładową kartę":"Send a sample card",
@@ -962,7 +980,7 @@ function showScript(){$('calScript').textContent=scriptText();
 function updFill(){$$('.upd').forEach(d=>{d.innerHTML='<p class="note"><b>'+P('Aktualizacja skryptu (po zmianie tokenu albo włączeniu Gmaila, Zadań lub kart):','Updating the script (after changing the token or turning on Gmail, Tasks or cards):')+'</b></p><ol class="steps"><li>'+
   P('Zapisz ustawienia, potem ','Save the settings, then ')+'<button data-copy>'+P('Kopiuj skrypt','Copy script')+'</button><span class="msg"></span> '+P('i wklej go w Apps Script w miejsce starego, zapisz.','and paste it over the old one in Apps Script, save.')+'</li>'+
   '<li>'+P('Tylko dla Zadań, raz: po lewej <b>Usługi +</b> → <b>Google Tasks API</b> → <b>Dodaj</b>.','For Tasks only, once: on the left <b>Services +</b> → <b>Google Tasks API</b> → <b>Add</b>.')+'</li>'+
-  '<li>'+P('U góry wybierz funkcję <b>autoryzuj</b> → <b>Uruchom</b> i zezwól na dostęp.','At the top choose the function <b>autoryzuj</b> → <b>Run</b> and allow access.')+'</li><li>'+
+  '<li>'+P('U góry wybierz funkcję <b>authorize</b> → <b>Uruchom</b> i zezwól na dostęp.','At the top choose the function <b>authorize</b> → <b>Run</b> and allow access.')+'</li><li>'+
   P('<b>Wdróż → Zarządzaj wdrożeniami → Edytuj</b> (ołówek) → <b>Wersja: Nowa wersja</b> → <b>Wdróż</b>. Adres /exec się nie zmienia.','<b>Deploy → Manage deployments → Edit</b> (pencil) → <b>Version: New version</b> → <b>Deploy</b>. The /exec address stays the same.')+'</li></ol>'});$$('[data-copy]').forEach(b=>b.onclick=copyScript)}
 $$('[data-to]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>$(a.dataset.to).scrollIntoView(),60)));
 function genToken(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')}

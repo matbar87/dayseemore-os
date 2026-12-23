@@ -140,7 +140,10 @@ void gauge(Canvas& c, const Colors& k, uint16_t col, int left, bool full, F body
   const Colors z = k.on(col);
   const bool head = left < 0;  // bez postępu: w kolorze tylko nagłówek
   const Colors &upper = head ? z : k, &lower = head ? k : z;
-  const int cut = level(c, upper, lower, head ? HEAD : Screen::style.bottom - (Screen::style.bottom - Screen::style.top) * left / 1440, full);
+  // Pełne pole zakrywa cały ekran, puste nie zostawia nic (także pod obudową); pomiędzy poziom opada od dołu
+  // nagłówka, żeby granica nie przecinała tytułu i zegara.
+  const int bottom = Screen::style.bottom, high = (bottom - HEAD) * left / 1440;
+  const int cut = level(c, upper, lower, head ? HEAD : left >= 1440 ? 0 : high ? bottom - high : SCREEN_END, full);
   Band a(c, 0, cut), b(c, cut, SCREEN_END);
   body(a, upper);
   body(b, lower);

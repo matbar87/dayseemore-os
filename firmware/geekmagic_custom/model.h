@@ -2,15 +2,15 @@
 #pragma once
 #include <stdint.h>
 
-// Motyw kolorystyczny (kolory 0xRRGGBB, jak w <input type="color"> w panelu).
+// Motyw kolorystyczny (kolory 0xRRGGBB, jak w <input type="color"> w panelu); domyślnie "Bursztyn".
 struct Theme {
-  uint32_t bg = 0x0B1220;      // tło
-  uint32_t card = 0x17223A;    // karty / kafelki
-  uint32_t text = 0xF1F5F9;    // tekst główny
-  uint32_t muted = 0x8A9BB8;   // tekst pomocniczy (etykiety)
-  uint32_t accent = 0x7DD3FC;  // zegar
-  uint32_t cold = 0x60A5FA;    // temperatura minimalna, opady
-  uint32_t warm = 0xFB923C;    // temperatura maksymalna, słońce
+  uint32_t bg = 0x000000;      // tło
+  uint32_t card = 0x1C1408;    // karty / kafelki
+  uint32_t text = 0xFFE2B8;    // tekst główny
+  uint32_t muted = 0xB48A55;   // tekst pomocniczy (etykiety)
+  uint32_t accent = 0xFFB020;  // zegar
+  uint32_t cold = 0xFFD08A;    // temperatura minimalna, opady
+  uint32_t warm = 0xFF7A1A;    // temperatura maksymalna, słońce
 };
 
 // Prognoza dzienna (jutro / pojutrze).
@@ -23,6 +23,7 @@ struct DayForecast {
   int pop = -1;            // maks. prawdopodobieństwo opadów %, -1 = brak
   float precip = 0;        // suma opadów mm
   float windMax = 0;       // km/h
+  int mday = 0;            // dzień miesiąca (0 = nieznany)
 };
 
 struct WeatherData {
@@ -47,6 +48,14 @@ struct WeatherData {
   float uvMax = -1;        // maks. indeks UV dziś, -1 = brak
   int popToday = -1;       // maks. szansa opadów (%) od bieżącej godziny do końca dnia, -1 = brak
   DayForecast days[2];     // [0] jutro, [1] pojutrze
+  // Po północy bez nowych danych "jutro" jest już dziś, a "pojutrze" - jutrem. true: coś się przesunęło.
+  bool roll(int mday) {
+    if (days[0].mday != mday) return false;
+    if (days[0].valid) tmin = days[0].tmin, tmax = days[0].tmax, popToday = days[0].pop;
+    days[0] = days[1];
+    days[1] = DayForecast();
+    return true;
+  }
 };
 
 // Stan wejściowy ekranu, przygotowywany przez main.cpp.

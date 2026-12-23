@@ -9,6 +9,7 @@
 #include "screen.h"
 #include "screen_common.h"
 #include "pstr.h"
+#include "qr.h"
 #include "lang.h"
 
 using namespace ScreenUtil;
@@ -61,6 +62,21 @@ void Screen::drawAlarm(Canvas& c, const TimerView& v, const Theme& t, bool phase
   counter(c, 0, k.text, k);
   put(c, TR("Czas minął!", "Time's up!"), 120, 186, FONT_TEXT, k.text, k, MID);
   put(c, TR("wycisz w panelu", "dismiss in the web panel"), 120, 208, FONT_SMALL, k.text, k, MID);
+}
+
+void Screen::drawQr(Canvas& c, const char* title, const char* code, const char* label, const Theme& t) {
+  const Colors n(t), k = style.field ? n.on(n.accent) : n;
+  const int px = 5, x0 = 120 - Qr::N * px / 2, y0 = 52, quiet = 16;
+  uint32_t rows[Qr::N];
+  Qr::make(code, rows);
+  c.fillRect(0, 0, 240, SCREEN_END, k.bg);
+  put(c, title, 120, 28, FONT_TEXT, k.text, k, MID);
+  // Zawsze ciemny kod na białym tle: odwróconych kolorów część telefonów nie czyta.
+  c.fillRoundRect(x0 - quiet, y0 - quiet, Qr::N * px + 2 * quiet, Qr::N * px + 2 * quiet, 8, 0xFFFF, k.bg);
+  for (int y = 0; y < Qr::N; y++)
+    for (int x = 0; x < Qr::N; x++)
+      if (rows[y] >> x & 1) c.fillRect(x0 + x * px, y0 + y * px, px, px, 0);
+  put(c, label, 120, 230, FONT_TEXT, k.accent, k, MID);
 }
 
 // Plansza testu kolorów do porównania z podglądem w panelu przy wyborze krzywej gamma.

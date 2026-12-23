@@ -6,6 +6,7 @@
 #include "config.h"
 #include "display.h"
 #include "fx.h"
+#include "lang.h"
 #include "netstat.h"
 #include "notify.h"
 #include "pomodoro.h"
@@ -28,6 +29,8 @@ int cardPage = 0;  // która własna karta jest na ekranie
 bool held = false;  // ekran wybrany ręcznie (albo przez przypomnienie): zegar nocny czeka minutę...
 uint32_t heldMs = 0;  // ...od tej chwili (shownSinceMs przesuwa się przy każdej zmianie ekranu)
 bool nightShown = false, noticeShown = false;
+int back = -1;          // bez rotacji: ekran, na który wracamy, gdy minie alarm, przypomnienie albo Pomodoro
+bool starting = true;   // bez rotacji: tuż po starcie pierwszy ekran z listy może jeszcze czekać na czas albo dane
 
 // stan ostatnio narysowany (żeby odświeżać tylko to, co się zmieniło)
 int lastMinute = -1;
@@ -39,6 +42,8 @@ uint32_t lastSecond = UINT32_MAX;
 bool alarmShown = false;
 bool alarmPhase = false;
 uint32_t alarmToggleMs = 0;
+
+int qrStep = 0;  // kod QR na ekranie: 1 = dołącz do sieci urządzenia, 2 = panel w tej sieci, 3 = panel w domowej sieci
 
 int previewPct = -1;
 uint32_t previewUntilMs = 0;
@@ -113,6 +118,48 @@ bool eligible(int id) {
   return true;
 }
 
+int firstScreen() {
+  int8_t order[SCR_COUNT];
+  settings.screenOrder(order);
+  for (int8_t id : order)
+    if (eligible(id)) return id;
+  return SCR_WEATHER;
+}
+
+void go(int id) {
+  if (id == cur) return;
+  cur = id;
+  cardPage = 0;
+  needFull = true;
+  shownSinceMs = millis();
+}
+
+// Bez rotacji ekran zmienia tylko użytkownik; wyjątki: chwila po starcie i powrót po zdarzeniu.
+void settle() {
+  if (settings.rotation) {
+    back = -1;
+    starting = false;
+    return;
+  }
+  if (starting) {
+    static uint32_t offMs = 0;  // ostatnia chwila bez sieci: bez niej nie ma na co czekać
+    if (WiFi.status() != WL_CONNECTED) offMs = millis();
+    if (millis() - offMs < 180000UL) go(firstScreen());
+    else starting = false;
+  }
+  if (back < 0 || millis() - shownSinceMs < (uint32_t)settings.scrSeconds[cur] * 1000UL) return;
+  if ((cur == SCR_POMO && Pomodoro::active()) || (cur == SCR_REMIND && Reminders::pending())) return;
+  go(back);
+  back = -1;
+}
+
+// Zdarzenie (koniec odliczania, faza Pomodoro, przypomnienie) pokazuje swój ekran.
+void event(int id) {
+  const int from = back >= 0 ? back : cur;
+  Ui::show(id);
+  if (from != id) back = from;
+}
+
 void rotate() {
   if (millis() - shownSinceMs < (uint32_t)settings.scrSeconds[cur] * 1000UL) return;
   if (cur == SCR_CARD && Cards::count() > 1) {  // własne karty: każda przez pełny czas ekranu
@@ -152,6 +199,35 @@ bool nightClock() {
   return settings.nightClock && !held && Ui::night() && !Pomodoro::active() && !(settings.tmMode == 0 && Timers::timerActive());
 }
 
+// Kiedy pokazać kod QR zamiast ekranu. Pierwsza konfiguracja (jeszcze ani razu nie było sieci): cały czas;
+// przerwa w sieci: co chwilę na zmianę z ekranami; po połączeniu: 10 s, a bez ustawionego miejsca do 3 minut.
+int wantQr(int net) {
+  static bool online = false;                // od startu było połączenie
+  static bool lost = false, panel = false;   // działa punkt dostępowy; widać adres panelu...
+  static uint32_t lostMs = 0, panelMs = 0;   // ...od tej chwili
+  const uint32_t now = millis();
+  if (net != 2) {
+    if (net == 1) {
+      if (!online || (lost && now - lostMs > 60000UL)) panel = settings.showIp || !settings.locationSet(), panelMs = now;
+      online = true;
+      lost = false;
+    }
+    if (held || now - panelMs > (settings.locationSet() ? 10000UL : 180000UL)) panel = false;
+    return panel ? 3 : 0;
+  }
+  panel = false;
+  if (!lost) lost = true, lostMs = now;
+  if (held || (online && (Ui::night() || now - lostMs < 30000UL || (now - lostMs) / 1000 % 36 >= 12))) return 0;
+  return WiFi.softAPgetStationNum() ? 2 : 1;
+}
+
+void drawQr(Canvas& c, const char* ip) {
+  char url[32];
+  snprintf_P(url, sizeof url, PSTR("http://%s/"), ip);
+  if (qrStep == 1) Screen::drawQr(c, TR("Zeskanuj, by połączyć Wi-Fi", "Scan to join the Wi-Fi"), RS("WIFI:T:nopass;S:" FALLBACK_AP_SSID ";;"), RS(FALLBACK_AP_SSID), settings.theme);
+  else Screen::drawQr(c, TR("Zeskanuj, by otworzyć panel", "Scan to open the panel"), url, ip, settings.theme);
+}
+
 void applyStyle() {
   Screen::style.field = settings.scrStyle == 1;
   Screen::style.wxAll = settings.wxLayout == 1;
@@ -184,14 +260,7 @@ bool Ui::night() {
 }
 
 void Ui::begin() {
-  cur = SCR_WEATHER;
-  int8_t order[SCR_COUNT];
-  settings.screenOrder(order);
-  for (int i = 0; i < SCR_COUNT; i++)
-    if (eligible(order[i])) {
-      cur = order[i];
-      break;
-    }
+  cur = firstScreen();
   needFull = true;
   shownSinceMs = millis();
 }
@@ -202,6 +271,8 @@ void Ui::show(int screen) {
   if (screen < 0 || screen >= SCR_COUNT) return;
   cur = screen;
   cardPage = 0;
+  back = -1;
+  starting = false;
   held = true;
   needFull = true;
   shownSinceMs = heldMs = millis();
@@ -243,6 +314,8 @@ static void renderScreen(Canvas& c) {
     NoticeView v;
     Notify::view(v);
     Screen::drawNotice(c, s, v, th, true);
+  } else if (qrStep) {
+    drawQr(c, s.ip);
   } else if (nightShown) {
     Screen::drawNight(c, s);
   } else if (cur == SCR_CARD || cur == SCR_RAIN) {
@@ -335,7 +408,7 @@ void Ui::loop() {
   if (alarmShown) {
     alarmShown = false;
     needFull = true;
-    show(SCR_TIMER);  // po alarmie zostań chwilę na minutniku
+    event(SCR_TIMER);  // po alarmie zostań chwilę na minutniku
   }
   if (testUntilMs) {
     if ((int32_t)(millis() - testUntilMs) < 0) {
@@ -382,16 +455,32 @@ void Ui::loop() {
   static uint32_t pomoSeen = 0;
   if (Pomodoro::changes() != pomoSeen) {
     pomoSeen = Pomodoro::changes();
-    show(SCR_POMO);
+    event(SCR_POMO);
   }
   // Smart Reminder: nowe przypomnienie -> ekran przypomnień.
   static uint32_t remSeen = 0;
   if (Reminders::changes() != remSeen) {
     remSeen = Reminders::changes();
-    show(SCR_REMIND);
+    event(SCR_REMIND);
   }
 
-  const bool night = nightClock();
+  const bool night = nightClock();  // kasuje też held po minucie
+  if (!night) settle();
+  const int qr = wantQr(netState());
+  if (qr != qrStep) {
+    qrStep = qr;
+    needFull = true;
+    shownSinceMs = millis();
+  }
+  if (qr) {
+    if (needFull) {
+      ScreenState s;
+      buildState(s);
+      drawQr(c, s.ip);
+    }
+    needFull = false;
+    return;
+  }
   if (night != nightShown) {
     nightShown = night;
     needFull = true;
@@ -409,6 +498,9 @@ void Ui::loop() {
     needFull = false;
     return;
   }
+  // Doba (-1 = czas jeszcze nieznany): po zmianie rysowana jest całość, także gdy minutę po północy zajęło pobieranie.
+  static int lastDay = -2;
+  const int day = s.timeValid ? s.yday : -1;
   const int net = netState();
   if (net != lastNet) {
     lastNet = net;
@@ -467,8 +559,9 @@ void Ui::loop() {
     const bool dataChanged = Weather::consumeChanged();
     if (needFull || minuteKey != lastMinute || dataChanged) {
       // Nowe dane albo nowa doba (zmiana dni tygodnia w etykietach) -> całe karty.
-      const bool full = needFull || dataChanged || (s.hour == 0 && s.minute == 0);
+      const bool full = needFull || dataChanged || day != lastDay;
       lastMinute = minuteKey;
+      lastDay = day;
       Screen::drawForecast(c, s, th, full);
     }
     needFull = false;
@@ -510,10 +603,11 @@ void Ui::loop() {
                              : cur == SCR_AIR ? Weather::consumeChanged()
                              : cur == SCR_FX  ? Fx::consumeChanged()
                              : cur == SCR_NET ? NetStat::consumeChanged()
-                                              : (s.hour == 0 && s.minute == 0 && minuteKey != lastMinute);
+                                              : false;
     if (needFull || dataChanged || minuteKey != lastMinute) {
-      const bool full = needFull || dataChanged || (cur == SCR_TASKS && s.hour == 0 && s.minute == 0);
+      const bool full = needFull || dataChanged || ((cur == SCR_TASKS || cur == SCR_DAY) && day != lastDay);
       lastMinute = minuteKey;
+      lastDay = day;
       const long long now = (long long)time(nullptr);
       if (cur == SCR_MAIL) Screen::drawMail(c, s, Calendar::mail(), Calendar::configured(), th, full);
       else if (cur == SCR_AIR) Screen::drawAir(c, s, th, full);
@@ -536,10 +630,9 @@ void Ui::loop() {
     long long key = idx < 0 ? -2 - (long long)cd.valid : cd.ev[idx].start * 2 + (cd.ev[idx].start <= now);
     if (idx >= 0) key = key * 100000 + Screen::counterShape((long)(cd.ev[idx].start <= now ? cd.ev[idx].end - now : cd.ev[idx].start - now));
     const bool dataChanged = Calendar::consumeChanged();
-    static int lastDay = -1;  // nowa doba: "pt 17:00" staje się "17:00"
-    const bool full = needFull || key != lastKey || dataChanged || s.mday != lastDay;
+    const bool full = needFull || key != lastKey || dataChanged || day != lastDay;  // nowa doba: "pt 17:00" staje się "17:00"
     if (full || (uint32_t)now != lastSec) {
-      lastDay = s.mday;
+      lastDay = day;
       lastSec = (uint32_t)now;
       lastKey = key;
       Screen::drawNextEvent(c, s, cd, now, th, full);

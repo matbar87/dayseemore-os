@@ -83,6 +83,7 @@ void update() {
     const int i = d + 1;
     if (day["temperature_2m_max"][i].isNull() || day["temperature_2m_min"][i].isNull()) continue;
     f.valid = true;
+    f.mday = atoi((day["time"][i] | "2026-12-00") + 8);
     f.tmax = day["temperature_2m_max"][i];
     f.tmin = day["temperature_2m_min"][i];
     f.code = day["weather_code"][i] | 3;
@@ -141,18 +142,19 @@ void update() {
 }  // namespace
 
 void Weather::loop() {
-  if (WiFi.status() != WL_CONNECTED || !settings.locationSet()) return;
   const uint32_t interval = (uint32_t)settings.wxInterval * 60000UL;
   // po błędzie ponawiaj co minutę, aż do zwykłego interwału
   const uint32_t retry = err.length() ? min<uint32_t>(60000UL, interval) : interval;
-  // Nowa doba: prognoza "jutro/pojutrze" i min/max "dziś" są nieaktualne - pobierz od razu.
+  // Nowa doba: prognoza "jutro/pojutrze" i min/max "dziś" są nieaktualne - przesuń i pobierz od razu.
   const time_t now = time(nullptr);
   int yday = -1;
   if (now > 1600000000) {
     struct tm t;
     localtime_r(&now, &t);
     yday = t.tm_yday;
+    if (wx.roll(t.tm_mday)) changed = true;
   }
+  if (WiFi.status() != WL_CONNECTED || !settings.locationSet()) return;
   const bool newDay = yday >= 0 && lastYday >= 0 && yday != lastYday;
   if (!force && !newDay && lastAttemptMs != 0 && millis() - lastAttemptMs < retry) return;
   force = false;

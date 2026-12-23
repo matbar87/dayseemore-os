@@ -45,29 +45,21 @@ void ScreenUtil::dayHhmm(char* buf, size_t n, long long t, long long now) {
   else snprintf_P(buf, n, PSTR("%02u/%02u %02u:%02u"), mo, d, h, mi);
 }
 
-// Zawijanie tytułu do 2 linii (po słowach); nadmiar kończy się kropką.
-void ScreenUtil::wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1, char* l2, size_t n) {
-  l1[0] = l2[0] = 0;
-  snprintf_P(l1, n, PSTR("%s"), title);
-  if (c.textWidth(l1, font) <= maxW) return;
-  // najdłuższy prefiks do spacji, który się mieści
+// Ile bajtów jednego długiego słowa mieści się w wierszu (co najmniej jeden znak, bez przecinania znaków UTF-8).
+static size_t wordPart(Canvas& c, const char* p, const uint8_t* font, int maxW) {
+  char tmp[64];
   size_t best = 0;
-  for (size_t i = 1; title[i]; i++) {
-    if (title[i] != ' ') continue;
-    char tmp[64];
-    snprintf_P(tmp, sizeof tmp, PSTR("%.*s"), (int)i, title);
-    if (c.textWidth(tmp, font) <= maxW) best = i;
-    else break;
+  for (size_t i = 1; i < sizeof tmp; i++) {
+    if (((uint8_t)p[i] & 0xC0) == 0x80) continue;
+    snprintf_P(tmp, sizeof tmp, PSTR("%.*s"), (int)i, p);
+    if (best && c.textWidth(tmp, font) > maxW) break;
+    best = i;
+    if (!p[i]) break;
   }
-  if (best == 0) {  // jedno bardzo długie słowo
-    fitText(c, l1, font, maxW);
-    return;
-  }
-  snprintf_P(l1, n, PSTR("%.*s"), (int)best, title);
-  snprintf_P(l2, n, PSTR("%s"), title + best + 1);
-  fitText(c, l2, font, maxW);
+  return best;
 }
 
+// Zawijanie do maxLines wierszy: po słowach, a słowo szersze niż wiersz w środku; nadmiar kończy się kropką.
 int ScreenUtil::wrapLines(Canvas& c, const char* text, const uint8_t* font, int maxW, char (*out)[64], int maxLines) {
   int lines = 0;
   const char* p = text;
@@ -88,14 +80,18 @@ int ScreenUtil::wrapLines(Canvas& c, const char* text, const uint8_t* font, int 
       if (c.textWidth(tmp, font) <= maxW) best = i;
       else break;
     }
-    if (best == 0) {  // jedno bardzo długie słowo
-      fitText(c, l, font, maxW);
-      break;
-    }
+    if (best == 0) best = wordPart(c, p, font, maxW);
     l[best] = 0;
     p += best;
   }
   return lines;
+}
+
+void ScreenUtil::wrap2(Canvas& c, const char* title, const uint8_t* font, int maxW, char* l1, char* l2, size_t n) {
+  char l[2][64] = {"", ""};
+  wrapLines(c, title, font, maxW, l, 2);
+  snprintf_P(l1, n, PSTR("%s"), l[0]);
+  snprintf_P(l2, n, PSTR("%s"), l[1]);
 }
 
 void ScreenUtil::timeRange(char* buf, size_t n, const CalEvent& e, long long now) {
