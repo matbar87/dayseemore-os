@@ -9,7 +9,7 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.7.1. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.8.0. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
 > **Install:** take `release/dayseemore-os-v0.7.1.bin.gz` and follow [release/README.md](release/README.md).
 

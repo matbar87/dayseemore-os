@@ -73,7 +73,10 @@ void buildState(ScreenState& s) {
   s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;
   // IP przez 4 s co 12 s (w trybie AP zawsze - inaczej nie da się trafić do panelu)
   s.showIp = ipBuf[0] && (settings.showIp || net == 2) && (millis() / 1000) % 12 >= 8;
-  if (settings.wxCycle > 0) s.page = (millis() - shownSinceMs) / (settings.wxCycle * 1000UL) % 3;
+  // Strony danych pogody; w układzie ze wszystkimi danymi na zmianę są tylko jakość powietrza i UV (gdy są oba).
+  const WeatherData& w = Weather::data();
+  const int pages = !settings.wxLayout ? 3 : w.aqi >= 0 && w.uvMax >= 0 ? 2 : 1;
+  if (settings.wxCycle > 0) s.page = (millis() - shownSinceMs) / (settings.wxCycle * 1000UL) % pages;
   s.city = settings.city.c_str();
   s.locationSet = settings.locationSet();
   s.wx = &Weather::data();
