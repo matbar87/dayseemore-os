@@ -1115,7 +1115,9 @@ function drawMod(){const x=modSel(),box=$('modBox');box.hidden=!x;if(!x){modKey=
   const{c,m,on}=x,d=c.def||{},key=[sel,on,LANG,m&&JSON.stringify(m.def),modNote,x.own].join('|');if(key===modKey)return;modKey=key;
   const src=c.source?`<a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(L(c.source.name))}</a>${c.source.license?' ('+esc(L(c.source.license))+')':''}`:esc(L(c.src)||((d.url||'').match(/^https?:\/\/([^\/]+)/)||[])[1]||P('własny opis','your own definition'));
   const set=(c.set||[]).map(s=>{const v=m&&m.def.p&&m.def.p[s.id]!==undefined?m.def.p[s.id]:L(s.def),a=`id="ms_${esc(s.id)}"`;
-    return `<div><label for="ms_${esc(s.id)}">${esc(L(s.name))}</label>`+(s.opt?`<select ${a}>${s.opt.map(o=>`<option value="${esc(o[0])}"${String(v)===String(o[0])?' selected':''}>${esc(L(o[1]))}</option>`).join('')}</select>`:
+    // Wybór, którego źródło chwilowo nie podaje, zostaje na liście: inaczej „Zapisz” zmieniłoby go na pierwszy z góry.
+    const opt=s.opt&&m&&!s.opt.some(o=>String(o[0])===String(v))?[...s.opt,[v,v]]:s.opt;
+    return `<div><label for="ms_${esc(s.id)}">${esc(L(s.name))}</label>`+(opt?`<select ${a}>${opt.map(o=>`<option value="${esc(o[0])}"${String(v)===String(o[0])?' selected':''}>${esc(L(o[1]))}</option>`).join('')}</select>`:
       `<input ${a} value="${esc(v)}" maxlength="${s.max||120}"${s.type==='number'?` type="number" step="any"${s.min!==undefined?` min="${s.min}"`:''}`:s.type==='host'?' pattern="[A-Za-z0-9.\\-]+(:[0-9]+)?" autocapitalize="off" spellcheck="false"':''}${s.empty?'':' required'}>`)+(s.hint?`<p class="note" style="margin-top:4px">${esc(L(s.hint))}</p>`:'')+'</div>'}).join('');
   const g=c.g||d.grp,up=m&&!x.own&&c.v!==m.def.v;
   box.innerHTML=`<div class="mdl">${pic(c.id,m?modName(m):L(c.name))}<div><div class="mhd"><h2>${esc(m?modName(m):L(c.name))}</h2><p>${esc(L(c.about))}</p></div>`+

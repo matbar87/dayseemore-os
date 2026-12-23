@@ -1,5 +1,5 @@
 // Panel: menu, „Moduły” i „Ekrany”, instalowanie ze Store, skrypt Google, kopia ustawień (uruchamia run.sh). Jeden test: node modules.js <część nazwy>
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), vm = require('vm'), { open, ROOT } = require('./device.js');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), vm = require('vm'), { open } = require('./device.js');
 const OUT = process.env.SHOTS, CATALOG = JSON.parse(fs.readFileSync(path.join(process.env.STORE_DATA, 'catalog.json'))).modules;
 let n = 0, bad = 0;
 const ok = (c, what, x) => { n++; if (!c) { bad++; console.log('ŹLE:', what, x === undefined ? '' : JSON.stringify(x)); } };
@@ -7,6 +7,8 @@ const eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), what, a);
 const BASE = ['pogoda', 'zegar', 'minutnik', 'stoper', 'karty', 'moduly', 'ekrany', 'wyglad', 'ustawienia'], ALL = ['kalendarz', 'zadania', 'gmail', 'pomodoro', 'przypomnienia', 'kursy', 'powiadomienia'];
 const def = id => CATALOG.find(c => c.id === id), text = (d, s) => d.p.innerText(s), shot = (d, f) => OUT && d.p.screenshot({ path: path.join(OUT, f + '.png'), fullPage: true });
 const PRAD = { id: 'prad', v: 1, name: { pl: 'Cena prądu', en: 'Electricity price' }, every: 60, url: 'https://raw.githubusercontent.com/matbar87/dayseemore-store/data/prad/PL.json', p: { strefa: 'PL' } };
+// Drugi kraj w katalogu inny niż Polska: źródło czasem nie podaje któregoś kraju, więc nie jest wpisany na stałe.
+const KRAJ = def('prad').set[0].opt.map(o => o[0]).find(x => x !== 'PL');
 const script = d => d.p.evaluate(() => scriptText());
 
 const tests = {
@@ -35,8 +37,8 @@ const tests = {
   async 'ze Store: gotowe dane'(b) {
     const d = await open(b, { lang: 'pl', page: '#moduly', card: x => ({ title: 'Prąd teraz', value: '46', unit: 'gr/kWh' }) });
     await d.pick('get:prad'); const t = await text(d, '#modBox'); ok(/Bundesnetzagentur/.test(t) && /CC BY 4\.0/.test(t) && /co godzinę/.test(t) && /Wysyła\s+nic/.test(t), 'opis', t); await shot(d, 'prad_pl');
-    await d.p.selectOption('#ms_strefa', 'CZ'); await d.act('add');
-    const [m] = d.sent('/api/modules'); eq([m.i, JSON.parse(m.def)], ['0', { ...PRAD, url: PRAD.url.replace('PL.json', 'CZ.json'), p: { strefa: 'CZ' } }].map((x, i) => i ? { id: x.id, v: x.v, name: x.name, every: x.every, url: x.url, p: x.p } : x), 'definicja');
+    await d.p.selectOption('#ms_strefa', KRAJ); await d.act('add');
+    const [m] = d.sent('/api/modules'); eq([m.i, JSON.parse(m.def)], ['0', { ...PRAD, url: PRAD.url.replace('PL.json', KRAJ + '.json'), p: { strefa: KRAJ } }].map((x, i) => i ? { id: x.id, v: x.v, name: x.name, every: x.every, url: x.url, p: x.p } : x), 'definicja');
     eq([d.set.s16_en, d.set.s16_sec, d.set.s16_from, d.set.s16_to, d.set.scr_order.split(',').pop()], ['1', '6', '0', '0', '16'], 'ekran'); eq(d.state.screen, 16, 'karta na ekranie');
     ok(/Na ekranie: Prąd teraz · 46 gr\/kWh/.test(await text(d, '#modBox')), 'stan', await text(d, '#modSt')); ok(!(await d.tiles('modGet')).includes('get:prad') && (await d.tiles('modOn')).includes('s0'), 'przeniesiony');
     await d.p.selectOption('#ms_strefa', 'PL'); await d.act('save'); eq(d.mods[0].url, PRAD.url, 'zmiana kraju'); eq(d.sent('/api/modules').map(x => x.i), ['0', '0'], 'to samo miejsce');
@@ -69,8 +71,14 @@ const tests = {
     ok(/8 \/ 8/.test(await text(d, '#modCnt')), 'licznik'); await d.pick('get:zorza'); await d.act('add'); eq(d.sent('/api/modules').length, 0, 'dziewiąty'); ok(/Masz już 8 modułów/.test(await text(d, '#modBox')), 'opis', await text(d, '#modBox')); return d;
   },
   async 'nowa wersja modułu'(b) {
-    const d = await open(b, { lang: 'pl', page: '#moduly', modules: [{ ...PRAD, v: 0, p: { strefa: 'CZ' } }] });
-    await d.pick('s0'); eq(await d.p.textContent('[data-act=save]'), 'Zaktualizuj', 'przycisk'); eq(await d.p.inputValue('#ms_strefa'), 'CZ', 'zapamiętane ustawienia'); await d.act('save'); eq([d.mods[0].v, d.mods[0].p.strefa], [1, 'CZ'], 'po aktualizacji'); eq(await d.p.textContent('[data-act=save]'), 'Zapisz', 'przycisk po'); return d;
+    const d = await open(b, { lang: 'pl', page: '#moduly', modules: [{ ...PRAD, v: 0, p: { strefa: KRAJ } }] });
+    await d.pick('s0'); eq(await d.p.textContent('[data-act=save]'), 'Zaktualizuj', 'przycisk'); eq(await d.p.inputValue('#ms_strefa'), KRAJ, 'zapamiętane ustawienia'); await d.act('save'); eq([d.mods[0].v, d.mods[0].p.strefa], [1, KRAJ], 'po aktualizacji'); eq(await d.p.textContent('[data-act=save]'), 'Zapisz', 'przycisk po'); return d;
+  },
+  async 'wybrany kraj chwilowo zniknął z katalogu'(b) {
+    const c = CATALOG.map(x => x.id === 'prad' ? { ...x, set: [{ ...x.set[0], opt: [['PL', { pl: 'Polska', en: 'Poland' }]] }] } : x), store = { 'catalog.json': JSON.stringify({ modules: c }) };
+    const d = await open(b, { lang: 'pl', page: '#moduly', store, modules: [{ ...PRAD, v: 0, url: PRAD.url.replace('PL.json', 'CZ.json'), p: { strefa: 'CZ' } }] });
+    await d.pick('s0'); eq(await d.p.inputValue('#ms_strefa'), 'CZ', 'wybór zostaje'); await d.act('save'); eq([d.mods[0].v, d.mods[0].p.strefa, d.mods[0].url], [1, 'CZ', PRAD.url.replace('PL.json', 'CZ.json')], 'zapis nie zmienia kraju');
+    await d.p.selectOption('#ms_strefa', 'PL'); await d.act('save'); eq(d.mods[0].p.strefa, 'PL', 'zmiana na inny'); eq(await d.p.$$eval('#ms_strefa option', l => l.map(o => o.value)), ['PL'], 'bez dopisanego'); return d;
   },
   async 'brak internetu i za stary firmware'(b) {
     let d = await open(b, { lang: 'pl', page: '#moduly', offline: true, modules: [PRAD] });
@@ -86,7 +94,7 @@ const tests = {
     const d = await open(b, { lang: 'pl', page: '#moduly' });
     await d.p.click('#ownPut'); ok(/Błąd w JSON/.test(await text(d, '#v-moduly')), 'puste pole'); await d.p.click('#ownEx'); await d.p.click('#ownPut'); await d.p.waitForTimeout(400); eq([d.mods[0].id, d.state.screen], ['weekend', 16], 'przykład');
     ok(await d.p.isVisible('[data-act=edit]'), 'edycja'); await d.act('edit'); await d.p.fill('#ownDef', (await d.p.inputValue('#ownDef')).replace('"every": 30', '"every": 15')); await d.p.click('#ownPut'); await d.p.waitForTimeout(400); eq([d.mods[0].every, d.mods.filter(Boolean).length], [15, 1], 'zmiana w tym samym miejscu');
-    for (const f of ['szyby', 'zorza', 'tasmota']) { await d.p.fill('#ownDef', fs.readFileSync(path.join(process.env.STORE_MODULES || path.join(ROOT, 'store/modules'), f + '.json'), 'utf8')); await d.p.click('#ownPut'); await d.p.waitForTimeout(300); }
+    for (const f of ['szyby', 'zorza', 'tasmota']) { await d.p.fill('#ownDef', fs.readFileSync(path.join(process.env.STORE_MODULES, f + '.json'), 'utf8')); await d.p.click('#ownPut'); await d.p.waitForTimeout(300); }
     eq(d.mods.slice(1, 4).map(m => [m.id, m.set, (m.url || '').split('?')[0]]), [['szyby', undefined, 'http://api.open-meteo.com/v1/forecast'], ['zorza', undefined, PRAD.url.replace('prad/PL', 'zorza/5')], ['tasmota', undefined, 'http://192.168.1.41/cm']].map(x => [x[0], x[1], x[2]]), 'plik przygotowany do Store');
     ok(/MODULES-PL\.md$/.test(await d.p.getAttribute('#modDoc', 'href')), 'instrukcja'); return d;
   },
