@@ -122,7 +122,7 @@ struct Icon64 {
   }
   void drawSun(float cx, float cy, float r) {
     for (int i = 0; i < 8; i++) {
-      const float a = i * (float)M_PI / 4, x = cosf(a), y = sinf(a);
+      const float a = i * (float)M_PI / 4, x = cosine(a), y = sine(a);
       line(cx + x * (r + 4.5f), cy + y * (r + 4.5f), cx + x * (r + 9.5f), cy + y * (r + 9.5f), r > 10 ? 3.6f : 3.0f, sun);
     }
     dot(cx, cy, r, sun);
@@ -146,7 +146,7 @@ struct Icon64 {
   }
   void flake(float x, float y) {
     for (int i = 0; i < 3; i++) {
-      const float a = i * (float)M_PI / 3 + (float)M_PI / 2, dx = cosf(a) * 4.5f, dy = sinf(a) * 4.5f;
+      const float a = i * (float)M_PI / 3 + (float)M_PI / 2, dx = cosine(a) * 4.5f, dy = sine(a) * 4.5f;
       line(x - dx, y - dy, x + dx, y + dy, 2.0f, snow);
     }
   }
@@ -213,7 +213,7 @@ void Icon64::draw(int code, bool day) {
 // ---------------------------------------------------------------- elementy
 // Strzałka wiatru; 0 st. = północ (w górę ekranu), zgodnie z ruchem wskazówek zegara.
 void arrow(Canvas& c, int cx, int cy, int towardsDeg, uint16_t col, uint16_t bg) {
-  const float a = towardsDeg * (float)M_PI / 180.0f, dx = sinf(a), dy = -cosf(a);
+  const float a = towardsDeg * (float)M_PI / 180.0f, dx = sine(a), dy = -cosine(a);
   const float tx = cx + dx * 4.5f, ty = cy + dy * 4.5f;
   c.wideLine(cx - dx * 5, cy - dy * 5, tx, ty, 2.0f, col, bg);
   for (int s = -1; s <= 1; s += 2) c.wideLine(tx, ty, tx - dx * 4 - s * dy * 4, ty - dy * 4 + s * dx * 4, 2.0f, col, bg);

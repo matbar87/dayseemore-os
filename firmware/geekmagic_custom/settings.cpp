@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "config.h"
+#include "files.h"
 #include <LittleFS.h>
 #include "lang.h"
 #include "pstr.h"
@@ -23,20 +24,6 @@ struct Field {
 
 // constexpr: kompilator musi wyliczyć tabelę w czasie kompilacji (zapis do flash w czasie
 // działania kończyłby się wyjątkiem).
-// Pola ekranu N: włączony, czas (s), okno czasowe od/do (minuty od północy).
-#define SCR_FIELDS(n)                                                   \
-  {"s" #n "_en", T_BOOL, 0, &settings.scrEnabled[n], 0, 1},             \
-  {"s" #n "_sec", T_INT, 0, &settings.scrSeconds[n], 3, 3600},          \
-  {"s" #n "_from", T_INT, 0, &settings.scrFrom[n], 0, 1439},            \
-  {"s" #n "_to", T_INT, 0, &settings.scrTo[n], 0, 1439}
-
-// Przypomnienie N: nazwa, termin, powtarzanie (0-6), co ile dni (dla "co N dni").
-#define REM_FIELDS(n)                                                   \
-  {"rm" #n "_name", T_STR, 0, &settings.rem[n].name, 0, 24},            \
-  {"rm" #n "_at", T_SCHED_AT, 0, &settings.rem[n].at, 0, 0},            \
-  {"rm" #n "_rep", T_SCHED_REP, 0, &settings.rem[n].at, 0, 6},          \
-  {"rm" #n "_n", T_INT, 0, &settings.rem[n].at.every, 1, 365}
-
 constexpr Field FIELDS[] PROGMEM = {
     {"ssid", T_STR, F_RESTART, &settings.ssid, 0, 0},
     {"pass", T_STR, F_SECRET | F_RESTART, &settings.pass, 0, 0},
@@ -71,23 +58,8 @@ constexpr Field FIELDS[] PROGMEM = {
     {"c_cold", T_COLOR, 0, &settings.theme.cold, 0, 0},
     {"c_warm", T_COLOR, 0, &settings.theme.warm, 0, 0},
     {"rot", T_BOOL, 0, &settings.rotation, 0, 1},
-    SCR_FIELDS(0),
-    SCR_FIELDS(1),
-    SCR_FIELDS(2),
-    SCR_FIELDS(3),
-    SCR_FIELDS(4),
-    SCR_FIELDS(5),
-    SCR_FIELDS(6),
-    SCR_FIELDS(7),
-    SCR_FIELDS(8),
-    SCR_FIELDS(9),
-    SCR_FIELDS(10),
-    SCR_FIELDS(11),
-    SCR_FIELDS(12),
-    SCR_FIELDS(13),
-    SCR_FIELDS(14),
-    SCR_FIELDS(15),
-    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 48},
+    {"scr_order", T_STR, 0, &settings.scrOrder, 0, 64},
+    {"mods", T_INT, 0, &settings.mods, 0, 127},
     {"pomo_work", T_INT, 0, &settings.pomoWork, 1, 180},
     {"pomo_break", T_INT, 0, &settings.pomoBreak, 1, 60},
     {"pomo_long", T_INT, 0, &settings.pomoLong, 1, 90},
@@ -105,7 +77,6 @@ constexpr Field FIELDS[] PROGMEM = {
     {"mqtt_port", T_INT, 0, &settings.mqttPort, 1, 65535},
     {"mqtt_user", T_STR, 0, &settings.mqttUser, 0, 0},
     {"mqtt_pass", T_STR, F_SECRET, &settings.mqttPass, 0, 0},
-    REM_FIELDS(0), REM_FIELDS(1), REM_FIELDS(2), REM_FIELDS(3), REM_FIELDS(4), REM_FIELDS(5),
     {"fx_codes", T_STR, 0, &settings.fxCodes, 0, 23},
     {"alarm_sec", T_INT, 0, &settings.alarmSeconds, 5, 3600},
     {"tm_name", T_STR, 0, &settings.tmName, 0, 0},
@@ -123,11 +94,41 @@ constexpr Field FIELDS[] PROGMEM = {
     {"cal_cycle", T_INT, 0, &settings.calCycle, 0, 6},
 };
 
-const size_t FIELD_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
+// Pola powtarzalne: "s<N>_…" dla każdego ekranu (włączony, czas w sekundach, okno czasowe od/do w minutach od północy)
+// i "rm<N>_…" dla każdego przypomnienia (nazwa, termin, powtarzanie 0-6, co ile dni). Tu są pola z N = 0.
+const int PER_ITEM = 4;
+constexpr Field SCREEN_FIELDS[PER_ITEM] PROGMEM = {
+    {"_en", T_BOOL, 0, &settings.scrEnabled[0], 0, 1},
+    {"_sec", T_INT, 0, &settings.scrSeconds[0], 3, 3600},
+    {"_from", T_INT, 0, &settings.scrFrom[0], 0, 1439},
+    {"_to", T_INT, 0, &settings.scrTo[0], 0, 1439},
+};
+constexpr Field REMINDER_FIELDS[PER_ITEM] PROGMEM = {
+    {"_name", T_STR, 0, &settings.rem[0].name, 0, 24},
+    {"_at", T_SCHED_AT, 0, &settings.rem[0].at, 0, 0},
+    {"_rep", T_SCHED_REP, 0, &settings.rem[0].at, 0, 6},
+    {"_n", T_INT, 0, &settings.rem[0].at.every, 1, 365},
+};
+
+const size_t FIXED_COUNT = sizeof(FIELDS) / sizeof(FIELDS[0]);
+const size_t SCREENS_END = FIXED_COUNT + SCR_COUNT * PER_ITEM;
+const size_t FIELD_COUNT = SCREENS_END + REMINDER_COUNT * PER_ITEM;
 
 Field fieldAt(size_t i) {
   Field f;
-  memcpy_P(&f, &FIELDS[i], sizeof f);
+  if (i < FIXED_COUNT) {
+    memcpy_P(&f, &FIELDS[i], sizeof f);
+    return f;
+  }
+  const bool screen = i < SCREENS_END;
+  i -= screen ? FIXED_COUNT : SCREENS_END;
+  const int n = i / PER_ITEM;
+  const Field* first = screen ? SCREEN_FIELDS : REMINDER_FIELDS;
+  memcpy_P(&f, first + i % PER_ITEM, sizeof f);
+  char key[16];
+  snprintf_P(key, sizeof key, PSTR("%s%d%s"), screen ? "s" : "rm", n, f.key);
+  memcpy(f.key, key, sizeof f.key);  // najdłuższy: "rm5_name"
+  f.ptr = static_cast<uint8_t*>(f.ptr) + n * (screen ? (f.type == T_BOOL ? sizeof(bool) : sizeof(int)) : sizeof(Reminder));
   return f;
 }
 
@@ -152,11 +153,19 @@ float toFloat(const String& str) {
 }
 
 bool find(const String& key, Field& out) {
-  for (size_t i = 0; i < FIELD_COUNT; i++) {
-    if (strcmp_P(key.c_str(), FIELDS[i].key) == 0) {
-      out = fieldAt(i);
-      return true;
-    }
+  const char* k = key.c_str();
+  const bool screen = k[0] == 's' && isdigit((uint8_t)k[1]), reminder = k[0] == 'r' && k[1] == 'm';
+  size_t i = 0, end = FIXED_COUNT;
+  if (screen || reminder) {  // tylko pola tego ekranu albo przypomnienia
+    const int n = atoi(k + (screen ? 1 : 2));
+    if (n >= (screen ? SCR_COUNT : REMINDER_COUNT)) return false;
+    i = (screen ? FIXED_COUNT : SCREENS_END) + n * PER_ITEM;
+    end = i + PER_ITEM;
+  }
+  for (; i < end; i++) {
+    if (i < FIXED_COUNT && strcmp_P(k, FIELDS[i].key)) continue;
+    out = fieldAt(i);
+    if (!strcmp(k, out.key)) return true;
   }
   return false;
 }
@@ -236,14 +245,6 @@ bool jsonValue(const String& json, const char* key, String& out) {
   return true;
 }
 
-String readFile(const char* path) {
-  File f = LittleFS.open(path, "r");
-  if (!f) return String();
-  String s = f.readString();
-  f.close();
-  return s;
-}
-
 void jsonString(String& out, const String& v) {
   out += '"';
   for (char c : v) {
@@ -258,14 +259,14 @@ void jsonString(String& out, const String& v) {
 void Settings::load() {
   // 1) Wartości domyślne z plików oryginalnego firmware (tylko odczyt).
   String v;
-  String stock = readFile("/wifi.json");
+  String stock = Files::read("/wifi.json");
   if (jsonValue(stock, "a", v)) ssid = v;
   if (jsonValue(stock, "p", v)) pass = v;
-  stock = readFile("/brt.json");
+  stock = Files::read("/brt.json");
   if (jsonValue(stock, "brt", v)) brightness = constrain(v.toInt(), 0, 100);
-  stock = readFile("/city.json");
+  stock = Files::read("/city.json");
   if (jsonValue(stock, "ct", v)) city = v;
-  stock = readFile("/lon.json");
+  stock = Files::read("/lon.json");
   if (jsonValue(stock, "lat", v) && toFloat(v) != 0) lat = toFloat(v);
   if (jsonValue(stock, "lon", v) && toFloat(v) != 0) lon = toFloat(v);
   tmAt.hour = 17;
@@ -277,6 +278,7 @@ void Settings::load() {
   Lang::pl = false;
   if (!f) return;
   String ownSsid;
+  bool full = false, hasMods = false;
   while (f.available()) {
     String line = f.readStringUntil('\n');
     const int eq = line.indexOf('=');
@@ -286,36 +288,28 @@ void Settings::load() {
     if (!find(key, fld)) continue;
     setValue(fld, line.substring(eq + 1));
     if (key == "ssid") ownSsid = ssid;
+    if (key == "theme") full = true;
+    if (key == "mods") hasMods = true;
   }
   f.close();
+  // Aktualizacja z wersji bez Modułów: to, czego użytkownik używał, zostaje włączone.
+  if (full && !hasMods) {
+    mods = MOD_NOTIFY;
+    if (calUrl.length()) mods |= MOD_CALENDAR;
+    if (LittleFS.exists(F(OWN_DIR "/pomo.txt"))) mods |= MOD_POMODORO;
+    for (const Reminder& r : rem)
+      if (r.name.length()) mods |= MOD_REMINDERS;
+    if (scrEnabled[SCR_FX] && fxCodes.length()) mods |= MOD_FX;
+    if (scrEnabled[SCR_DAY]) mods |= MOD_DAY;
+    if (scrEnabled[SCR_NET]) mods |= MOD_NET;
+  }
   ownWifi = ownSsid.length() > 0;
   Lang::pl = lang == "pl";
 }
 
-// Zapis atomowy: najpierw plik tymczasowy (sprawdzamy, czy zapisał się w całości), potem
-// zamiana nazwy (LittleFS podmienia plik atomowo). Brak miejsca albo zanik zasilania w trakcie
-// zapisu zostawia poprzednią, kompletną konfigurację.
-static bool writeConfig(const String& content) {
-  static const char TMP[] = OWN_DIR "/config.tmp";
-  LittleFS.mkdir(OWN_DIR);
-  File f = LittleFS.open(TMP, "w");
-  if (!f) return false;
-  const size_t n = f.write(reinterpret_cast<const uint8_t*>(content.c_str()), content.length());
-  f.close();
-  bool ok = n == content.length();
-  if (ok) {
-    File chk = LittleFS.open(TMP, "r");
-    ok = chk && chk.size() == content.length();
-    if (chk) chk.close();
-  }
-  if (ok) ok = LittleFS.rename(TMP, OWN_CONFIG);
-  if (!ok) LittleFS.remove(TMP);
-  return ok;
-}
-
 bool Settings::save() const {
   String out;
-  out.reserve(3200);
+  out.reserve(3700);
   for (size_t i = 0; i < FIELD_COUNT; i++) {
     const Field fld = fieldAt(i);
     if (fld.type == T_STR && fld.flags & F_RESTART && !ownWifi && (!strcmp(fld.key, "ssid") || !strcmp(fld.key, "pass")))
@@ -325,13 +319,13 @@ bool Settings::save() const {
     out += valueOf(fld);
     out += '\n';
   }
-  if (!writeConfig(out)) return false;
+  if (!Files::write(OWN_CONFIG, out)) return false;
   fresh = false;
   return true;
 }
 
 void Settings::toJson(String& out) const {
-  out.reserve(3200);
+  out.reserve(4600);
   out = "{";
   bool first = true;
   for (size_t i = 0; i < FIELD_COUNT; i++) {
@@ -388,6 +382,13 @@ void Settings::screenOrder(int8_t out[SCR_COUNT]) const {
     if (!used[id]) out[n++] = id;
 }
 
+// Pomodoro uruchomione z aplikacji albo Home Assistant pokazuje się zawsze.
+bool Settings::installed(int id) const {
+  static const uint8_t NEEDS[SCR_MOD0] PROGMEM = {0, 0, 0, MOD_CALENDAR, 0, MOD_CALENDAR, 0, 0, 0, MOD_FX, 0, MOD_REMINDERS, MOD_DAY, MOD_NET, 0, 0};
+  const int need = id < SCR_MOD0 ? pgm_read_byte(&NEEDS[id]) : 0;
+  return !need || (mods & need);
+}
+
 bool Settings::scrInWindow(int id, int m) const {
   const int a = scrFrom[id], b = scrTo[id];
   if (a == b) return true;
@@ -407,7 +408,7 @@ bool Settings::factoryReset(bool keepWifi) {
   } else if (!keepWifi) {
     out = F("nowifi=1\n");  // start w trybie punktu dostępowego do ponownej konfiguracji
   }
-  if (!writeConfig(out)) return false;
+  if (!Files::write(OWN_CONFIG, out)) return false;
   fresh = false;
   return true;
 }

@@ -33,6 +33,16 @@ Colors Colors::on(uint16_t c) const {
   return r;
 }
 
+float ScreenUtil::sine(float a) {
+  const float PI_F = 3.1415927f;
+  while (a > PI_F) a -= 2 * PI_F;
+  while (a < -PI_F) a += 2 * PI_F;
+  if (a > PI_F / 2) a = PI_F - a;
+  else if (a < -PI_F / 2) a = -PI_F - a;
+  const float q = a * a;
+  return a * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72))));
+}
+
 int ScreenUtil::mx() { return Screen::style.field ? 14 : 18; }
 int ScreenUtil::low(int dy) { return Screen::style.field ? dy : 0; }
 
@@ -253,13 +263,13 @@ void point(const Path& r, int p, float& x, float& y) {
   if (p < r.side) x = 5, y = bottom - 30 - p;
   else if ((p -= r.side) < CORNER) {
     const float a = p * (float)M_PI / 2 / CORNER;
-    x = 28.5f - 23.5f * cosf(a);
-    y = top + 28.5f - 23.5f * sinf(a);
+    x = 28.5f - 23.5f * cosine(a);
+    y = top + 28.5f - 23.5f * sine(a);
   } else if ((p -= CORNER) < 182) x = 29 + p, y = top + 5;
   else {
     const float a = (p - 182) * (float)M_PI / 2 / CORNER;
-    x = 210.5f + 23.5f * sinf(a);
-    y = top + 28.5f - 23.5f * cosf(a);
+    x = 210.5f + 23.5f * sine(a);
+    y = top + 28.5f - 23.5f * cosine(a);
   }
   if (side) x = 239 - x, y = top + bottom - 1 - y;
 }

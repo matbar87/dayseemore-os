@@ -1,4 +1,5 @@
 #include "netstat.h"
+#include "settings.h"
 #include <ESP8266WiFi.h>
 extern "C" {
 #include <ping.h>
@@ -60,6 +61,7 @@ void NetStat::loop() {
     return;
   }
   if (stage == 0) {
+    if (!settings.installed(SCR_NET)) return;
     if (lastStart && millis() - lastStart < PERIOD_MS) return;
     lastStart = millis();
     nd.rssi = WiFi.RSSI();

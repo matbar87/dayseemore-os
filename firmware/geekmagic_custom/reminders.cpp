@@ -38,13 +38,13 @@ uint32_t signature(int i) {
   char b[64];
   snprintf_P(b, sizeof b, PSTR("%04d%02d%02d%02d%02d|%d|%d|"), r.at.year, r.at.mon, r.at.day, r.at.hour, r.at.minute,
              r.at.repeat, r.at.every);
-  uint32_t h = 2166136261u;
+  uint32_t h = 2166136261u + settings.installed(SCR_REMIND);  // po ponownym włączeniu nie wracają zaległe
   for (const char* p = b; *p; p++) h = (h ^ (uint8_t)*p) * 16777619u;
   for (char ch : r.name) h = (h ^ (uint8_t)ch) * 16777619u;
   return h;
 }
 
-bool used(int i) { return settings.rem[i].name.length() > 0; }
+bool used(int i) { return settings.installed(SCR_REMIND) && settings.rem[i].name.length() > 0; }
 
 void save() {
   File f = LittleFS.open(ACK_FILE, "w");

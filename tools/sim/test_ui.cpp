@@ -10,6 +10,7 @@
 #include "display.h"
 #include "fx.h"
 #include "lang.h"
+#include "modules.h"
 #include "netstat.h"
 #include "notify.h"
 #include "pomodoro.h"
@@ -55,6 +56,7 @@ void Display::message(const char*, const char*, const char*, const Theme&) {}
 // --- ustawienia i dane ---
 Settings settings;
 bool Settings::scrInWindow(int, int) const { return true; }
+bool Settings::installed(int id) const { return id != SCR_DAY || (mods & MOD_DAY); }
 void Settings::screenOrder(int8_t out[SCR_COUNT]) const {  // pierwszy ekran z scrOrder, dalej po kolei
   const int first = scrOrder.empty() ? 0 : atoi(scrOrder.c_str());
   int n = 0;
@@ -77,6 +79,12 @@ bool Calendar::consumeChanged() { return false; }
 int Cards::count() { return 1; }
 const CardData* Cards::at(int) { return &card; }
 uint32_t Cards::changes() { return 0; }
+CardData module;
+bool moduleOn = false;
+uint32_t moduleSeq = 0;
+bool Modules::visible(int slot) { return slot == 2 && moduleOn; }
+const CardData* Modules::card(int slot) { return slot == 2 ? &module : nullptr; }
+uint32_t Modules::changes() { return moduleSeq; }
 bool Fx::configured() { return true; }
 const FxData& Fx::data() { return rates; }
 bool Fx::consumeChanged() { return false; }
@@ -252,6 +260,9 @@ int main(int argc, char** argv) {
   wxData.days[0] = {true, 80, 1, 5, true, 3, 100, 14, 12};
   wxData.days[1] = {true, 2, -4, 3, true, 1, 5, 0, 22};
   rates.valid = todo.valid = mails.valid = true;
+  settings.mods = MOD_DAY;
+  strcpy(module.title, "Prąd teraz");
+  strcpy(module.value, "42");
 
   // Po starcie: najpierw pogoda, a "Następne" (pierwsze na liście), gdy kalendarz się pobierze.
   check(settings.rotation, "domyślnie ekrany się przełączają", 0);
@@ -336,6 +347,22 @@ int main(int argc, char** argv) {
     last = Ui::current(), stay = 0;
   }
   for (int id : {SCR_WEATHER, SCR_FORECAST, SCR_AIR, SCR_FX, SCR_DAY, SCR_NET}) check(seen >> id & 1, "rotacja bez ekranu", id);
+  for (int id : {SCR_MOD0 + 0, SCR_MOD0 + 2}) check(!(seen >> id & 1), "pusty moduł w rotacji", id);
+  // Moduł z danymi wchodzi do rotacji, a odinstalowana funkcja z niej znika.
+  moduleOn = true;
+  moduleSeq++;
+  settings.mods = 0;
+  run(10);
+  seen = 0;
+  for (int i = 0; i < 300; i++) run(1), seen |= 1 << Ui::current();
+  check(seen >> (SCR_MOD0 + 2) & 1, "moduł w rotacji");
+  check(!(seen >> SCR_DAY & 1), "odinstalowany ekran w rotacji");
+  Ui::show(SCR_MOD0 + 2);
+  run(1);
+  strcpy(module.value, "77");
+  moduleSeq++;
+  run(1);
+  fresh("nowa treść modułu");
   printf("wybór ekranu: %d sprawdzeń, błędów: %d\n", checks, failures);
   return failures ? 1 : 0;
 }

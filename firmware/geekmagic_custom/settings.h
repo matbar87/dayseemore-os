@@ -7,7 +7,13 @@
 
 enum ScreenId : int { SCR_WEATHER = 0, SCR_TIMER = 1, SCR_STOPWATCH = 2, SCR_CALENDAR = 3, SCR_FORECAST = 4, SCR_NEXT = 5, SCR_POMO = 6,
                     SCR_MAIL = 7, SCR_AIR = 8, SCR_FX = 9, SCR_TASKS = 10, SCR_REMIND = 11, SCR_DAY = 12,
-                    SCR_NET = 13, SCR_CARD = 14, SCR_RAIN = 15, SCR_COUNT = 16 };
+                    SCR_NET = 13, SCR_CARD = 14, SCR_RAIN = 15, SCR_MOD0 = 16 /* …23: moduły ze Store */ };
+const int MODULE_COUNT = 8;
+const int SCR_COUNT = SCR_MOD0 + MODULE_COUNT;
+
+// Wbudowane funkcje, które włącza się w panelu w Modułach (bity ustawienia "mods"). Gmail i zadania mają własne
+// ustawienia mail_en i tasks_en.
+enum Mod : int { MOD_CALENDAR = 1, MOD_POMODORO = 2, MOD_REMINDERS = 4, MOD_FX = 8, MOD_DAY = 16, MOD_NET = 32, MOD_NOTIFY = 64 };
 
 // Smart Reminder: przypomnienie z terminem i cyklicznością (także "co N dni").
 struct Reminder {
@@ -44,8 +50,10 @@ struct Settings {
   Theme theme;
   // Ekrany i rotacja
   bool rotation = true;
-  bool scrEnabled[SCR_COUNT] = {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true};
-  int scrSeconds[SCR_COUNT] = {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6};
+  int mods = 0;               // zainstalowane wbudowane funkcje, patrz Mod
+  bool installed(int screen) const;
+  bool scrEnabled[SCR_COUNT];
+  int scrSeconds[SCR_COUNT];
   // Okno czasowe ekranu (minuty od północy): ekran bierze udział w rotacji tylko od..do
   // (także przez północ, np. 22:00-6:00). Od == do: zawsze.
   int scrFrom[SCR_COUNT] = {}, scrTo[SCR_COUNT] = {};
@@ -97,6 +105,9 @@ struct Settings {
 
   bool ownWifi = false;       // dane Wi-Fi pochodzą z naszego pliku (a nie z plików stocku)
 
+  Settings() {
+    for (int i = 0; i < SCR_COUNT; i++) scrEnabled[i] = true, scrSeconds[i] = 6;
+  }
   void load();
   bool save() const;
   void toJson(String& out) const;                       // bez haseł

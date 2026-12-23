@@ -37,7 +37,8 @@ uint32_t nextTryMs = 0, backoffMs = 0;
 char error[64] = "";
 
 const char SCREENS[SCR_COUNT][10] PROGMEM = {"weather", "timer", "stopwatch", "calendar", "forecast", "next", "pomodoro", "mail",
-                                             "air", "rates", "tasks", "reminders", "day", "network", "card", "rain"};
+                                             "air", "rates", "tasks", "reminders", "day", "network", "card", "rain",
+                                             "module1", "module2", "module3", "module4", "module5", "module6", "module7", "module8"};
 
 String uid() {
   char b[20];
@@ -98,7 +99,7 @@ bool announce(int i) {
   if (!e) return true;  // pomijamy: następne połączenie spróbuje jeszcze raz
   memcpy_P(e.get(), &ENTITIES[i], sizeof *e);
   String p;
-  p.reserve(620);
+  p.reserve(720);
   p = F("{\"~\":\"");
   p += base();
   p += F("\",\"avty_t\":\"~/status\",\"name\":\"");

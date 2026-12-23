@@ -39,6 +39,9 @@ struct Colors {
 namespace ScreenUtil {
 // Margines treści.
 int mx();
+// Sinus i cosinus kąta w radianach (|kąt| do kilku obrotów, błąd < 0,00001). Wersje z biblioteki C zajmują 4 KB.
+float sine(float a);
+inline float cosine(float a) { return sine(a + 1.5707963f); }
 // Dolna część ekranu w "Polu" ma więcej miejsca (nie ma tam pierścienia): przesunięcie treści w dół.
 int low(int dy);
 

@@ -711,7 +711,7 @@ const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400);s%=86400;return (d?d
 const toMin=v=>{const[a,b]=(v||'0:0').split(':');return (+a)*60+(+b)};
 const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={},T=[],saved={},st=null;
+let S={},saved={},st=null;
 // ---- język: angielski domyślnie; tłumaczenie statycznego HTML przez słownik PL->EN ----
 let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
 const P=(pl,en)=>LANG==='pl'?pl:en;
@@ -768,7 +768,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Moja druga aplikacja: SpeakMic':'My other app: SpeakMic','Darmowe transmisje głosu na żywo (do 100 słuchaczy) i krótkofalówka dla grup (do 20 osób). Działa w przeglądarce, bez instalacji i konta.':'Free live voice broadcasts (up to 100 listeners) and a walkie-talkie for groups (up to 20 people). Works in the browser, no app or sign-up needed.',
 'Otwórz SpeakMic':'Open SpeakMic','Wesprzyj autora':'Support the author','Lubisz Dayseemore OS albo SpeakMic? Postaw kawę, a pomożesz rozwijać oba projekty.':'Enjoying Dayseemore OS or SpeakMic? Buy me a coffee and help both projects grow.','Zgłoś na GitHubie':'Report it on GitHub','Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Przywróć ustawienia fabryczne':'Factory reset','Zachowaj Wi-Fi przy resecie':'Keep Wi-Fi on reset',
 'Reset nie usuwa zdjęć ani ustawień oryginalnego firmware.':'The reset does not delete the stock firmware’s photos or settings.',
-'Czas minął!':'Time’s up!','Granat':'Navy','Grafit':'Graphite','Las':'Forest','Zmierzch':'Dusk','Bursztyn':'Amber','Jasny':'Light','Własny':'Custom','Język':'Language',
+'Czas minął!':'Time’s up!','Granat':'Navy','Grafit':'Graphite','Las':'Forest','Zmierzch':'Dusk','Bursztyn':'Amber','Jasny':'Light','Ocean':'Ocean','Lawenda':'Lavender','Wiśnia':'Cherry','Limonka':'Lime','Neon':'Neon','Terminal':'Terminal','Kawa':'Coffee','Kontrast':'High contrast','Papier':'Paper','Malina':'Raspberry','Mięta':'Mint','Własny':'Custom','Język':'Language',
 'Uruchom przyciskiem Start.':'Start it with the Start button.',
 'Pokazuje, ile zostało do terminu, i wtedy włącza alarm.':'Shows the time left until the date, then sets off the alarm.',
 'Sam zacznie odliczać w wybranym terminie, np. codziennie o 7:00.':'Starts by itself at the chosen time, e.g. daily at 7:00.'};
@@ -804,7 +804,7 @@ function i18n(){
   $$('.rep').forEach(s=>{const v=s.value;s.innerHTML=REP().concat(s.classList.contains('rep6')?[P('co N dni','every N days')]:[]).map((r,i)=>`<option value="${i}">${r}</option>`).join('');s.value=v||'0'});
 }
 function setLang(l){if(l!=='pl'&&l!=='en'||l===LANG)return;LANG=l;try{localStorage.setItem('gmLang',l)}catch(e){}
-  i18n();route();if(S.tm_mode!==undefined)fill();if(st)render();loadInfo();loadStock();if(T.length)loadThemes().catch(()=>{})}
+  i18n();route();if(S.tm_mode!==undefined)fill();if(st)render();loadInfo();loadStock();loadThemes()}
 
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:'POST',body:new URLSearchParams(body)});
@@ -903,10 +903,9 @@ $$('[data-save]').forEach(b=>b.onclick=async()=>{
 });
 
 // ---- motywy ----
-const CK=['c_bg','c_card','c_text','c_muted','c_accent','c_cold','c_warm'];
+const CK=['c_bg','c_card','c_text','c_muted','c_accent','c_cold','c_warm'],T=/*THEMES*/[].map(t=>Object.fromEntries(['name',...CK].map((k,i)=>[k,i?'#'+t[i]:t[i]])));
 function presetMarks(){$$('.sw').forEach(s=>s.classList.toggle('on',s.dataset.n===S.theme))}
-async function loadThemes(){
-  T=await api('/api/themes');
+function loadThemes(){
   $('presets').innerHTML=T.map(t=>`<button class="sw" data-n="${esc(t.name)}"><i>${['c_bg','c_card','c_accent','c_warm'].map(k=>`<b style="background:${t[k]}"></b>`).join('')}</i><span>${esc(tr(t.name))}</span></button>`).join('');
   $$('.sw').forEach(b=>b.onclick=()=>{
     const t=T.find(x=>x.name===b.dataset.n);for(const k of CK)$(k).value=t[k].toLowerCase();
@@ -1318,7 +1317,7 @@ async function loadInfo(){try{const i=INFO=await api('/api/info');upShow();const
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}
 i18n();
 route();
-(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes().catch(()=>{});loadInfo().then(()=>upCheck());loadStock();setTimeout(shot,300)})();
+(async()=>{try{await loadSettings();saved=Object.assign({},S)}catch(e){}poll();loadThemes();loadInfo().then(()=>upCheck());loadStock();setTimeout(shot,300)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();shot()}});
 </script>
 </body>

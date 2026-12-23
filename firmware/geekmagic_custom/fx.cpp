@@ -110,7 +110,7 @@ void Fx::loop() {
     force = true;
     changed = true;
   }
-  if (!codeCount || WiFi.status() != WL_CONNECTED) return;
+  if (!codeCount || !settings.installed(SCR_FX) || WiFi.status() != WL_CONNECTED) return;
   if (pending < 0) {
     // NBP publikuje kursy raz dziennie w dni robocze ok. 11:45-12:15. Pobieramy po starcie
     // i po zmianie walut, potem w dni robocze o 12:20 i (gdyby publikacja się spóźniła) o 13:20.

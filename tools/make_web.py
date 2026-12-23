@@ -2,7 +2,7 @@
 """Pakuje strony WWW gzipem (urządzenie wysyła je z nagłówkiem Content-Encoding: gzip).
 
   web/update.html -> web_update.h: strona aktualizacji i instalacji panelu, w obrazie firmware (PROGMEM);
-  web/panel.html  -> build/panel.gz: panel, zapisywany w pamięci plików urządzenia. Do firmware trafia tylko
+  web/panel.html  -> build/panel.gz: panel (z motywami z themes.h), zapisywany w pamięci plików urządzenia. Do firmware trafia tylko
                      jego rozmiar i MD5 (web_panel.h), po których urządzenie poznaje pasujący plik.
 Uruchamiane automatycznie przez build.sh.
 """
@@ -80,6 +80,14 @@ def write_boot(out: pathlib.Path = FW / "boot_md5.h") -> None:
     )
 
 
+def themes() -> str:
+    """Motywy z themes.h dla panelu: [["Bursztyn","000000",…], …] (kolejność kolorów jak w struct Theme)."""
+    rows = re.findall(r'\{"([^"]+)",\s*\{([^}]*)\}\}', (FW / "themes.h").read_text(encoding="utf-8"))
+    out = [[name] + [c.strip()[2:] for c in colors.split(",")] for name, colors in rows]
+    assert out and all(len(r) == 8 and all(len(c) == 6 for c in r[1:]) for r in out)
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
 def main() -> int:
     if len(sys.argv) == 3 and sys.argv[1] == "--boot":  # tools/test_boot
         write_boot(pathlib.Path(sys.argv[2]))
@@ -95,6 +103,8 @@ def main() -> int:
     script = "\n".join(re.sub(r"\s+// [^'\"]*$", "", l) for i, l in enumerate(lines) if keep(i, l)) + "\n"
     js = json.dumps(script, ensure_ascii=False).replace("</", "<\\/")
     html = html.replace('/*APPS_SCRIPT*/""', js)
+    assert "/*THEMES*/[]" in html
+    html = html.replace("/*THEMES*/[]", themes())
     write_panel(html)
     # Strona aktualizacji: zapas na powrót do oryginału z config.h (jedno źródło prawdy).
     cfg = (FW / "config.h").read_text(encoding="utf-8")

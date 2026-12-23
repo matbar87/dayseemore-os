@@ -1,11 +1,11 @@
 #include "calendar.h"
 #include "lang.h"
 #include <ArduinoJson.h>
-#include <ESP8266HTTPClient.h>
 #include <ESP8266WiFi.h>
-#include <WiFiClientSecureBearSSL.h>
 #include <time.h>
 #include "google_roots.h"
+#include "http_json.h"
+#include "modules.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "cards.h"
@@ -34,12 +34,6 @@ uint32_t crashDelayMs = 0;
 const uint32_t MAX_TLS_CRASHES = 3;
 bool crashChecked = false;
 
-// Znacznik w pamięci RTC na czas połączenia TLS (patrz SafeBoot::markRisky).
-struct RiskGuard {
-  RiskGuard() { SafeBoot::markRisky(SafeBoot::RISK_TLS); }
-  ~RiskGuard() { SafeBoot::clearRisky(); }
-};
-
 const time_t TIME_VALID = 1600000000;
 
 String urlEncode(const String& s) {
@@ -63,89 +57,9 @@ void setError(const String& e) {
   changed = true;
 }
 
-enum Attempt { A_OK, A_FAIL, A_TOO_LARGE };
-
-// Jedno połączenie HTTPS z buforem odbioru rx bajtów.
-Attempt attempt(const String& query, String* raw, JsonDocument* doc, String& err, uint16_t rx, time_t now) {
-  // TLS z buforem 16 KB potrzebuje ok. 36 KB: bufor odbioru (rx + 325 B w jednym kawałku), stos
-  // BearSSL (6,2 KB), konteksty SSL/X.509 (6,5 KB), certyfikaty główne (~2,7 KB), bufory TCP
-  // i HTTP oraz JSON. Brak pamięci w trakcie połączenia kończy się restartem, więc sprawdzamy
-  // z zapasem i wolimy zgłosić błąd.
-  const uint32_t heap = ESP.getFreeHeap(), block = ESP.getMaxFreeBlockSize();
-  if (heap < rx + 19616u || block < rx + 3616u) {
-    err = String(Lang::pl ? F("za mało pamięci na HTTPS (wolne ") : F("not enough memory for HTTPS (free ")) + heap +
-          (Lang::pl ? F(" B, blok ") : F(" B, block ")) + block + F(" B)");
-    return A_FAIL;
-  }
-  RiskGuard guard;
-  BearSSL::X509List roots(GOOGLE_ROOTS);
-  BearSSL::WiFiClientSecure client;
-  client.setTrustAnchors(&roots);
-  client.setX509Time(now);
-  client.setBufferSizes(rx, 512);
-  HTTPClient http;
-  http.setTimeout(15000);
-  http.useHTTP10(true);  // bez "chunked": JSON prosto ze strumienia
-  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
-  http.setRedirectLimit(3);
-  String url = settings.calUrl;
-  url += url.indexOf('?') >= 0 ? '&' : '?';
-  url += F("token=");
-  url += urlEncode(settings.calToken);
-  url += query;
-  if (!http.begin(client, url)) {
-    err = Lang::pl ? F("nieprawidłowy adres skryptu") : F("invalid script URL");
-    return A_FAIL;
-  }
-  const int code = http.GET();
-  bool ok = false;
-  if (code != HTTP_CODE_OK) {
-    if (code < 0) {
-      err = HTTPClient::errorToString(code);
-      char sslErr[64];
-      if (client.getLastSSLError(sslErr, sizeof sslErr)) {
-        err += F(" / TLS: ");
-        err += sslErr;
-      }
-    } else {
-      err = String(F("HTTP ")) + code;
-      if (code == 401 || code == 403) err += Lang::pl ? F(" (dostęp do skryptu: „Każdy”?)") : F(" (script access: \"Anyone\"?)");
-    }
-  } else if (raw) {
-    *raw = http.getString();
-    ok = true;
-  } else {
-    JsonDocument filter;
-    filter["error"] = true;
-    filter["events"][0]["t"] = true;
-    filter["events"][0]["s"] = true;
-    filter["events"][0]["e"] = true;
-    filter["events"][0]["a"] = true;
-    filter["events"][0]["c"] = true;
-    filter["mail"]["n"] = true;
-    filter["mail"]["t"] = true;
-    filter["mail"]["error"] = true;
-    filter["mail"]["m"][0]["f"] = true;
-    filter["mail"]["m"][0]["s"] = true;
-    filter["tasks"] = true;  // mała struktura - bez filtrowania pól
-    filter["cards"] = true;
-    DeserializationError de = deserializeJson(*doc, http.getStream(), DeserializationOption::Filter(filter));
-    if (de) err = String(Lang::pl ? F("odpowiedź nie jest JSON-em (") : F("response is not JSON (")) + de.c_str() +
-                  (Lang::pl ? F(") - sprawdź adres /exec") : F(") - check the /exec URL"));
-    else if (!(*doc)["error"].isNull()) err = String(Lang::pl ? F("skrypt: ") : F("script: ")) + (*doc)["error"].as<const char*>();
-    else ok = true;
-  }
-  // Rekord TLS większy niż bufor - w trakcie uzgadniania albo w środku odpowiedzi (wtedy dane
-  // są niepełne, nawet jeśli kod HTTP był 200).
-  const bool tooLarge = client.getLastSSLError() == BR_ERR_TOO_LARGE;
-  http.end();
-  if (tooLarge && rx < 16384) return A_TOO_LARGE;
-  return ok ? A_OK : A_FAIL;
-}
-
 // GET do skryptu (z przekierowaniem na script.googleusercontent.com). Wywołujący decyduje,
 // czy zapisać surową odpowiedź (raw) czy ją sparsować (doc).
-bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
+bool request(const String& query, String* raw, JsonDocument& doc, String& err) {
   if (!Calendar::configured()) {
     err = Lang::pl ? F("kalendarz nie jest skonfigurowany") : F("calendar is not configured");
     return false;
@@ -154,26 +68,17 @@ bool request(const String& query, String* raw, JsonDocument* doc, String& err) {
     err = Lang::pl ? F("adres skryptu musi zaczynać się od https://") : F("script URL must start with https://");
     return false;
   }
-  if (WiFi.status() != WL_CONNECTED) {
-    err = Lang::pl ? F("brak Wi-Fi") : F("no Wi-Fi");
-    return false;
-  }
-  const time_t now = time(nullptr);
-  if (now < TIME_VALID) {
-    err = Lang::pl ? F("brak synchronizacji czasu") : F("time not synchronized");
-    return false;
-  }
-  // Najpierw mniejszy bufor odbioru (8 KB zamiast 16 KB): Google przy krótkich odpowiedziach
-  // wysyła małe rekordy TLS. Gdyby rekord się nie zmieścił, BearSSL zgłasza błąd
-  // (BR_ERR_TOO_LARGE - bez awarii), a wtedy próbujemy jeszcze raz z pełnym buforem 16 KB.
-  static const uint16_t RX_SIZES[] = {8192, 16384};
-  for (uint16_t rx : RX_SIZES) {
-    const Attempt a = attempt(query, raw, doc, err, rx, now);
-    if (a != A_TOO_LARGE) return a == A_OK;
-    if (doc) doc->clear();
-    if (raw) *raw = String();
-  }
-  return false;
+  String url = settings.calUrl;
+  url += url.indexOf('?') >= 0 ? '&' : '?';
+  url += F("token=");
+  url += urlEncode(settings.calToken);
+  url += query;
+  int code = 0;
+  err = httpsJson(url, GOOGLE_ROOTS, doc, raw, &code);
+  if (code == 401 || code == 403) err += Lang::pl ? F(" (dostęp do skryptu: „Każdy”?)") : F(" (script access: \"Anyone\"?)");
+  else if (code == 200 && err.length()) err += Lang::pl ? F(" - sprawdź adres /exec") : F(" - check the /exec URL");
+  else if (!err.length() && !doc["error"].isNull()) err = String(Lang::pl ? F("skrypt: ") : F("script: ")) + (doc["error"] | "?");
+  return !err.length();
 }
 
 uint32_t parseColor(const char* s) {
@@ -200,15 +105,21 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
   if (!wantCal) q += F("&ev=0");  // tylko poczta / zadania (starsza wersja skryptu i tak zwróci wydarzenia)
   if (wantMail) q += F("&mail=1");
   if (wantTasks) q += F("&tasks=1");
-  if (wantCards) q += F("&cards=1");
+  if (wantCards) {
+    if (settings.cardsEn) q += F("&cards=1");
+    Modules::googleQuery(q);
+  }
   JsonDocument doc;
   String err;
-  if (!request(q, nullptr, &doc, err)) {
+  if (!request(q, nullptr, doc, err)) {
     // Błąd połączenia: dotychczasowe dane poczty i zadań zostają, ponowienie za 2 min.
     if (wantCal) setError(err);
     if (wantMail) TextUtil::copy(mailData.error, sizeof mailData.error, err.c_str());
     if (wantTasks) TextUtil::copy(tasksData.error, sizeof tasksData.error, err.c_str());
-    if (wantCards) TextUtil::copy(cardsError, sizeof cardsError, err.c_str());
+    if (wantCards) {
+      TextUtil::copy(cardsError, sizeof cardsError, err.c_str());
+      Modules::fromGoogle(JsonVariantConst(), err.c_str());
+    }
     failed[P_CAL] |= wantCal;
     failed[P_MAIL] |= wantMail;
     failed[P_TASKS] |= wantTasks;
@@ -221,7 +132,6 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
   if (wantMail) failed[P_MAIL] = false;
   if (wantTasks) failed[P_TASKS] = false;
   if (wantCards) failed[P_CARDS] = false;
-  SafeBoot::riskSucceeded();
   everOk = true;
   lastOkMs = millis();
   changed = true;
@@ -247,7 +157,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
     mailData.count = 0;
     mailData.valid = false;
     mailData.error[0] = 0;
-    if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
+    if (m.isNull() || (m["error"].isNull() && m["t"].isNull())) snprintf_P(mailData.error, sizeof mailData.error, TRP("zaktualizuj skrypt (Ustawienia · Konto Google)", "update the script (Settings · Google account)"));
     else if (!m["error"].isNull()) TextUtil::copy(mailData.error, sizeof mailData.error, m["error"] | "?");
     else {
       mailData.valid = true;
@@ -268,7 +178,7 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
     td.valid = false;
     td.count = 0;
     td.error[0] = 0;
-    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
+    if (tk.isNull()) snprintf_P(td.error, sizeof td.error, TRP("zaktualizuj skrypt (Ustawienia · Konto Google)", "update the script (Settings · Google account)"));
     else if (!tk["error"].isNull()) TextUtil::copy(td.error, sizeof td.error, tk["error"] | "?");
     else {
       td.valid = true;
@@ -285,14 +195,15 @@ void update(bool wantCal, bool wantMail, bool wantTasks, bool wantCards) {
       td.nextDue = tk["nx"]["d"] | 0LL;
     }
   }
-  if (wantCards) {
+  if (wantCards) Modules::fromGoogle(doc["st"], nullptr);
+  if (wantCards && settings.cardsEn) {
     JsonVariantConst cd = doc["cards"];
     if (cd.is<JsonArrayConst>()) {
       Cards::fromScript(cd);
       cardsError[0] = 0;
     } else {
       TextUtil::copy(cardsError, sizeof cardsError,
-                     cd["error"] | TR("zaktualizuj skrypt (Urządzenie · Konto Google)", "update the script (Device · Google account)"));
+                     cd["error"] | TR("zaktualizuj skrypt (Ustawienia · Konto Google)", "update the script (Settings · Google account)"));
     }
   }
 }
@@ -357,11 +268,12 @@ void Calendar::loop() {
     lastYday = t.tm_yday;
     for (bool& f : force) f = true;
   }
-  const bool c = due(P_CAL, settings.calInterval);
+  const bool c = settings.installed(SCR_CALENDAR) && due(P_CAL, settings.calInterval);
   const bool m = settings.mailEn && due(P_MAIL, settings.mailInterval);
   const bool k = settings.tasksEn && due(P_TASKS, settings.tasksInterval);
   // Wolna funkcja cards() nie może zatrzymać kalendarza: po nieudanym pobraniu karty idą osobnym zapytaniem.
-  const bool w = settings.cardsEn && due(P_CARDS, settings.cardsInterval) && !(failed[P_CARDS] && (c || m || k));
+  const int own = settings.cardsEn ? settings.cardsInterval : 0, store = Modules::googleMinutes();
+  const bool w = (own || store) && due(P_CARDS, own && store ? min(own, store) : own + store) && !(failed[P_CARDS] && (c || m || k));
   if (!c && !m && !k && !w) return;
   const bool want[P_COUNT] = {c, m, k, w};
   for (int p = 0; p < P_COUNT; p++)
@@ -395,7 +307,8 @@ bool Calendar::consumeChanged() {
 }
 
 bool Calendar::rawRequest(const String& extraQuery, String& body, String& err) {
-  return request(extraQuery, &body, nullptr, err);
+  JsonDocument none;
+  return request(extraQuery, &body, none, err);
 }
 
 void Calendar::toJson(String& out) {

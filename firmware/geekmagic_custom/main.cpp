@@ -21,6 +21,7 @@
 #include "display.h"
 #include "http_json.h"
 #include "mdns.h"
+#include "modules.h"
 #include "mqtt.h"
 #include "notify.h"
 #include "ota.h"
@@ -30,7 +31,6 @@
 #include "screen.h"
 #include "settings.h"
 #include "stock_fw.h"
-#include "themes.h"
 #include "timers.h"
 #include "ui.h"
 #include "weather.h"
@@ -234,7 +234,7 @@ static void handleSettingsPost() {
       continue;
     }
     if (k.startsWith("tm_") || k.startsWith("sw_")) timersChanged = true;
-    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en" || k == "cards_en") calChanged = true;
+    if ((k.startsWith("cal_") && k != "cal_cycle") || k == "mail_en" || k == "tasks_en" || k == "cards_en" || k == "mods") calChanged = true;
     if (k.startsWith("mqtt_") || k == "hostname") mqttChanged = true;
     if (k == "fx_codes") Fx::refreshNow();
     if (k == "cards_en" && !settings.cardsEn) Cards::fromScript(JsonVariantConst());  // znikają od razu
@@ -264,22 +264,6 @@ static void handleSettingsPost() {
   j += '}';
   sendJson(j);
   if (needRestart && save) restartAt = millis() + 800;
-}
-
-static void handleThemes() {
-  String j = "[";
-  char buf[200];
-  for (int i = 0; i < THEME_PRESET_COUNT; i++) {
-    const Theme& t = THEME_PRESETS[i].t;
-    snprintf_P(buf, sizeof buf, PSTR("%s{\"name\":\"%s\",\"c_bg\":\"#%06lX\",\"c_card\":\"#%06lX\",\"c_text\":\"#%06lX\","
-             "\"c_muted\":\"#%06lX\",\"c_accent\":\"#%06lX\",\"c_cold\":\"#%06lX\",\"c_warm\":\"#%06lX\"}"),
-             i ? "," : "", THEME_PRESETS[i].name, (unsigned long)t.bg, (unsigned long)t.card, (unsigned long)t.text,
-             (unsigned long)t.muted, (unsigned long)t.accent, (unsigned long)t.cold, (unsigned long)t.warm);
-    j += buf;
-  }
-  j += ']';
-  server.sendHeader(F("Cache-Control"), F("max-age=3600"));
-  server.send(200, F("application/json"), j);
 }
 
 static void handleScan() {
@@ -428,7 +412,6 @@ constexpr Route ROUTES[] PROGMEM = {
     {"/api/state", HTTP_GET, handleState},
     {"/api/settings", HTTP_GET, handleSettingsGet},
     {"/api/settings", HTTP_POST, handleSettingsPost},
-    {"/api/themes", HTTP_GET, handleThemes},
     {"/api/scan", HTTP_GET, handleScan},
     {"/api/screen.bmp", HTTP_GET, handleScreenshot},
     {"/api/screen", HTTP_POST, []() {
@@ -487,6 +470,20 @@ constexpr Route ROUTES[] PROGMEM = {
         }
         JsonDocument d;
         sendResult(bodyTo(d) ? Notify::push(d.as<JsonVariantConst>()) : TR("błąd w JSON", "invalid JSON"));
+      }},
+    {"/api/modules", HTTP_GET, []() {
+        if (!auth()) return;
+        String j;
+        Modules::toJson(j);
+        sendJson(j);
+      }},
+    // i = numer miejsca, def = definicja (pusta = usuń); samo i odświeża moduł.
+    {"/api/modules", HTTP_POST, []() {
+        if (!auth()) return;
+        const int i = server.hasArg("i") ? server.arg("i").toInt() : -1;
+        if (server.hasArg("def")) return sendResult(Modules::save(i, server.arg("def")));
+        Modules::refreshNow(i);
+        sendOk();
       }},
     {"/api/reminder", HTTP_POST, []() {
        if (!auth()) return;
@@ -589,6 +586,7 @@ void setup() {
   if (!rescueMode) {
     Pomodoro::begin();
     Reminders::begin();
+    Modules::begin();
     Ui::begin();
   }
 }
@@ -644,6 +642,7 @@ void loop() {
   Fx::loop();
   Rain::loop();
   Cards::loop();
+  Modules::loop();
   Notify::loop();
   Mqtt::loop();
   Reminders::loop();

@@ -7,6 +7,7 @@
 #include "display.h"
 #include "fx.h"
 #include "lang.h"
+#include "modules.h"
 #include "netstat.h"
 #include "notify.h"
 #include "pomodoro.h"
@@ -90,13 +91,14 @@ void buildState(ScreenState& s) {
 }
 
 bool eligible(int id) {
-  if (!settings.scrEnabled[id]) return false;
+  if (!settings.scrEnabled[id] || !settings.installed(id)) return false;
   const time_t now = time(nullptr);
   if (now > 1600000000) {  // okno czasowe ekranu (bez czasu: zawsze)
     struct tm t;
     localtime_r(&now, &t);
     if (!settings.scrInWindow(id, t.tm_hour * 60 + t.tm_min)) return false;
   }
+  if (id >= SCR_MOD0) return Modules::visible(id - SCR_MOD0);
   if (id == SCR_TIMER) return Timers::timerActive();
   if (id == SCR_STOPWATCH) return Timers::swActive();
   if (id == SCR_CALENDAR) return Calendar::configured();
@@ -237,9 +239,13 @@ void applyStyle() {
   Screen::style.window(settings.shiftY);
 }
 
-// Ekran niezależny od rotacji: własna karta (z bieżącej strony) albo deszcz.
+bool extra() { return cur == SCR_CARD || cur == SCR_RAIN || cur >= SCR_MOD0; }
+
+// Własna karta (z bieżącej strony), moduł albo deszcz.
 void drawExtra(Canvas& c, const ScreenState& s, const Theme& th, bool full) {
-  if (cur == SCR_CARD) {
+  if (cur >= SCR_MOD0) {
+    Screen::drawCard(c, s, Modules::card(cur - SCR_MOD0), th, full);
+  } else if (cur == SCR_CARD) {
     if (cardPage >= Cards::count()) cardPage = 0;
     Screen::drawCard(c, s, Cards::at(cardPage), th, full);
   } else {
@@ -332,7 +338,7 @@ static void renderScreen(Canvas& c) {
     drawQr(c, s.ip);
   } else if (nightShown) {
     Screen::drawNight(c, s);
-  } else if (cur == SCR_CARD || cur == SCR_RAIN) {
+  } else if (extra()) {
     drawExtra(c, s, th, true);
   } else if (cur == SCR_TIMER) {
     TimerView v;
@@ -521,9 +527,9 @@ void Ui::loop() {
     needFull = true;
   }
 
-  if (cur == SCR_CARD || cur == SCR_RAIN) {
+  if (extra()) {
     static uint32_t lastKey = 0;
-    uint32_t key = Cards::changes();
+    uint32_t key = cur == SCR_CARD ? Cards::changes() : Modules::changes();
     if (cur == SCR_RAIN) {  // całość dopiero, gdy zmieni się treść (czasy podawane są co 5 minut)
       RainView v;
       Rain::view(v);
