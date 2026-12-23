@@ -186,6 +186,7 @@ tools/sim/                   PC screen simulator (render.sh -> docs/img/) and te
 tools/test_web_form/         multipart form test: the core's web server running on a PC (run.sh)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
+tools/update_app.sh          checks the signed Android app and copies it into release/
 tools/setup_toolchain.sh     build environment setup
 build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide

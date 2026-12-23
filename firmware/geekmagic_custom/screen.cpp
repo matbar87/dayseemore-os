@@ -356,8 +356,14 @@ void cell(Canvas& c, int x, Align a, const char* value, const char* unit, const 
   if (arrowTo >= 0) arrow(c, x - c.textWidth(label, FONT_SMALL) - 10, y + 13, arrowTo, k.accent, k.bg);
 }
 
-void aqiName(char* buf, size_t n, int aqi) {
+// Nazwa kategorii powietrza do miejsca o szerokości maxW ("extremely poor" bywa za długie).
+void aqiName(Canvas& c, char* buf, size_t n, int aqi, int maxW) {
   snprintf_P(buf, n, PSTR("%s"), Screen::aqiCategory(aqi));
+  if (!Lang::pl && c.textWidth(buf, FONT_SMALL) > maxW) snprintf_P(buf, n, PSTR("extreme"));
+}
+
+void aqiTitle(Canvas& c, char* buf, size_t n, int aqi, int maxW) {
+  aqiName(c, buf, n, aqi, maxW - 2);  // wielka litera jest szersza
   if (buf[0] >= 'a' && buf[0] <= 'z') buf[0] -= 'a' - 'A';  // wielka litera
 }
 
@@ -380,8 +386,8 @@ void airOrUv(Canvas& c, const ScreenState& s, const WeatherData& w, const Colors
   const uint16_t col = k.aq(Screen::aqiColor(w.aqi));
   snprintf_P(buf, sizeof buf, PSTR("AQI %d"), w.aqi);
   put(c, buf, x1, y, FONT_TEXT, col, k, RIGHT);
-  snprintf_P(buf, sizeof buf, PSTR("%s"), Screen::aqiCategory(w.aqi));
-  putFit(c, buf, x1, y + 15, FONT_SMALL, col, k, x1 - 141, RIGHT);
+  aqiName(c, buf, sizeof buf, w.aqi, x1 - 139);
+  putFit(c, buf, x1, y + 15, FONT_SMALL, col, k, x1 - 139, RIGHT);
 }
 
 // Drugi układ: wszystkie pozostałe dane naraz, w dwóch rzędach.
@@ -404,8 +410,8 @@ void allData(Canvas& c, const WeatherData& w, const Colors& k) {
   for (int i = 0; i < 2; i++) {
     const int by = y + 53 + i * 16;
     fmtTime(buf, sizeof buf, i ? w.sunset : w.sunrise);
-    triangle(c, 92, by - 1, !i, i ? k.muted : k.warm);
-    put(c, buf, 104, by, FONT_SMALL, k.text, k);
+    triangle(c, 90, by - 1, !i, i ? k.muted : k.warm);
+    put(c, buf, 101, by, FONT_SMALL, k.text, k);
   }
 }
 
@@ -423,7 +429,7 @@ void pageData(Canvas& c, const ScreenState& s, const WeatherData& w, const Color
     snprintf_P(buf, sizeof buf, PSTR("%d"), w.aqi);
     cell(c, x1, RIGHT, buf, "", TR("powietrze", "air quality"), k.text, k);
     const int nx = x1 - c.textWidth(buf, FONT_VALUE) - 6;
-    aqiName(buf, sizeof buf, w.aqi);
+    aqiTitle(c, buf, sizeof buf, w.aqi, nx - end);
     putFit(c, buf, nx, y + 25, c.textWidth(buf, FONT_TEXT) <= nx - end ? FONT_TEXT : FONT_SMALL, k.aq(Screen::aqiColor(w.aqi)), k,
            nx - end, RIGHT);
     return;
@@ -481,7 +487,7 @@ void Screen::drawPage(Canvas& c, const ScreenState& s, const Theme& t) {
   const Colors k(t);
   const int y = dataY();
   if (style.wxAll) {
-    c.fillRect(141, y + 38, 85, 35, k.bg);
+    c.fillRect(139, y + 38, 87, 35, k.bg);
     airOrUv(c, s, *w, k);
   } else {
     c.fillRect(14, y, 212, 48, k.bg);

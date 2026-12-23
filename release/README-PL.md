@@ -9,7 +9,8 @@
 | **`dayseemore-os-v0.8.0.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
 | `panel.gz` | panel WWW tej wersji, trzymany w pamięci plików urządzenia | przeglądarka instaluje go sama; ręcznie tylko, gdy nie ma ona internetu |
 | `latest.json` | wersja, rozmiar i MD5 | czyta go panel przy sprawdzaniu aktualizacji |
-| `SHA256SUMS.txt` | sumy SHA-256 plików powyżej | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
+| `SHA256SUMS.txt` | sumy SHA-256 firmware i panelu | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
+| `dayseemore-app.apk` | [aplikacja na Androida](../android/README-PL.md), najnowsza wersja | zainstaluj na telefonie; ten sam plik jest w [Releases](https://github.com/matbar87/dayseemore-os/releases/tag/app) |
 | `check_image.txt` | wynik `tools/check_image.py` (musi kończyć się `WYNIK: BEZPIECZNY`) | do wglądu |
 | *(nie ma go w repozytorium)* **`FW-Smalltv-Ultra-V9.0.50.bin`** | oryginalny firmware GeekMagic 9.0.50 – pobierz [`.zip` producenta](https://github.com/GeekMagicClock/smalltv-ultra/raw/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip) i rozpakuj | **powrót do oryginału** i **kopia oryginału w urządzeniu** (przywracanie jednym kliknięciem) |
 

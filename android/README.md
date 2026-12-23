@@ -62,4 +62,9 @@ cd android
 A release build is signed only when `DAYSEEMORE_KEYSTORE` (path), `DAYSEEMORE_KEYSTORE_PASSWORD` and optionally
 `DAYSEEMORE_KEY_ALIAS`, `DAYSEEMORE_KEY_PASSWORD` are set. The key is never kept in the repository.
 
+**Publishing:** raise `versionCode` and `versionName`, update [RELEASE_NOTES.md](RELEASE_NOTES.md), build `basic`, run
+`tools/update_app.sh <apk>` and commit. The script accepts only an APK signed with the same key as before, because phones
+refuse any other as an update. After a merge to `main` the workflow `.github/workflows/app.yml` replaces the file in
+Releases (tag `app`).
+
 No libraries besides the Kotlin standard library. Font: Barlow (SIL OFL 1.1, `app/src/main/assets/OFL.txt`).

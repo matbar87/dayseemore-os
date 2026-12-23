@@ -63,4 +63,9 @@ cd android
 Wydanie jest podpisywane tylko wtedy, gdy są ustawione `DAYSEEMORE_KEYSTORE` (ścieżka), `DAYSEEMORE_KEYSTORE_PASSWORD`
 i ewentualnie `DAYSEEMORE_KEY_ALIAS`, `DAYSEEMORE_KEY_PASSWORD`. Klucza nigdy nie ma w repozytorium.
 
+**Publikowanie:** podnieś `versionCode` i `versionName`, uzupełnij [RELEASE_NOTES.md](RELEASE_NOTES.md), zbuduj `basic`,
+uruchom `tools/update_app.sh <apk>` i zrób commit. Skrypt przyjmuje tylko APK podpisany tym samym kluczem co wcześniej, bo
+innego telefon nie zainstaluje jako aktualizacji. Po scaleniu z `main` workflow `.github/workflows/app.yml` podmienia plik
+w Releases (znacznik `app`).
+
 Bez bibliotek poza standardową Kotlina. Czcionka: Barlow (SIL OFL 1.1, `app/src/main/assets/OFL.txt`).

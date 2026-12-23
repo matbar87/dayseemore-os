@@ -179,6 +179,7 @@ tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uru
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
+tools/update_app.sh          sprawdza podpisaną aplikację na Androida i kopiuje ją do release/
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
 android/                     Dayseemore App na telefony z Androidem (Kotlin)

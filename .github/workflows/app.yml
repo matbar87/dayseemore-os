@@ -1,0 +1,41 @@
+# Publikuje aplikację na Androida: release/dayseemore-app.apk z gałęzi main trafia do wydania (Releases)
+# ze stałym znacznikiem "app". Jest w nim zawsze tylko jeden, najnowszy plik APK. APK jest podpisany przed
+# commitem (tools/update_app.sh), bo klucza podpisu nie ma ani w repozytorium, ani w GitHubie.
+name: app
+
+on:
+  push:
+    branches: [main]
+    paths: [release/dayseemore-app.apk, android/RELEASE_NOTES.md, .github/workflows/app.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # tylko do wydania "app"
+
+concurrency: app-release
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sprawdzenie APK (wersja, podpis, wariant)
+        run: tools/update_app.sh
+
+      - name: Wydanie "app" (jeden plik, bez oznaczenia "latest")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/app/build.gradle.kts)"
+          APK=release/dayseemore-app.apk
+          { cat android/RELEASE_NOTES.md; printf '\nSHA-256: `%s`\n' "$(sha256sum "$APK" | cut -d' ' -f1)"; } > /tmp/notes.md
+          TITLE="Dayseemore App $VER (Android)"
+          if gh release view app >/dev/null 2>&1; then
+            gh release upload app "$APK" --clobber
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/app" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit app --title "$TITLE" --notes-file /tmp/notes.md --latest=false
+          else
+            gh release create app "$APK" --target "$GITHUB_SHA" --title "$TITLE" --notes-file /tmp/notes.md --latest=false
+          fi
