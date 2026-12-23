@@ -82,6 +82,7 @@ int main(int argc, char** argv) {
   String text;
   serializeJson(doc, text);
   printf("%s %s: %s\n", ok ? "ok  " : "ŹLE ", argv[2], err.length() ? err.c_str() : (String("JSON, ") + text.length() + " B").c_str());
-  // 3 = to nie szyfrowanie, tylko chwilowy kłopot z siecią albo serwerem
-  return ok ? 0 : code < 0 && err.startsWith("serwer wymaga") ? 1 : code > 0 && code != 200 ? 3 : 1;
+  // 3 = to nie szyfrowanie, tylko chwilowy kłopot z siecią albo serwerem (brak połączenia, kod HTTP inny niż 200)
+  const bool tls = err.startsWith("serwer wymaga") || err.indexOf("TLS") >= 0;
+  return ok ? 0 : code != 200 && !tls ? 3 : 1;
 }

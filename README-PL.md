@@ -9,9 +9,9 @@ Najważniejsze założenie: **zawsze da się go podmienić przez WiFi i wrócić
 
 Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[docs/ANALYSIS-PL.md](docs/ANALYSIS-PL.md)**.
 
-> Status: wersja 0.10.0. Język: **angielski domyślnie**, polski do wyboru w panelu (Settings → Język / Language).
+> Status: wersja 0.10.1. Język: **angielski domyślnie**, polski do wyboru w panelu (Settings → Język / Language).
 >
-> **Instalacja:** plik `release/dayseemore-os-v0.10.0.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
+> **Instalacja:** plik `release/dayseemore-os-v0.10.1.bin.gz`, instrukcja w [release/README-PL.md](release/README-PL.md).
 
 Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 

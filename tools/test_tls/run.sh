@@ -66,8 +66,8 @@ if [ "${1:-}" = live ]; then
   for URL in https://raw.githubusercontent.com/matbar87/dayseemore-store/data/{zorza/5,swieta/PL,prad/PL}.json \
     "https://api.frankfurter.dev/v2/rates?base=EUR&quotes=PLN&providers=NBP&from=$FROM"; do
     for TRY in 1 2 3; do RC=0; get "$URL" ok || RC=$?; [ $RC = 0 ] && break; sleep $((TRY * 3)); done
-    # Odpowiedź z kodem HTTP innym niż 200 znaczy, że szyfrowanie działa, a kłopot jest po stronie serwera.
-    if [ $RC = 3 ]; then echo "::warning::$URL: chwilowy błąd serwera"; elif [ $RC != 0 ]; then BAD=1; fi
+    # Cudza awaria (3 = brak połączenia albo kod HTTP, 124 = brak odpowiedzi) nie zatrzymuje wydania, błąd szyfrowania tak.
+    if [ $RC = 3 ] || [ $RC = 124 ]; then echo "::warning::$URL: nie udało się połączyć, szyfrowanie niesprawdzone"; elif [ $RC != 0 ]; then BAD=1; fi
   done
 fi
 [ $BAD = 0 ] || { tail -5 "$T/err"; echo "TLS: są błędy"; exit 1; }
