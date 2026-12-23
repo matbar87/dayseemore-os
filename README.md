@@ -45,6 +45,8 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 * **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
   an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
 * **notifications** from a phone, a script or Home Assistant: a short full-screen message with a duration and priority,
+* **[Android app](android/README.md)** (in progress): finds the devices on the network, live preview, timer and Pomodoro,
+  phone notifications, settings entered once for several devices,
 * **MQTT** with Home Assistant discovery (optional): screen, brightness, rotation, notifications, timer and Pomodoro,
 * **rain for 2 hours**: when it will start and stop, from 15-minute precipitation; in the rotation only when expected,
 * **night clock** (optional): big dark-red digits and the outside temperature instead of the rotation at night,
@@ -178,6 +180,7 @@ tools/update_release.sh      copies the built image into release/
 tools/setup_toolchain.sh     build environment setup
 build.sh                     build with settings matching the stock firmware (4M3M, DIO, 40 MHz)
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
+android/                     Dayseemore App for Android phones (Kotlin)
 tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
 docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT); Polish versions: *-PL.md
 ```

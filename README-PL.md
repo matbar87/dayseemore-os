@@ -45,6 +45,8 @@ Szczegółowa analiza oryginału, mapa pamięci, budżet rozmiaru i ryzyka: **[d
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
   albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
 * **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
+* **[aplikacja na Androida](android/README-PL.md)** (w przygotowaniu): znajduje urządzenia w sieci, podgląd na żywo, minutnik
+  i Pomodoro, powiadomienia z telefonu, ustawienia wpisywane raz dla kilku urządzeń,
 * **MQTT** z automatycznym wykrywaniem w Home Assistant (opcjonalnie): ekran, jasność, rotacja, powiadomienia,
   minutnik i Pomodoro,
 * **deszcz na 2 godziny**: kiedy zacznie i przestanie padać, z opadów co 15 minut; w rotacji tylko, gdy się na to zanosi,
@@ -170,6 +172,7 @@ tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/
 build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M3M, DIO, 40 MHz)
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
+android/                     Dayseemore App na telefony z Androidem (Kotlin)
 tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
 docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT); wersje polskie: *-PL.md
 ```

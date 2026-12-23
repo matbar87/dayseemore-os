@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Dayseemore App</string>
+    <string name="to_screen">To the screen</string>
+    <string name="panel">Device panel</string>
+    <string name="preview">Device screen</string>
+    <string name="prev_screen">Previous screen</string>
+    <string name="next_screen">Next screen</string>
+    <string name="rotate">Rotate screens</string>
+    <string name="timer">Timer</string>
+    <string name="timer_over">Time’s up</string>
+    <string name="timer_planned">Timer (scheduled)</string>
+    <string name="timer_switch">The timer is counting down to a date set in the panel. Switch it to a regular countdown?</string>
+    <string name="switch_mode">Switch</string>
+    <string name="pomodoro" translatable="false">Pomodoro</string>
+    <string name="pomodoro_work">Focus</string>
+    <string name="pomodoro_break">Break</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="start" translatable="false">Start</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="reset">Reset</string>
+    <string name="skip">Skip</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="done">Done</string>
+    <string name="message_hint">Write on the screen…</string>
+    <string name="send">Send</string>
+    <string name="brightness">Brightness: %1$d%%</string>
+    <string name="brightness_night">Night brightness: %1$d%%</string>
+    <string name="notifications">Phone notifications</string>
+    <string name="notify_on">Show on the screen</string>
+    <string name="notify_sender">Sender only, no content</string>
+    <string name="notify_apps">From these apps</string>
+    <string name="notify_hint">Sent only over Wi-Fi, straight to the device. One-time codes are skipped. They appear on the device chosen on the main screen.</string>
+    <string name="notify_no_access">Android has not allowed this app to read notifications yet. Tap here and turn on Dayseemore App. If the switch is greyed out: phone Settings → Apps → Dayseemore App → ⋮ → Allow restricted settings.</string>
+    <string name="devices">Devices</string>
+    <string name="searching">Searching the network…</string>
+    <string name="search_again">Search again</string>
+    <string name="nothing_found">No device found. It has to be powered and on the same Wi-Fi as the phone.</string>
+    <string name="select_all">Select all</string>
+    <string name="add_by_address">Add by IP address</string>
+    <string name="address_hint">e.g. 192.168.1.20 or living.local</string>
+    <string name="err_no_device_there">No GeekMagic device answers at this address</string>
+    <string name="stock_name" translatable="false">GeekMagic SmallTV</string>
+    <string name="stock_firmware">stock firmware %1$s</string>
+    <string name="old_version">%1$s, update needed</string>
+    <string name="needs_password">needs a password: tap</string>
+    <string name="not_answering">not answering</string>
+    <string name="more">More</string>
+    <string name="change_password">Password</string>
+    <string name="remove">Remove from the list</string>
+    <string name="password_for">Password: %1$s</string>
+    <string name="device_password">Panel password</string>
+    <string name="common_none">Select devices to set them together</string>
+    <string name="common_hint">%1$s. Every “Save” goes to all of them; each keeps its own name.</string>
+    <string name="common_sending">Saving on the other devices…</string>
+    <string name="common_saved">Saved on all devices</string>
+    <string name="common_failed">Not saved on: %1$s</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="retry">Try again</string>
+    <string name="connected">connected</string>
+    <string name="not_connected">not connected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="sent">Sent to the screen</string>
+    <string name="timer_started">Timer started</string>
+    <string name="pomodoro_started">Pomodoro started</string>
+    <string name="saved">Saved</string>
+    <string name="not_saved">Could not save the file</string>
+    <string name="tile_offline">no connection</string>
+    <string name="err_no_wifi">The phone is not on Wi-Fi. The app reaches the device only on your home network.</string>
+    <string name="err_none">No device chosen yet. Open the app and pick one.</string>
+    <string name="err_not_found">The device is not answering on this Wi-Fi network. Check that it is powered, or search again under “Devices”.</string>
+    <string name="err_password">The device asks for a password. Enter the one set in its panel.</string>
+    <string name="err_old">The app needs Dayseemore OS 0.7.0 or newer on the device.</string>
+    <string name="err_refused">The device refused: %1$s</string>
+    <plurals name="start_minutes">
+        <item quantity="one">Start %d minute</item>
+        <item quantity="other">Start %d minutes</item>
+    </plurals>
+    <plurals name="devices_found">
+        <item quantity="one">%d device</item>
+        <item quantity="other">%d devices</item>
+    </plurals>
+    <plurals name="common_settings">
+        <item quantity="one">Settings for %d device</item>
+        <item quantity="other">Settings for %d devices</item>
+    </plurals>
+</resources>

@@ -1,0 +1,10 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="timer" android:icon="@drawable/ic_shortcut_timer" android:shortcutShortLabel="@string/timer">
+        <intent android:action="io.github.matbar87.dayseemore.TIMER" android:targetPackage="io.github.matbar87.dayseemore"
+            android:targetClass="io.github.matbar87.dayseemore.ShareActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="pomodoro" android:icon="@drawable/ic_shortcut_pomodoro" android:shortcutShortLabel="@string/pomodoro">
+        <intent android:action="io.github.matbar87.dayseemore.POMODORO" android:targetPackage="io.github.matbar87.dayseemore"
+            android:targetClass="io.github.matbar87.dayseemore.ShareActivity"/>
+    </shortcut>
+</shortcuts>
