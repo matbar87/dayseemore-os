@@ -66,7 +66,7 @@ Panel → Modules → **Your own module**: paste a description in JSON and choos
 | `id` | short name; saving a module with the same `id` replaces it |
 | `name` | name in the panel, text or `{"pl": …, "en": …}` |
 | `every` | how often to fetch, in minutes (1–1440); at least 15 for internet services, please |
-| `url` | `http://` or `https://`; `$lat`, `$lon` = your location rounded to 0.01°, `$day` = today (2026-12-23). Without `url` the card is calculated from the time alone |
+| `url` | `http://` or `https://` (only servers that accept TLS 1.2 with the RSA key exchange); `$lat`, `$lon` = your location rounded to 0.01°, `$day` = today (2026-12-23). Without `url` the card is calculated from the time alone |
 | `filter` | which fields of the answer to keep, in the [ArduinoJson](https://arduinojson.org/v7/how-to/deserialize-a-very-large-document/) form. Always give it for long answers: the device has about 30 KB of free memory |
 | `p` | your own constants, read as `p.name` |
 | `let` | up to 8 calculations; their results are `A`, `B` … `H` |

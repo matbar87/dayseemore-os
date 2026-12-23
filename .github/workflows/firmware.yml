@@ -40,6 +40,9 @@ jobs:
       - name: Test formularzy multipart (serwer WWW z rdzenia, na PC)
         run: tools/test_web_form/run.sh
 
+      - name: Test HTTPS (szyfry urządzenia, lokalnie i z prawdziwymi serwerami)
+        run: tools/test_tls/run.sh live
+
       - name: Testy modułów ze Store i gotowych kart (przepisy, gotowe dane, atrapy usług Google)
         run: |
           tools/test_modules/run.sh

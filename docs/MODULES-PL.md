@@ -66,7 +66,7 @@ Panel → Moduły → **Własny moduł**: wklej opis w JSON i wybierz **Zapisz i
 | `id` | krótka nazwa; zapisanie modułu z tym samym `id` zastępuje poprzedni |
 | `name` | nazwa w panelu, tekst albo `{"pl": …, "en": …}` |
 | `every` | co ile minut pobierać (1–1440); usługi w internecie pytaj najwyżej co 15 minut |
-| `url` | `http://` albo `https://`; `$lat`, `$lon` = Twoje położenie zaokrąglone do 0,01°, `$day` = dziś (2026-12-23). Bez `url` karta liczy się z samego czasu |
+| `url` | `http://` albo `https://` (tylko serwery, które przyjmują TLS 1.2 z wymianą kluczy RSA); `$lat`, `$lon` = Twoje położenie zaokrąglone do 0,01°, `$day` = dziś (2026-12-23). Bez `url` karta liczy się z samego czasu |
 | `filter` | które pola odpowiedzi zachować, w zapisie [ArduinoJson](https://arduinojson.org/v7/how-to/deserialize-a-very-large-document/). Przy długich odpowiedziach podaj go zawsze: urządzenie ma ok. 30 KB wolnej pamięci |
 | `p` | własne stałe, dostępne jako `p.nazwa` |
 | `let` | do 8 obliczeń; ich wyniki to `A`, `B` … `H` |

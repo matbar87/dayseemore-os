@@ -10,6 +10,12 @@
 
 namespace {
 
+// Publiczne dane: GCM (tls_gcm.cpp) i dawne szyfry CBC; wymiana kluczy zawsze RSA. Google zostaje przy samym CBC.
+const uint16_t PUBLIC_SUITES[] PROGMEM = {BR_TLS_RSA_WITH_AES_128_GCM_SHA256, BR_TLS_RSA_WITH_AES_256_GCM_SHA384,
+                                          BR_TLS_RSA_WITH_AES_128_CBC_SHA256, BR_TLS_RSA_WITH_AES_256_CBC_SHA256,
+                                          BR_TLS_RSA_WITH_AES_128_CBC_SHA, BR_TLS_RSA_WITH_AES_256_CBC_SHA};
+const int NO_COMMON_CIPHER = 40;  // alert TLS handshake_failure; rdzeń podaje sam numer i opisuje go jako błąd certyfikatu
+
 // Znacznik w pamięci RTC na czas połączenia TLS (patrz SafeBoot::markRisky).
 struct RiskGuard {
   RiskGuard() { SafeBoot::markRisky(SafeBoot::RISK_TLS); }
@@ -76,6 +82,7 @@ String httpsJson(const String& url, const char* roots, JsonDocument& doc, String
       client.setX509Time(now);
     } else {
       client.setInsecure();
+      client.setCiphers(PUBLIC_SUITES, sizeof PUBLIC_SUITES / sizeof PUBLIC_SUITES[0]);
     }
     client.setBufferSizes(rx, 512);
     HTTPClient http;
@@ -84,7 +91,9 @@ String httpsJson(const String& url, const char* roots, JsonDocument& doc, String
     http.setRedirectLimit(3);
     if (!http.begin(client, url)) return noConnection();
     err = fetch(http, doc, filter, raw, code);
-    if (code < 0) {
+    if (code < 0 && client.getLastSSLError() == NO_COMMON_CIPHER) {
+      err = Lang::pl ? F("serwer wymaga szyfrowania, którego urządzenie nie ma") : F("the server needs encryption this device lacks");
+    } else if (code < 0) {
       char ssl[64];
       if (client.getLastSSLError(ssl, sizeof ssl)) {
         err += F(" / TLS: ");

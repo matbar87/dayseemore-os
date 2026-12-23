@@ -210,6 +210,7 @@ tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uru
 tools/test_boot/             testy bootloadera: zanik zasilania przy każdej operacji na flash, na PC i w QEMU (run.sh)
 tools/test_cards/            testy gotowych kart na atrapach usług Google (node test.js)
 tools/test_modules/          testy modułów na PC: przepisy, gotowe dane, karty Google (run.sh)
+tools/test_tls/              test HTTPS: klient z urządzenia i prawdziwe serwery, na PC (run.sh live)
 tools/test_panel/            testy panelu w przeglądarce z udawanym urządzeniem i Store (run.sh)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania

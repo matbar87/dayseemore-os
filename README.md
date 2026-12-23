@@ -217,6 +217,7 @@ tools/test_web_form/         multipart form test: the core's web server running 
 tools/test_boot/             bootloader tests: a power cut at every flash operation, on a PC and in QEMU (run.sh)
 tools/test_cards/            tests of the ready-made cards on simulated Google services (node test.js)
 tools/test_modules/          module tests on a PC: recipes, ready data, Google cards (run.sh)
+tools/test_tls/              HTTPS test: the client of the device and real servers, on a PC (run.sh live)
 tools/test_panel/            tests of the web panel in a browser with a simulated device and Store (run.sh)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/

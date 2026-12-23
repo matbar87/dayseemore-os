@@ -125,8 +125,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.10.0 | ≈612 000 (`.gz`: ≈430 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.10.0 (dopóki ma ≤ 614 400) | 434 176 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
+| Nasz firmware 0.10.1 | ≈614 000 (`.gz`: ≈432 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.10.1 (dopóki ma ≤ 614 400) | 434 176 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816). Z naszym bootloaderem: całe wolne miejsce w LittleFS |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -141,6 +141,8 @@ Wnioski:
   i krzywe eliptyczne w TLS (skrypty Google używają RSA) zastąpił własny, mniejszy kod albo nic.
 * Czego nie musi być w obrazie, tego w nim nie ma: panel leży w pamięci plików, kolory motywów w panelu, moduły ze Store to krótkie
   opisy, a `sscanf` z biblioteki C (3 KB, potrzebne tylko do odczytu strefy czasowej) zastępuje `tz_scan.cpp`.
+* HTTPS zna tylko wymianę kluczy RSA. GitHub i Google ją przyjmują, ale coraz więcej serwerów wymaga ECDHE. Szyfr AES-GCM, bez którego
+  GitHub odrzuca połączenie, dodaje `tls_gcm.cpp` (2,5 KB).
 * Panel w pamięci plików jest sprawdzany (rozmiar i MD5 zapisane w firmware). Gdy go nie ma albo jest z innej wersji,
   pod adresem `/` działa mała strona z obrazu firmware, która go pobiera. Aktualizacja nigdy nie zależy od panelu.
 * **Z oryginału wgrywamy wyłącznie `.bin.gz`** (surowy `.bin` przekracza 536 576 B). Największe pozycje w obrazie:
@@ -202,6 +204,8 @@ Gotowe i sprawdzone w tym środowisku:
 * położenie obrazu (od 0.8.1): kod ekranu z urządzenia (`canvas_tft.cpp`) na udawanym ST7789, dla każdej wartości
   suwaka – podgląd jest równy widocznej części ekranu piksel w piksel, pierścień ma 3 px od każdej krawędzi, a pierścień
   i treść nawzajem się nie zamazują (`tools/sim/test_matrix.cpp`),
+* HTTPS: prawdziwy klient z rdzenia i BearSSL łączą się na PC z lokalnym serwerem każdym szyfrem osobno oraz z GitHubem i Frankfurterem
+  (`tools/test_tls/run.sh live`),
 * terminy z cyklicznością (`schedule.cpp`), mDNS, pakiety MQTT i wyliczanie deszczu: testy jednostkowe (`tools/sim/test.sh`),
 * karty, powiadomienia, deszcz, MQTT (prawdziwy broker Mosquitto): właściwy kod firmware uruchomiony na PC w emulatorze
   rdzenia ESP8266,
