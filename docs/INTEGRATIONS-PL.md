@@ -43,6 +43,8 @@ function karty() {
 Potem uruchom **autoryzuj** (gdy funkcja używa nowych usług Google), wdróż nową wersję i włącz
 **Własne karty → Pobieraj karty ze skryptu Google**.
 
+Gotowe karty (cena prądu, ostrzeżenia IMGW, pranie, szyby, niedziele handlowe…): [CARDS-PL.md](CARDS-PL.md).
+
 ## Powiadomienia
 
 ```bash

@@ -50,7 +50,7 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
   chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
 * **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
-  an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
+  an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), ready-made cards: [docs/CARDS.md](docs/CARDS.md),
 * **notifications** from a phone, a script or Home Assistant: a short full-screen message with a duration and priority,
 * **[Android app](android/README.md)** ([download the APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
   finds the devices on the network, live preview, timer, stopwatch and Pomodoro with their settings, messages on the
@@ -193,7 +193,7 @@ build.sh                     build with settings matching the stock firmware (4M
 release/                     current firmware (.bin.gz, checksums, check_image report) and the install guide
 android/                     Dayseemore App for Android phones (Kotlin)
 tools/get_stock.sh           downloads and verifies the original firmware from the vendor (not redistributed here)
-docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT); Polish versions: *-PL.md
+docs/                        ANALYSIS.md (stock firmware analysis), CALENDAR.md (Google setup), INTEGRATIONS.md (cards, notifications, MQTT), CARDS.md (ready-made cards); Polish versions: *-PL.md
 ```
 
 ## Licence and disclaimer

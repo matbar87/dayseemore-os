@@ -50,7 +50,7 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
-  albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
+  albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md), gotowe karty: [docs/CARDS-PL.md](docs/CARDS-PL.md),
 * **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
 * **[aplikacja na Androida](android/README-PL.md)** ([pobierz APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
   znajduje urządzenia w sieci, podgląd na żywo, minutnik, stoper i Pomodoro z ustawieniami, wiadomości na ekran,
@@ -185,7 +185,7 @@ build.sh                     budowanie z ustawieniami zgodnymi z oryginałem (4M
 release/                     aktualny firmware (.bin.gz, sumy, wynik check_image) i instrukcja instalacji
 android/                     Dayseemore App na telefony z Androidem (Kotlin)
 tools/get_stock.sh           pobiera i sprawdza oryginalny firmware od producenta (nie jest tu rozpowszechniany)
-docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT); wersje polskie: *-PL.md
+docs/                        ANALYSIS.md (analiza oryginału), CALENDAR.md (Google), INTEGRATIONS.md (karty, powiadomienia, MQTT), CARDS.md (gotowe karty); wersje polskie: *-PL.md
 ```
 
 ## Licencja i zastrzeżenia

@@ -43,6 +43,8 @@ function karty() {
 Then run **autoryzuj** (when the function uses new Google services), deploy a new version and turn on
 **Custom cards → Fetch cards from the Google script**.
 
+Ready-made cards (power price, weather warnings, laundry, frost, trading Sundays…): [CARDS.md](CARDS.md).
+
 ## Notifications
 
 ```bash
