@@ -249,7 +249,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <div id="tzBox" hidden><label>POSIX TZ</label><input id="tz" placeholder="CET-1CEST,M3.5.0,M10.5.0/3"></div>
     </div>
     <label class="check"><input type="checkbox" id="show_ip">Pokazuj adres panelu na zmianę z datą</label>
-    <div class="btns"><button class="pri" data-save="tz,show_ip">Zapisz</button><span class="msg"></span></div>
+    <label class="check"><input type="checkbox" id="show_qr">Pokazuj kod QR do panelu po starcie i powrocie Wi-Fi</label>
+    <div class="btns"><button class="pri" data-save="tz,show_ip,show_qr">Zapisz</button><span class="msg"></span></div>
     <p class="note">Czas ustawia się sam z internetu, także letni i zimowy.</p>
   </div>
 </section>
@@ -709,7 +710,7 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Dane: Open-Meteo i CAMS.':'Data: Open-Meteo and CAMS.',
 'Czas na urządzeniu':'Device time','Ustawienia':'Settings','Strefa czasowa':'Time zone',
 'Polska (Europe/Warsaw)':'Poland (Europe/Warsaw)','Wielka Brytania':'United Kingdom','Europa Wschodnia (EET)':'Eastern Europe (EET)','Inna (POSIX TZ)…':'Other (POSIX TZ)…',
-'Pokazuj adres panelu na zmianę z datą':'Alternate the date with the panel address',
+'Pokazuj kod QR do panelu po starcie i powrocie Wi-Fi':'Show the panel QR code at start-up and when Wi-Fi returns','Pokazuj adres panelu na zmianę z datą':'Alternate the date with the panel address',
 'Czas ustawia się sam z internetu, także letni i zimowy.':'Time is set from the internet, including daylight saving.',
 'Pokaż na ekranie':'Show on screen','Tryb':'Mode','Odliczanie':'Countdown','Planowany start':'Scheduled start','Do terminu':'Until a date',
 'Czas (godz. : min : s)':'Duration (h : min : s)','Termin':'Date and time','Start odliczania':'Countdown start','Powtarzaj':'Repeat','Długość alarmu (s)':'Alarm length (s)',

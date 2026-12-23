@@ -31,6 +31,7 @@ struct Settings {
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBrightness = 10;  // minuty od północy, %
   bool nightClock = false;    // w godzinach nocnych zamiast rotacji: duży ciemnoczerwony zegar
   bool showIp = true;         // IP na zmianę z datą
+  bool showQr = true;         // kod QR z adresem panelu po starcie i po powrocie Wi-Fi
   // Pogoda
   String city;
   float lat = NAN, lon = NAN;

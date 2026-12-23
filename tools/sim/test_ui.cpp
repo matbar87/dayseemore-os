@@ -206,6 +206,15 @@ void network() {
   qr(3, "QR z nowym adresem po przerwie");
   run(11);
   qr(0, "QR z adresem znika po 10 s");
+  // Wyłączony w panelu: bez kodu z adresem, ale kod sieci urządzenia nadal pomaga się połączyć.
+  settings.showQr = false;
+  wifi(false, true);
+  with = 0;
+  for (int i = 0; i < 120; i++) run(1), with += qrShown() == 1;
+  check(with > 20, "QR sieci mimo wyłączonego QR panelu", with);
+  wifi(true, false);
+  run(1);
+  qr(0, "wyłączony QR panelu");
 }
 }  // namespace
 

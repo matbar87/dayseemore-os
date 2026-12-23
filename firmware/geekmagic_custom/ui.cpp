@@ -200,7 +200,7 @@ bool nightClock() {
 }
 
 // Kiedy pokazać kod QR zamiast ekranu. Pierwsza konfiguracja (jeszcze ani razu nie było sieci): cały czas;
-// przerwa w sieci: co chwilę na zmianę z ekranami; po połączeniu: 10 s, a bez ustawionego miejsca do 3 minut.
+// przerwa w sieci: co chwilę na zmianę z ekranami; po połączeniu (można wyłączyć): 10 s, a bez ustawionego miejsca do 3 min.
 int wantQr(int net) {
   static bool online = false;                // od startu było połączenie
   static bool lost = false, panel = false;   // działa punkt dostępowy; widać adres panelu...
@@ -208,11 +208,11 @@ int wantQr(int net) {
   const uint32_t now = millis();
   if (net != 2) {
     if (net == 1) {
-      if (!online || (lost && now - lostMs > 60000UL)) panel = settings.showIp || !settings.locationSet(), panelMs = now;
+      if (!online || (lost && now - lostMs > 60000UL)) panel = true, panelMs = now;
       online = true;
       lost = false;
     }
-    if (held || now - panelMs > (settings.locationSet() ? 10000UL : 180000UL)) panel = false;
+    if (held || !settings.showQr || now - panelMs > (settings.locationSet() ? 10000UL : 180000UL)) panel = false;
     return panel ? 3 : 0;
   }
   panel = false;

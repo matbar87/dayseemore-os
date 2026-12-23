@@ -54,6 +54,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"night_brt", T_INT, 0, &settings.nightBrightness, 0, 100},
     {"night_clock", T_BOOL, 0, &settings.nightClock, 0, 1},
     {"show_ip", T_BOOL, 0, &settings.showIp, 0, 1},
+    {"show_qr", T_BOOL, 0, &settings.showQr, 0, 1},
     {"city", T_STR, 0, &settings.city, 0, 0},
     {"lat", T_FLOAT, 0, &settings.lat, -90, 90},
     {"lon", T_FLOAT, 0, &settings.lon, -180, 180},

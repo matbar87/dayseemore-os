@@ -82,7 +82,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   would leave no way back,
 * protection against requests from other sites (Origin/Host header checks) and an optional panel password,
 * **QR codes instead of typing addresses**: with no Wi-Fi the screen shows a code that joins the `GeekMagic-Setup` network
-  and then one that opens the panel (http://192.168.4.1); once connected to your Wi-Fi, a code with the new address,
+  and then one that opens the panel (http://192.168.4.1); once connected to your Wi-Fi, a code with the new address
+  (for 10 s, can be turned off in the panel: Clock),
 * rescue mode after repeated crashes or 4 quick power cycles (then without the panel password,
   in case it was forgotten); if crashes continue there too – deep mode without the file system and settings,
 * backups: `/backup/flash.bin` (all 4 MB) and `/backup/fs.bin` (LittleFS),

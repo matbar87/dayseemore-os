@@ -82,7 +82,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   Rozpoznaje oryginał GeekMagic, sam kompresuje za duże obrazy i blokuje obrazy, po których nie byłoby powrotu,
 * ochrona przed żądaniami z obcych stron (sprawdzanie nagłówków Origin/Host) i opcjonalne hasło panelu,
 * **kody QR zamiast wpisywania adresów**: bez WiFi ekran pokazuje kod łączący z siecią `GeekMagic-Setup`, a potem kod
-  otwierający panel (http://192.168.4.1); po połączeniu z domową siecią – kod z nowym adresem,
+  otwierający panel (http://192.168.4.1); po połączeniu z domową siecią – kod z nowym adresem
+  (przez 10 s, można wyłączyć w panelu: Zegar),
 * tryb ratunkowy po powtarzających się awariach lub 4 szybkich włączeniach zasilania (wtedy bez hasła panelu,
   gdyby zostało zapomniane); gdy awarie trwają także w nim – tryb głęboki bez systemu plików i ustawień,
 * kopie zapasowe: `/backup/flash.bin` (całe 4 MB) i `/backup/fs.bin` (LittleFS),
