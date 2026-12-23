@@ -31,10 +31,13 @@ static void render(const char* out, const ScreenState& s, const Theme& t0) {
   printf("%s\n", out);
 }
 
+// Dane przykładowe w języku podglądu.
+static const char* L(const char* pl, const char* en) { return Lang::pl ? pl : en; }
+
 int main(int argc, char** argv) {
   const std::string dir = argc > 1 ? argv[1] : ".";
   auto path = [&](const char* n) { return dir + "/" + n + ".ppm"; };
-  // Język: SIM_LANG=en (domyślnie polski - podglądy w docs/img są do polskiego README).
+  // Język: SIM_LANG=en (domyślnie polski - arkusze w docs/img są osobne dla obu README).
   Lang::pl = !(getenv("SIM_LANG") && strcmp(getenv("SIM_LANG"), "en") == 0);
   // Wygląd: SIM_STYLE=pole (domyślnie obwód), SIM_WX=1 - pogoda z wszystkimi danymi naraz.
   Screen::style.field = getenv("SIM_STYLE") && !strcmp(getenv("SIM_STYLE"), "pole");
@@ -50,7 +53,7 @@ int main(int argc, char** argv) {
 
   ScreenState s;
   s.timeValid = true; s.hour = 14; s.minute = 37; s.wday = 4; s.mday = 17; s.mon = 11;
-  s.ip = "192.168.1.23"; s.city = "Kraków"; s.locationSet = true; s.wx = &w;
+  s.ip = "192.168.1.23"; s.city = L("Kraków", "London"); s.locationSet = true; s.wx = &w;
 
   render(path("01_granat_pochmurno").c_str(), s, preset("Granat"));
   s.page = 1;
@@ -67,7 +70,7 @@ int main(int argc, char** argv) {
   sunny.humidity = 41; sunny.wind = 8; sunny.windDir = 90; sunny.pressure = 1019; sunny.aqi = 14;
   sunny.popToday = 5; sunny.sunrise = 4 * 60 + 33; sunny.sunset = 21 * 60 + 1;
   ScreenState s2 = s; s2.wx = &sunny; s2.hour = 12; s2.minute = 5; s2.wday = 3; s2.mday = 1; s2.mon = 6;
-  s2.city = "Gdańsk";
+  s2.city = L("Gdańsk", "Lisbon");
   render(path("03_las_slonecznie").c_str(), s2, preset("Las"));
   sunny.uvMax = 7.4f;
   s2.page = 1;
@@ -76,23 +79,23 @@ int main(int argc, char** argv) {
   WeatherData rain = w;
   rain.temp = 9.8f; rain.feels = 6.1f; rain.tmin = 7.0f; rain.tmax = 11.4f; rain.code = 63; rain.humidity = 96;
   rain.wind = 31; rain.windDir = 300; rain.pressure = 998; rain.aqi = 55; rain.popToday = 100;
-  ScreenState s3 = s; s3.wx = &rain; s3.city = "Wrocław"; s3.wday = 3; s3.mday = 30; s3.mon = 8;
+  ScreenState s3 = s; s3.wx = &rain; s3.city = L("Wrocław", "Dublin"); s3.wday = 3; s3.mday = 30; s3.mon = 8;
   render(path("04_grafit_deszcz").c_str(), s3, preset("Grafit"));
 
   WeatherData storm = w;
   storm.temp = 22.0f; storm.feels = 24.0f; storm.tmin = 18; storm.tmax = 31; storm.code = 95; storm.isDay = false;
   storm.aqi = 71; storm.humidity = 78; storm.wind = 44; storm.windDir = 160;
-  ScreenState s4 = s; s4.wx = &storm; s4.hour = 22; s4.minute = 48; s4.city = "Poznań";
+  ScreenState s4 = s; s4.wx = &storm; s4.hour = 22; s4.minute = 48; s4.city = L("Poznań", "Berlin");
   render(path("05_zmierzch_burza_noc").c_str(), s4, preset("Zmierzch"));
 
   WeatherData snow = w;
   snow.temp = -11; snow.feels = -18; snow.tmin = -15; snow.tmax = -9; snow.code = 73; snow.aqi = 95; snow.wind = 18; snow.popToday = 100;
-  ScreenState s5 = s; s5.page = 2; s5.wx = &snow; s5.city = "Zakopane"; s5.hour = 8; s5.minute = 2;
+  ScreenState s5 = s; s5.page = 2; s5.wx = &snow; s5.city = L("Zakopane", "Oslo"); s5.hour = 8; s5.minute = 2;
   render(path("06_jasny_snieg").c_str(), s5, preset("Jasny"));
 
   WeatherData clearNight = w;
   clearNight.code = 1; clearNight.isDay = false; clearNight.aqi = -1; clearNight.uvMax = 1;
-  ScreenState s6 = s; s6.wx = &clearNight; s6.hour = 23; s6.minute = 11; s6.city = "Szczebrzeszyn";
+  ScreenState s6 = s; s6.wx = &clearNight; s6.hour = 23; s6.minute = 11; s6.city = L("Szczebrzeszyn", "San Francisco");
   render(path("07_bursztyn_noc_bez_aqi").c_str(), s6, preset("Bursztyn"));
 
   ScreenState ap; ap.timeValid = false; ap.ip = "192.168.4.1"; ap.apSsid = "GeekMagic-Setup";
@@ -103,7 +106,7 @@ int main(int argc, char** argv) {
 
   // Minutnik ręczny w trakcie, do terminu (cyklicznie), stoper, oczekiwanie na start, alarm
   {
-    TimerView tv; tv.active = true; tv.remaining = 4 * 60 + 59; tv.total = 10 * 60;
+    TimerView tv; tv.name = L("Minutnik", "Timer"); tv.active = true; tv.remaining = 4 * 60 + 59; tv.total = 10 * 60;
     snprintf(tv.status, sizeof tv.status, Lang::pl ? "Odliczanie" : "Counting down");
     snprintf(tv.info, sizeof tv.info, Lang::pl ? "ustawiono 00:10:00" : "set to 00:10:00");
     Shot c; Screen::drawTimer(c, s, tv, preset("Granat"), true);
@@ -157,18 +160,18 @@ int main(int argc, char** argv) {
       e.color = col;
     };
     CalendarData a; a.configured = a.valid = true;
-    ev(a, "Urodziny Ani", 0, 0, 0, 0, 0xF472B6, true);
-    ev(a, "Spotkanie zespołu w sprawie budżetu na przyszły rok", 14, 0, 15, 30, 0x60A5FA);
-    ev(a, "Trening", 17, 0, 18, 0, 0x34D399);
-    ev(a, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
+    ev(a, L("Urodziny Ani", "Anna's birthday"), 0, 0, 0, 0, 0xF472B6, true);
+    ev(a, L("Spotkanie zespołu w sprawie budżetu na przyszły rok", "Team meeting about next year's budget"), 14, 0, 15, 30, 0x60A5FA);
+    ev(a, L("Trening", "Workout"), 17, 0, 18, 0, 0x34D399);
+    ev(a, L("Kolacja u rodziców", "Dinner with parents"), 19, 30, 21, 0, 0xFBBF24);
     Shot c1; Screen::drawCalendar(c1, s, a, now, preset("Granat"), true);
     c1.writePpm(path("17_kalendarz_teraz").c_str());
 
     CalendarData b; b.configured = b.valid = true;
-    ev(b, "Dentysta", 15, 10, 15, 40, 0xF87171);
-    ev(b, "Odebrać paczkę", 16, 0, 16, 15, 0x60A5FA);
-    ev(b, "Trening", 17, 0, 18, 0, 0x34D399);
-    ev(b, "Kolacja u rodziców", 19, 30, 21, 0, 0xFBBF24);
+    ev(b, L("Dentysta", "Dentist"), 15, 10, 15, 40, 0xF87171);
+    ev(b, L("Odebrać paczkę", "Pick up the parcel"), 16, 0, 16, 15, 0x60A5FA);
+    ev(b, L("Trening", "Workout"), 17, 0, 18, 0, 0x34D399);
+    ev(b, L("Kolacja u rodziców", "Dinner with parents"), 19, 30, 21, 0, 0xFBBF24);
     ev(b, "Serial", 21, 0, 22, 0, 0xA78BFA);
     Shot c2; Screen::drawCalendar(c2, s, b, now, preset("Las"), true);
     c2.writePpm(path("18_kalendarz_za_chwile").c_str());
@@ -183,7 +186,7 @@ int main(int argc, char** argv) {
 
     // Wydarzenie wielodniowe: od wczoraj 9:00 do jutra 17:00 (o 20:58 dziś).
     CalendarData md; md.configured = md.valid = true;
-    ev(md, "Wyjazd służbowy", 0, 0, 0, 0, 0x60A5FA);
+    ev(md, L("Wyjazd służbowy", "Business trip"), 0, 0, 0, 0, 0x60A5FA);
     md.ev[0].start = day - 86400 + 9 * 3600;
     md.ev[0].end = day + 86400 + 17 * 3600;
     ev(md, "Kolacja", 21, 30, 22, 30, 0xFBBF24);
@@ -197,7 +200,7 @@ int main(int argc, char** argv) {
 
     // Długi komunikat błędu (zawijany)
     CalendarData er; er.configured = true;
-    snprintf(er.error, sizeof er.error, "awaria pobierania (brak pamięci?), ponowię za 10 min");
+    snprintf(er.error, sizeof er.error, "%s", L("awaria pobierania (brak pamięci?), ponowię za 10 min", "download failed (out of memory?), retrying in 10 min"));
     Shot c7; Screen::drawCalendar(c7, s, er, now, preset("Granat"), true);
     c7.writePpm(path("26_kalendarz_blad").c_str());
 
@@ -211,7 +214,7 @@ int main(int argc, char** argv) {
     Shot n3; Screen::drawNextEvent(n3, s3, b, now2, preset("Grafit"), true);
     n3.writePpm(path("29_nastepne_za_6min").c_str());
     CalendarData og; og.configured = og.valid = true;
-    ev(og, "Spotkanie zespołu", 14, 0, 15, 30, 0x60A5FA);
+    ev(og, L("Spotkanie zespołu", "Team meeting"), 14, 0, 15, 30, 0x60A5FA);
     Shot n4; Screen::drawNextEvent(n4, s, og, now, preset("Jasny"), true);
     n4.writePpm(path("30_nastepne_trwa").c_str());
   }
@@ -237,12 +240,12 @@ int main(int argc, char** argv) {
   // Gmail, powietrze, kursy NBP
   {
     MailData m; m.valid = true; m.unread = 74452; m.today = 3; m.count = 3;
-    snprintf(m.m[0].from, sizeof m.m[0].from, "Jan Kowalski");
-    snprintf(m.m[0].subj, sizeof m.m[0].subj, "Faktura za grudzień – prośba o akceptację do piątku");
-    snprintf(m.m[1].from, sizeof m.m[1].from, "Allegro");
-    snprintf(m.m[1].subj, sizeof m.m[1].subj, "Twoja paczka jest w drodze");
-    snprintf(m.m[2].from, sizeof m.m[2].from, "Zespół projektu SmallTV");
-    snprintf(m.m[2].subj, sizeof m.m[2].subj, "Re: spotkanie w czwartek");
+    snprintf(m.m[0].from, sizeof m.m[0].from, "%s", L("Jan Kowalski", "John Smith"));
+    snprintf(m.m[0].subj, sizeof m.m[0].subj, "%s", L("Faktura za grudzień – prośba o akceptację do piątku", "December invoice – please approve by Friday"));
+    snprintf(m.m[1].from, sizeof m.m[1].from, "%s", L("Allegro", "Amazon"));
+    snprintf(m.m[1].subj, sizeof m.m[1].subj, "%s", L("Twoja paczka jest w drodze", "Your parcel is on its way"));
+    snprintf(m.m[2].from, sizeof m.m[2].from, "%s", L("Zespół projektu SmallTV", "SmallTV project team"));
+    snprintf(m.m[2].subj, sizeof m.m[2].subj, "%s", L("Re: spotkanie w czwartek", "Re: meeting on Thursday"));
     Shot c1; Screen::drawMail(c1, s, m, true, preset("Granat"), true);
     c1.writePpm(path("35_gmail").c_str());
     MailData e; snprintf(e.error, sizeof e.error, Lang::pl ? "zaktualizuj skrypt (instrukcja w panelu)" : "update the script (see the panel)");
@@ -312,11 +315,11 @@ int main(int argc, char** argv) {
     const long long now = 1797600000LL;  // czw. 17 gru 2026 ok. 14:40 (sim: czas lokalny = UTC)
     TasksData td;
     td.valid = true; td.open = 9; td.overdue = 2; td.today = 3; td.count = 4;
-    snprintf(td.items[0].title, sizeof td.items[0].title, "Zapłacić rachunek za prąd"); td.items[0].overdue = true;
-    snprintf(td.items[1].title, sizeof td.items[1].title, "Oddać książki do biblioteki miejskiej"); td.items[1].overdue = true;
-    snprintf(td.items[2].title, sizeof td.items[2].title, "Kupić prezenty"); td.items[2].overdue = false;
-    snprintf(td.items[3].title, sizeof td.items[3].title, "Zadzwonić do mamy"); td.items[3].overdue = false;
-    snprintf(td.nextTitle, sizeof td.nextTitle, "Przegląd auta"); td.nextDue = now + 3 * 86400;
+    snprintf(td.items[0].title, sizeof td.items[0].title, "%s", L("Zapłacić rachunek za prąd", "Pay the electricity bill")); td.items[0].overdue = true;
+    snprintf(td.items[1].title, sizeof td.items[1].title, "%s", L("Oddać książki do biblioteki miejskiej", "Return books to the city library")); td.items[1].overdue = true;
+    snprintf(td.items[2].title, sizeof td.items[2].title, "%s", L("Kupić prezenty", "Buy presents")); td.items[2].overdue = false;
+    snprintf(td.items[3].title, sizeof td.items[3].title, "%s", L("Zadzwonić do mamy", "Call mum")); td.items[3].overdue = false;
+    snprintf(td.nextTitle, sizeof td.nextTitle, "%s", L("Przegląd auta", "Car service")); td.nextDue = now + 3 * 86400;
     Shot c1; Screen::drawTasks(c1, s, td, true, now, preset("Granat"), true);
     c1.writePpm(path("41_zadania").c_str());
     TasksData te; te.valid = true; te.open = 4;
@@ -325,10 +328,10 @@ int main(int argc, char** argv) {
 
     ReminderView rv;
     rv.count = 4; rv.flash = false;
-    rv.it[0].name = "Leki - witamina D i magnez"; rv.it[0].pending = true; rv.it[0].when = now - 600;
-    rv.it[1].name = "Podlać storczyki"; rv.it[1].pending = false; rv.it[1].when = now + 3600 * 5;
-    rv.it[2].name = "Wynieść śmieci"; rv.it[2].pending = false; rv.it[2].when = now + 86400;
-    rv.it[3].name = "Opłacić czynsz"; rv.it[3].pending = false; rv.it[3].when = now + 86400 * 9;
+    rv.it[0].name = L("Leki - witamina D i magnez", "Pills - vitamin D and zinc"); rv.it[0].pending = true; rv.it[0].when = now - 600;
+    rv.it[1].name = L("Podlać storczyki", "Water the orchids"); rv.it[1].pending = false; rv.it[1].when = now + 3600 * 5;
+    rv.it[2].name = L("Wynieść śmieci", "Take out the trash"); rv.it[2].pending = false; rv.it[2].when = now + 86400;
+    rv.it[3].name = L("Opłacić czynsz", "Pay the rent"); rv.it[3].pending = false; rv.it[3].when = now + 86400 * 9;
     Shot c3; Screen::drawReminders(c3, s, rv, now, preset("Granat"), true);
     c3.writePpm(path("43_przypomnienie").c_str());
     rv.flash = true;
@@ -366,8 +369,8 @@ int main(int argc, char** argv) {
   // Własne karty, powiadomienia, deszcz na 2 godziny, zegar nocny
   {
     CardData d;
-    snprintf(d.title, sizeof d.title, "Prąd teraz"); snprintf(d.value, sizeof d.value, "42");
-    snprintf(d.unit, sizeof d.unit, "gr/kWh"); snprintf(d.text, sizeof d.text, "najtaniej do 16:00");
+    snprintf(d.title, sizeof d.title, "%s", L("Prąd teraz", "Power price now")); snprintf(d.value, sizeof d.value, "42");
+    snprintf(d.unit, sizeof d.unit, "%s", L("gr/kWh", "c/kWh")); snprintf(d.text, sizeof d.text, "%s", L("najtaniej do 16:00", "cheapest until 16:00"));
     const int h[24] = {22, 20, 18, 17, 17, 20, 34, 48, 52, 44, 34, 24, 18, 14, 16, 24, 38, 58, 66, 60, 48, 38, 30, 26};
     d.n = 24; d.mark = 14;
     for (int i = 0; i < 24; i++) { d.bar[i] = h[i] * 255 / 66; if (h[i] > 45) d.warm |= 1u << i; }
@@ -377,24 +380,24 @@ int main(int argc, char** argv) {
     card("60_karta_wykres", &d, "Granat");
     card("60b_karta_wykres_jasny", &d, "Jasny");
     CardData b;
-    snprintf(b.title, sizeof b.title, "Temperatura w salonie"); snprintf(b.value, sizeof b.value, "21,5"); snprintf(b.unit, sizeof b.unit, "°C");
-    snprintf(b.text, sizeof b.text, "wilgotność 48%%, okno otwarte od 20 minut");
+    snprintf(b.title, sizeof b.title, "%s", L("Temperatura w salonie", "Living room temperature")); snprintf(b.value, sizeof b.value, "21,5"); snprintf(b.unit, sizeof b.unit, "°C");
+    snprintf(b.text, sizeof b.text, "%s", L("wilgotność 48%, okno otwarte od 20 minut", "humidity 48%, window open for 20 minutes"));
     card("61_karta_bez_wykresu", &b, "Jasny");
     CardData g;
-    snprintf(g.title, sizeof g.title, "Garaż"); snprintf(g.value, sizeof g.value, "Otwarty"); snprintf(g.text, sizeof g.text, "od 12 minut");
+    snprintf(g.title, sizeof g.title, "%s", L("Garaż", "Garage")); snprintf(g.value, sizeof g.value, "%s", L("Otwarty", "Open")); snprintf(g.text, sizeof g.text, "%s", L("od 12 minut", "for 12 minutes"));
     card("62_karta_slowo", &g, "Las");
-    d.n = 7; d.mark = 6; d.warm = 0; d.text[0] = 0; snprintf(d.title, sizeof d.title, "Kroki"); snprintf(d.value, sizeof d.value, "8 421"); d.unit[0] = 0;
+    d.n = 7; d.mark = 6; d.warm = 0; d.text[0] = 0; snprintf(d.title, sizeof d.title, "%s", L("Kroki", "Steps")); snprintf(d.value, sizeof d.value, "8 421"); d.unit[0] = 0;
     card("63_karta_7_slupkow", &d, "Bursztyn");
     card("64_karta_brak", nullptr, "Zmierzch");
 
-    NoticeView v; v.title = "Pralka"; v.text = "Pranie gotowe"; v.from = "Home Assistant"; v.left = 30;
+    NoticeView v; v.title = L("Pralka", "Washing machine"); v.text = L("Pranie gotowe", "Laundry is done"); v.from = "Home Assistant"; v.left = 30;
     auto note = [&](const char* n, const char* th) {
       Shot c; Screen::drawNotice(c, s, v, preset(th), true); c.writePpm(path(n).c_str());
     };
     note("65_powiadomienie", "Granat");
-    v.high = true; v.title = "Czujnik dymu"; v.text = "Wykryto dym w kuchni. Sprawdź kuchenkę i otwórz okno, zanim włączy się alarm."; v.ago = 130; v.left = 170;
+    v.high = true; v.title = L("Czujnik dymu", "Smoke detector"); v.text = L("Wykryto dym w kuchni. Sprawdź kuchenkę i otwórz okno, zanim włączy się alarm.", "Smoke in the kitchen. Check the stove and open a window before the alarm goes off."); v.ago = 130; v.left = 170;
     note("66_powiadomienie_wazne", "Jasny");
-    v.high = false; v.title = ""; v.text = "Kolacja za 10 minut"; v.from = "telefon"; v.ago = 0; v.left = 12;
+    v.high = false; v.title = ""; v.text = L("Kolacja za 10 minut", "Dinner in 10 minutes"); v.from = L("telefon", "phone"); v.ago = 0; v.left = 12;
     note("67_powiadomienie_krotkie", "Grafit");
 
     RainData r; r.valid = true; r.start = 1000000;

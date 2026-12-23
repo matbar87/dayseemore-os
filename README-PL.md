@@ -50,7 +50,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
 * **kursy walut NBP** (tabela A, w złotych; domyślnie EUR, GBP, USD i złoto) z wykresem 30 notowań –
   pobierane po starcie oraz w dni robocze o 12:20 i 13:20 (NBP publikuje raz dziennie),
 * **własne karty**: do 6 własnych ekranów (tytuł, duża wartość, opis, wykres) zasilanych Twoim skryptem Google
-  albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md), gotowe karty: [docs/CARDS-PL.md](docs/CARDS-PL.md),
+  albo zapytaniem HTTP – bez zmiany firmware, instrukcja: [docs/INTEGRATIONS-PL.md](docs/INTEGRATIONS-PL.md),
+  oraz **[23 gotowe karty](docs/CARDS-PL.md)** do wklejenia w skrypcie: wywóz śmieci, paczki, rachunki, budżet, odjazdy, pranie, cena prądu…
 * **powiadomienia** z telefonu, skryptu albo Home Assistant: krótki komunikat na cały ekran z czasem i ważnością,
 * **[aplikacja na Androida](android/README-PL.md)** ([pobierz APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
   znajduje urządzenia w sieci, podgląd na żywo, minutnik, stoper i Pomodoro z ustawieniami, wiadomości na ekran,
@@ -173,10 +174,13 @@ firmware/geekmagic_custom/   kod firmware:
   st7789.cpp, mdns.cpp         własny sterownik ekranu i nazwa .local (mniejsze niż biblioteki)
 web/panel.html               panel WWW -> build/panel.gz, trzymany w pamięci plików urządzenia (nie w obrazie firmware)
 web/update.html              strona /update i instalacja panelu, w obrazie firmware (web_update.h; tools/make_web.py)
+web/calendar_apps_script.gs  skrypt Google Apps Script (panel wstawia token i włączone usługi)
+examples/                    gotowe własne karty do skryptu: karty*.gs po polsku, cards*.gs po angielsku
 fonts/, tools/make_fonts.py  czcionka Barlow (OFL) -> własny kompaktowy format GMF (RLE, 4-bit alfa) z polskimi znakami (fonts.cpp),
                              rysowany przez font_render.cpp (wspólny z symulatorem)
 tools/sim/                   symulator ekranu na PC (render.sh -> docs/img/) i testy (test.sh)
 tools/test_web_form/         test formularzy multipart: serwer WWW z rdzenia uruchomiony na PC (run.sh)
+tools/test_cards/            testy gotowych kart na atrapach usług Google (node test.js)
 tools/check_image.py         walidacja obrazu i budżetu OTA przed wgraniem
 tools/setup_toolchain.sh     instalacja środowiska budowania
 tools/update_release.sh      kopiowanie zbudowanego obrazu do release/

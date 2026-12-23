@@ -15,9 +15,9 @@ Detailed analysis of the stock firmware, flash map, size budget and risks: **[do
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
-![Screens, Ring style](docs/img/podglad_ekranow.png)
+![Screens, Ring style](docs/img/screens_ring.png)
 
-![Screens, Field style](docs/img/podglad_pole.png)
+![Screens, Field style](docs/img/screens_field.png)
 
 ## Features
 
@@ -50,7 +50,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 * **NBP exchange rates** (Polish central bank, table A, in PLN; EUR, GBP, USD and gold by default) with a
   chart of the last 30 quotes – fetched at boot and on workdays at 12:20 and 13:20 (NBP publishes once a day),
 * **custom cards**: up to 6 screens of your own (title, big value, description, chart) fed by your Google script or
-  an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md), ready-made cards: [docs/CARDS.md](docs/CARDS.md),
+  an HTTP request – without changing the firmware, guide: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md),
+  and **[22 ready-made cards](docs/CARDS.md)** to paste into the script: trash collection, parcels, bills, budget, departures, laundry, weather warnings…
 * **notifications** from a phone, a script or Home Assistant: a short full-screen message with a duration and priority,
 * **[Android app](android/README.md)** ([download the APK](https://github.com/matbar87/dayseemore-os/releases/download/app/dayseemore-app.apk)):
   finds the devices on the network, live preview, timer, stopwatch and Pomodoro with their settings, messages on the
@@ -181,10 +182,12 @@ firmware/geekmagic_custom/   firmware code:
 web/panel.html               web panel -> build/panel.gz, kept in the device's file system (not in the firmware image)
 web/update.html              /update page and panel installer, inside the firmware image (web_update.h; tools/make_web.py)
 web/calendar_apps_script.gs  the Google Apps Script (the panel inserts the token and the enabled services)
+examples/                    ready-made custom cards for the script: cards*.gs in English, karty*.gs in Polish
 fonts/, tools/make_fonts.py  Barlow font (OFL) -> compact GMF format (RLE, 4-bit alpha) with Polish characters (fonts.cpp),
                              drawn by font_render.cpp (shared with the simulator)
 tools/sim/                   PC screen simulator (render.sh -> docs/img/) and tests (test.sh)
 tools/test_web_form/         multipart form test: the core's web server running on a PC (run.sh)
+tools/test_cards/            tests of the ready-made cards on simulated Google services (node test.js)
 tools/check_image.py         image and OTA budget validation before flashing
 tools/update_release.sh      copies the built image into release/
 tools/update_app.sh          checks the signed Android app and copies it into release/

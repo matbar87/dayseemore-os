@@ -15,7 +15,8 @@ python3 - "$TMP" "$OUT" <<'PY'
 import glob, os, sys
 from PIL import Image
 src, out = sys.argv[1], sys.argv[2]
-sheet_name = "podglad_pole.png" if os.environ.get("SIM_STYLE") == "pole" else "podglad_ekranow.png"
+field, en = os.environ.get("SIM_STYLE") == "pole", os.environ.get("SIM_LANG") == "en"
+sheet_name = ("screens_field.png" if field else "screens_ring.png") if en else ("podglad_pole.png" if field else "podglad_ekranow.png")
 # Arkusz do README: po jednym przykładzie każdego ekranu.
 KEY = "01 03b 04 21 17 28 31 11 13 35 37 39 41 43 46 47 60 68".split()
 shots, chosen = 0, {}
