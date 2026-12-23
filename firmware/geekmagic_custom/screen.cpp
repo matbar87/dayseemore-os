@@ -99,10 +99,10 @@ Icon iconFor(int code) {
 }
 
 // Granice rysunku w polu 64x64 {lewo, góra, szerokość, wysokość}: każda ikona wypełnia swoje miejsce na ekranie.
-const uint8_t ICON_BOX[][4] PROGMEM = {
-    {7, 7, 50, 50}, {1, 0, 55, 53}, {10, 19, 45, 34}, {9, 13, 46, 48}, {12, 13, 41, 46}, {12, 13, 41, 46},
-    {0, 0, 54, 58}, {12, 13, 41, 46}, {12, 13, 41, 49}, {12, 11, 41, 53},
-    {14, 14, 36, 36}, {9, 8, 47, 45}, {9, 6, 45, 52}};  // noc: bezchmurnie, przejaśnienia, przelotne opady
+const int8_t ICON_BOX[][4] PROGMEM = {
+    {7, 7, 50, 50}, {1, 1, 54, 51}, {11, 20, 43, 32}, {10, 14, 44, 46}, {13, 14, 39, 45}, {13, 14, 39, 44},
+    {0, -3, 53, 60}, {13, 14, 39, 44}, {13, 14, 39, 47}, {13, 12, 39, 52},
+    {15, 15, 34, 34}, {9, 8, 46, 44}, {10, 6, 43, 51}};  // noc: bezchmurnie, przejaśnienia, przelotne opady
 
 int iconBox(int code, bool day) {
   const Icon i = iconFor(code);
@@ -133,10 +133,10 @@ struct Icon64 {
   }
   // Chmura o szerokości ok. 2*s, środek podstawy w (cx, cy).
   void drawCloud(float cx, float cy, float s, uint16_t col) {
-    dot(cx - s * 0.42f, cy - s * 0.12f, s * 0.36f, col);
+    dot(cx - s * 0.40f, cy - s * 0.14f, s * 0.40f, col);  // boki okrągłe aż do podstawy: chmura nie wygląda na uciętą
     dot(cx + s * 0.05f, cy - s * 0.34f, s * 0.50f, col);
-    dot(cx + s * 0.50f, cy - s * 0.10f, s * 0.34f, col);
-    line(cx - s * 0.56f, cy + s * 0.02f, cx + s * 0.58f, cy + s * 0.02f, s * 0.48f, col);
+    dot(cx + s * 0.46f, cy - s * 0.12f, s * 0.38f, col);
+    line(cx - s * 0.40f, cy + s * 0.02f, cx + s * 0.46f, cy + s * 0.02f, s * 0.48f, col);
   }
   void drops(float y, int n, float len) {
     for (int i = 0; i < n; i++) {
@@ -231,9 +231,9 @@ void umbrella(Canvas& c, int x, int base, uint16_t col, uint16_t bg) {
 }  // namespace
 
 void ScreenUtil::weatherIcon(Canvas& c, int x, int y, int w, int h, int code, bool day, const Colors& k) {
-  uint8_t b[4];
+  int8_t b[4];
   memcpy_P(b, ICON_BOX[iconBox(code, day)], sizeof b);
-  const float f = std::min((float)w / b[2], (float)h / b[3]);
+  const float f = std::min((w - 3.0f) / b[2], (h - 3.0f) / b[3]);  // wolne 1,5 px z każdej strony na wygładzone krawędzie
   Canvas* layer = c.createLayer(w, h);  // kształty się nakładają: składanie poza ekranem
   if (!layer) return;
   layer->fillRect(0, 0, w, h, k.bg);
@@ -487,7 +487,7 @@ void Screen::drawClock(Canvas& c, const ScreenState& s, const Theme& t) {
     x += cell(*p);
   }
   if (const WeatherData* w = data(s))
-    weatherIcon(c, right - icon, style.wxAll ? 23 : 26, icon, style.wxAll ? 47 : 60, w->code, w->isDay, z);
+    weatherIcon(c, right - icon, style.wxAll ? 23 : 26, icon, style.wxAll ? 45 : 60, w->code, w->isDay, z);
   dayRing(c, s, k);  // po zegarze: tło pola cyfr sięga narożnika pierścienia
 }
 
