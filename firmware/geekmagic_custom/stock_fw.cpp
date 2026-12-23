@@ -2,6 +2,7 @@
 #include <LittleFS.h>
 #include <MD5Builder.h>
 #include <memory>
+#include "boot.h"
 #include "config.h"
 #include "ota.h"
 #include "web_auth.h"
@@ -22,15 +23,6 @@ String upErr;
 uint32_t upSize = 0, upCrcExpected = 0, upCrc = 0, upWritten = 0;
 String upName;
 bool upDone = false;
-
-uint32_t crc32Update(uint32_t crc, const uint8_t* d, size_t n) {
-  crc = ~crc;
-  while (n--) {
-    crc ^= *d++;
-    for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320UL & (0 - (crc & 1)));
-  }
-  return ~crc;
-}
 
 struct Info {
   bool present = false;
@@ -84,7 +76,7 @@ void handleInfo() {
   j += F("\",\"size\":");
   j += i.present ? i.size : 0;
   j += F(",\"fits\":");
-  j += i.present && i.size <= Ota::freeOtaSpace() ? "true" : "false";
+  j += i.present && i.size <= Ota::maxFile() ? "true" : "false";
   j += '}';
   json(200, j);
 }
@@ -138,7 +130,7 @@ void uploadChunk() {
       upErr = F("błąd zapisu (brak miejsca?)");
       return;
     }
-    upCrc = crc32Update(upCrc, up.buf, up.currentSize);
+    upCrc = Boot::gzipCrc(upCrc, up.buf, up.currentSize);
     upWritten += up.currentSize;
   } else if (up.status == UPLOAD_FILE_END) {
     if (tmp) tmp.close();
@@ -179,7 +171,7 @@ void handleRestore() {
   if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
   const Info i = readInfo();
   if (!i.present) return jsonErr(F("brak zapisanej kopii oryginału"));
-  if (i.size > Ota::freeOtaSpace()) return jsonErr(F("kopia nie mieści się w miejscu na aktualizację"));
+  if (i.size > Ota::maxFile()) return jsonErr(F("kopia nie mieści się w miejscu na aktualizację"));
   std::unique_ptr<uint8_t[]> mem(new (std::nothrow) uint8_t[1024]);
   if (!mem) return jsonErr(F("za mało pamięci"));
   uint8_t* buf = mem.get();
@@ -194,7 +186,7 @@ void handleRestore() {
   while (f.available()) {
     const size_t n = f.read(buf, BUF);
     if (n == 0) break;
-    crc = crc32Update(crc, buf, n);
+    crc = Boot::gzipCrc(crc, buf, n);
     md5.add(buf, n);
     total += n;
     yield();
@@ -204,6 +196,12 @@ void handleRestore() {
   if (total != i.size || crc != i.crc) return jsonErr(F("kopia jest uszkodzona (CRC32) - wgraj ją ponownie"));
 
   if (hookBeforeFlash) hookBeforeFlash();
+  if (Boot::room()) {  // stały bootloader wgra kopię wprost z LittleFS
+    PGM_P e = Boot::start(false, F_IMG);
+    if (e) return jsonErr(FPSTR(e));
+    json(200, F("{\"ok\":true}"));
+    return Ota::restartSoon();
+  }
   // 2. przebieg: zapis do wolnego obszaru flash; bootloader skopiuje obraz dopiero po Update.end()
   if (!Update.begin(i.size, U_FLASH)) return jsonErr(String(F("Updater: ")) + Update.getErrorString());
   Update.setMD5(md5.toString().c_str());

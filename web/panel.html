@@ -626,9 +626,19 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <p class="msg" id="upSt"></p><progress id="upBar" max="100" value="0" style="width:100%" hidden></progress>
     <div class="btns"><button class="pri" id="upGo" hidden></button><button id="upCheck">Sprawdź aktualizację</button><span class="msg"></span></div>
     <div class="btns">
-      <a href="/update"><button>Ręczna aktualizacja / powrót do oryginału</button></a>
+      <a href="/update"><button>Wgraj plik</button></a>
       <a href="/backup/flash.bin"><button>Kopia flash (4 MB)</button></a>
       <a href="/backup/fs.bin"><button>Kopia plików</button></a>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Ochrona aktualizacji <small id="bootSt"></small></h2>
+    <p class="note" style="margin-top:0">Aktualizacja przerwana brakiem prądu dokończy się sama, a gdy nowa wersja nie zadziała, wróci poprzednia.</p>
+    <div class="btns"><button class="pri" id="bootGo" hidden>Włącz ochronę</button><button id="oldGo" hidden></button><span class="msg"></span></div>
+    <div id="photoBox" hidden>
+      <p class="note" id="photoSt"></p>
+      <div id="photos"></div>
+      <div class="btns"><button class="danger" id="photoDel" hidden></button><span class="msg"></span></div>
     </div>
   </div>
   <div class="card">
@@ -639,14 +649,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <div class="card">
     <h2>Powrót do oryginalnego firmware</h2>
     <div id="stockBox" class="msg">Sprawdzam…</div>
-    <div class="btns"><button class="danger" id="stockRestore" hidden>Przywróć oryginał</button><button id="stockDel" hidden>Usuń kopię</button><span class="msg"></span></div>
-    <p class="note">Najpierw zapisz kopię: <a href="/update">Aktualizacja</a> → plik oryginału → „Zapisz jako kopię oryginału”. Do tego firmware wrócisz przez stronę /update oryginału.</p>
+    <div class="btns"><button class="danger" id="stockRestore">Przywróć oryginał</button><button id="stockSave" hidden>Zapisz kopię na urządzeniu</button><button id="stockDel" hidden>Usuń kopię</button><span class="msg"></span></div>
+    <p class="note">Bez internetu w przeglądarce: pobierz wcześniej <a href="https://github.com/GeekMagicClock/smalltv-ultra" target="_blank" rel="noopener">plik producenta</a> i wybierz go w <a href="/update">Wgraj plik</a>. Do Dayseemore OS wrócisz przez stronę /update oryginału.</p>
   </div>
   <div class="card">
     <h2>Konserwacja</h2>
     <div class="btns" style="margin-top:0">
       <button id="reboot">Uruchom ponownie</button>
-      <button id="rescueBtn">Tryb ratunkowy</button>
       <button class="danger" id="factory">Przywróć ustawienia fabryczne</button>
     </div>
     <label class="check"><input type="checkbox" id="keepWifi" checked>Zachowaj Wi-Fi przy resecie</label>
@@ -747,11 +756,12 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Kopia flash (4 MB)':'Flash backup (4 MB)','Kopia plików':'Files backup','Kopia ustawień':'Settings backup',
 'Ta przeglądarka przechowuje kopię: bez haseł, ale z tokenem Google, więc pliku nikomu nie udostępniaj.':'This browser keeps a copy: no passwords, but it includes the Google token, so do not share the file.',
 'Pobierz plik ustawień':'Download settings file','Wczytaj z pliku':'Load from file','Powrót do oryginalnego firmware':'Return to the stock firmware','Sprawdzam…':'Checking…',
-'Przywróć oryginał':'Restore stock','Usuń kopię':'Delete copy','Najpierw zapisz kopię:':'First save a copy:','Aktualizacja':'Update',
-'→ plik oryginału → „Zapisz jako kopię oryginału”. Do tego firmware wrócisz przez stronę /update oryginału.':'→ stock file → “Save as stock copy”. To come back to this firmware use the stock /update page.',
+'Przywróć oryginał':'Restore stock','Zapisz kopię na urządzeniu':'Save a copy on the device','Usuń kopię':'Delete copy',
+'Bez internetu w przeglądarce: pobierz wcześniej':'No internet in the browser? Download the','plik producenta':'manufacturer’s file','i wybierz go w':'beforehand and choose it in','. Do Dayseemore OS wrócisz przez stronę /update oryginału.':'. To come back to Dayseemore OS, use the stock /update page.',
+'Ochrona aktualizacji':'Update protection','Aktualizacja przerwana brakiem prądu dokończy się sama, a gdy nowa wersja nie zadziała, wróci poprzednia.':'An update cut off by a power failure finishes by itself, and if the new version does not work, the previous one comes back.','Włącz ochronę':'Turn on protection','Wgraj plik':'Upload a file',
 'O autorze':'About the author','Autor':'Author','Strona':'Website','Błąd albo pomysł na Dayseemore OS?':'Found a bug in Dayseemore OS or have an idea?',
 'Moja druga aplikacja: SpeakMic':'My other app: SpeakMic','Darmowe transmisje głosu na żywo (do 100 słuchaczy) i krótkofalówka dla grup (do 20 osób). Działa w przeglądarce, bez instalacji i konta.':'Free live voice broadcasts (up to 100 listeners) and a walkie-talkie for groups (up to 20 people). Works in the browser, no app or sign-up needed.',
-'Otwórz SpeakMic':'Open SpeakMic','Wesprzyj autora':'Support the author','Lubisz Dayseemore OS albo SpeakMic? Postaw kawę, a pomożesz rozwijać oba projekty.':'Enjoying Dayseemore OS or SpeakMic? Buy me a coffee and help both projects grow.','Zgłoś na GitHubie':'Report it on GitHub','Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Tryb ratunkowy':'Rescue mode','Przywróć ustawienia fabryczne':'Factory reset','Zachowaj Wi-Fi przy resecie':'Keep Wi-Fi on reset',
+'Otwórz SpeakMic':'Open SpeakMic','Wesprzyj autora':'Support the author','Lubisz Dayseemore OS albo SpeakMic? Postaw kawę, a pomożesz rozwijać oba projekty.':'Enjoying Dayseemore OS or SpeakMic? Buy me a coffee and help both projects grow.','Zgłoś na GitHubie':'Report it on GitHub','Konserwacja':'Maintenance','Uruchom ponownie':'Restart','Przywróć ustawienia fabryczne':'Factory reset','Zachowaj Wi-Fi przy resecie':'Keep Wi-Fi on reset',
 'Reset nie usuwa zdjęć ani ustawień oryginalnego firmware.':'The reset does not delete the stock firmware’s photos or settings.',
 'Czas minął!':'Time’s up!','Granat':'Navy','Grafit':'Graphite','Las':'Forest','Zmierzch':'Dusk','Bursztyn':'Amber','Jasny':'Light','Własny':'Custom','Język':'Language',
 'Uruchom przyciskiem Start.':'Start it with the Start button.',
@@ -777,7 +787,7 @@ Object.assign(EN,{"Własne karty":"Custom cards","Powiadomienia":"Notifications"
 "Broker (adres IP albo nazwa)":"Broker (IP address or name)","Użytkownik":"User",'Połączenie nie jest szyfrowane. Używaj brokera w sieci domowej.':'The connection is not encrypted. Use a broker in your home network.',"Tematy MQTT":"MQTT topics",
 'Pokazuj ten ekran tylko, gdy pada lub będzie padać':'Show this screen only when it rains or is about to',
 'Prognoza jest najdokładniejsza w Europie Środkowej.':'The forecast is most accurate in Central Europe.',
-'W nocy pokazuj tylko duży czerwony zegar':'At night show only a big red clock',"Sprawdź aktualizację":"Check for updates","Ręczna aktualizacja / powrót do oryginału":"Manual update / return to stock"});
+'W nocy pokazuj tylko duży czerwony zegar':'At night show only a big red clock',"Sprawdź aktualizację":"Check for updates"});
 function i18n(){
   document.documentElement.lang=LANG;updFill();
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
@@ -949,23 +959,38 @@ $('scanBtn').onclick=async()=>{
   box.innerHTML='<div>'+P('Skanowanie nie powiodło się','Scan failed')+'</div>';
 };
 
-// ---- kopia oryginału ----
-async function loadStock(){try{const r=await api('/api/stockfw');
-  $('stockBox').innerHTML=r.present?P('Na urządzeniu jest kopia: ','The device holds a copy: ')+`<b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">'+P('nie mieści się w miejscu na aktualizację','does not fit in the update space')+'</span>'):P('Brak kopii oryginalnego firmware na urządzeniu.','No copy of the stock firmware on the device.');
-  $('stockRestore').hidden=!(r.present&&r.fits);$('stockDel').hidden=!r.present;
-  $('stockRestore').dataset.name=r.name}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
+// ---- powrót do oryginału ----
+// Sumy pliku .gz, który stockGet() składa z .zip producenta; sprawdza je urządzenie, więc podmieniony plik nie przejdzie.
+const STOCK={name:'Ultra-V9.0.50',size:363816,crc:'6ae8c1',md5:'2d5c4d3c3022f9f017c021b63427c720',url:'https://raw.githubusercontent.com/GeekMagicClock/smalltv-ultra/main/Ultra-V9.0.50/FW-Smalltv-Ultra-V9.0.50.zip'};
+let stockHere=null;
+async function loadStock(){try{const r=await api('/api/stockfw');stockHere=r.present&&r.fits?r:null;
+  $('stockBox').innerHTML=r.present?P('Na urządzeniu jest kopia: ','The device holds a copy: ')+`<b>${esc(r.name)}</b> (${(r.size/1024).toFixed(0)} KB)`+(r.fits?'':' – <span class="msg bad">'+P('nie mieści się w miejscu na aktualizację','does not fit in the update space')+'</span>'):P('Przeglądarka pobierze oryginalny firmware ze strony producenta na GitHubie.','The browser will download the stock firmware from the manufacturer’s GitHub page.');
+  $('stockSave').hidden=r.present;$('stockDel').hidden=!r.present}catch(e){$('stockBox').textContent=P('Nie udało się sprawdzić kopii.','Could not check the copy.')}}
+// Wysyła plik formularzem; prog dostaje postęp w procentach. /update odpowiada tekstem, reszta JSON-em.
+const send=(url,name,data,prog)=>new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append(name,new Blob([data]),name);
+  x.open('POST',url);x.upload.onprogress=e=>prog&&prog(Math.round(e.loaded/e.total*100));x.onerror=()=>no(new Error(P('przerwane połączenie','connection lost')));
+  x.onload=()=>{let e=x.status===200?'':x.responseText.replace(/<[^>]*>/g,'')||'HTTP '+x.status;try{e=JSON.parse(x.responseText).error||''}catch(_){}e?no(new Error(e)):ok()};x.send(fd)});
+// Plik .zip producenta -> .gz: ta sama skompresowana treść, tylko inne nagłówki.
+async function stockGet(b){flash(b,P('Pobieram…','Downloading…'));
+  const r=await fetch(STOCK.url);if(!r.ok)throw new Error('GitHub '+r.status);
+  const d=new Uint8Array(await r.arrayBuffer()),v=new DataView(d.buffer),at=30+v.getUint16(26,true)+v.getUint16(28,true);
+  const gz=new Blob([new Uint8Array([31,139,8,0,0,0,0,0,0,3]),d.subarray(at,at+v.getUint32(18,true)),d.subarray(14,18),d.subarray(22,26)]);
+  if(gz.size!==STOCK.size)throw new Error(P('producent zmienił plik; pobierz go i wybierz w „Wgraj plik”','the manufacturer has changed the file; download it and choose it in “Upload a file”'));
+  return gz}
+$('stockSave').onclick=async e=>{const b=e.target;b.disabled=true;
+  try{await send(`/api/stockfw?size=${STOCK.size}&crc=${STOCK.crc}&name=${STOCK.name}`,'stock',await stockGet(b),p=>flash(b,P('Zapisuję… ','Saving… ')+p+'%'));
+    await loadStock();flash(b,P('Zapisano kopię','Copy saved'),'ok')}catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 $('stockRestore').onclick=async e=>{const b=e.target;
-  if(!confirm(P('Przywrócić oryginalny firmware ','Restore the stock firmware ')+b.dataset.name+'?\n\n'+P('Ten panel przestanie działać. Nie odłączaj zasilania przez ok. minutę.','This panel will stop working. Do not unplug the device for about a minute.')))return;
-  b.disabled=true;flash(b,P('Zapisuję… (kilkanaście sekund)','Writing… (a few seconds)'));
-  try{const r=await api('/api/stockfw/restore',{});
-    if(r.ok){flash(b,P('Gotowe. Panel producenta będzie pod tym samym adresem za ok. minutę.','Done. The manufacturer’s panel will be at the same address in about a minute.'),'ok');clearTimeout(pollT);clearTimeout(shotT)}
-    else{flash(b,P('Błąd: ','Error: ')+r.error,'bad');b.disabled=false}}
+  if(!confirm(P('Przywrócić oryginalny firmware ','Restore the stock firmware ')+(stockHere||STOCK).name+'?\n\n'+P('Ten panel przestanie działać. Nie odłączaj zasilania przez ok. minutę.','This panel will stop working. Do not unplug the device for about a minute.')))return;
+  b.disabled=true;
+  try{if(stockHere){flash(b,P('Przywracam…','Restoring…'));const r=await api('/api/stockfw/restore',{});if(!r.ok)throw new Error(r.error)}
+    else await send(`/update?size=${STOCK.size}&md5=${STOCK.md5}`,'firmware',await stockGet(b),p=>flash(b,P('Wysyłam… ','Sending… ')+p+'%'));
+    flash(b,P('Gotowe. Panel producenta będzie pod tym samym adresem za ok. minutę.','Done. The manufacturer’s panel will be at the same address in about a minute.'),'ok');clearTimeout(pollT);clearTimeout(shotT)}
   catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad');b.disabled=false}};
 $('stockDel').onclick=async e=>{if(!confirm(P('Usunąć kopię oryginału z urządzenia?','Delete the stock copy from the device?')))return;await api('/api/stockfw/delete',{});loadStock()};
 
 // ---- konserwacja ----
 $('reboot').onclick=()=>confirm(P('Uruchomić urządzenie ponownie?','Restart the device?'))&&api('/api/reboot',{}).then(()=>setTimeout(()=>location.reload(),12000));
-$('rescueBtn').onclick=()=>confirm(P('Uruchomić w trybie ratunkowym (tylko Wi-Fi i aktualizacja)?','Restart in rescue mode (Wi-Fi and update only)?'))&&api('/api/rescue',{});
 $('factory').onclick=()=>{const k=$('keepWifi').checked;
   if(!confirm(P('Przywrócić ustawienia fabryczne tego firmware?','Reset this firmware to factory settings?')+(k?'':'\n\n'+P('Ustawienia Wi-Fi też znikną. Potem połącz się z siecią Dayseemore-Setup.','Wi-Fi settings will be erased too. Then join the Dayseemore-Setup network.'))))return;
   api('/api/factory',{keepwifi:k?1:0}).then(()=>setTimeout(()=>location.reload(),15000))};
@@ -1208,12 +1233,12 @@ function rainText(r){if(!r.valid)return r.error?P('Błąd: ','Error: ')+r.error:
   return r.start?P('Za ok. ','In about ')+dur(r.start)+': '+w+', '+len+'.':P('Teraz pada: ','Falling now: ')+w+P(', jeszcze ',', for ')+len+P('.',' more.')}
 
 // ---- aktualizacja z GitHuba ----
-const REL='https://raw.githubusercontent.com/matbar87/dayseemore-os/main/release/';
+const REPO='https://raw.githubusercontent.com/matbar87/dayseemore-os/',REL=REPO+'main/release/';
 let INFO=null,NEW=null;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);return false};
 function upShow(){const n=NEW&&INFO&&newer(NEW.version,INFO.version),fits=n&&NEW.size<=INFO.ota_free;
   $('upGo').hidden=!fits;$('dotUp').hidden=!n;if(n)$('upGo').textContent=P('Zaktualizuj do ','Update to ')+NEW.version;
-  $('upSt').innerHTML=!NEW?'':n?P('Dostępna wersja ','Version available: ')+`<b>${esc(NEW.version)}</b>`+(fits?'':P(' – nie zmieści się obok obecnej. Wgraj ją przez oryginalny firmware.',' – it does not fit next to the current one. Flash it through the stock firmware.')):P('Masz najnowszą wersję.','You have the latest version.')}
+  $('upSt').innerHTML=(INFO&&INFO.failed?(INFO.failed===1?P('Nowa wersja nie działała poprawnie, więc wróciła poprzednia. ','The new version did not work properly, so the previous one came back. '):P('Plik ostatniej aktualizacji był uszkodzony, więc nic się nie zmieniło. ','The last update file was corrupted, so nothing has changed. ')):'')+(!NEW?'':n?P('Dostępna wersja ','Version available: ')+`<b>${esc(NEW.version)}</b>`+(fits?'':P(' – nie zmieści się obok obecnej. Wgraj ją przez oryginalny firmware.',' – it does not fit next to the current one. Flash it through the stock firmware.')):P('Masz najnowszą wersję.','You have the latest version.'));bootShow()}
 // Raz na 6 godzin (pamiętane w przeglądarce) albo po kliknięciu.
 async function upLoad(now){let c=null;try{c=JSON.parse(localStorage.getItem('gmLatest'))}catch(e){}
     if(now||!c||Date.now()-c.t>216e5){const r=await fetch(REL+'latest.json',{cache:'no-store'});if(!r.ok)throw new Error('GitHub '+r.status);
@@ -1233,16 +1258,49 @@ $('upGo').onclick=async e=>{const b=e.target,say=(t,c)=>{$('upSt').textContent=t
     if(blob.size!==NEW.size)throw new Error(P('niepełny plik – spróbuj za kilka minut','incomplete file – try again in a few minutes'));
     say(P('Wysyłam na urządzenie…','Sending to the device…'));bar.hidden=false;clearTimeout(pollT);clearTimeout(shotT);
     // Sumę MD5 z latest.json sprawdza urządzenie, zanim cokolwiek podmieni.
-    await new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append('firmware',blob,NEW.file);
-      x.open('POST','/update?size='+NEW.size+'&md5='+NEW.md5);x.upload.onprogress=p=>bar.value=p.loaded/p.total*100;
-      x.onload=()=>x.status===200?ok():no(new Error(x.responseText.replace(/<[^>]*>/g,'')));x.onerror=()=>no(new Error(P('przerwane połączenie','connection lost')));x.send(fd)});
-    say(P('Zapisano. Panel wróci sam za ok. pół minuty…','Written. The panel will come back in about half a minute…'),'ok');
+    await send('/update?confirm=1&size='+NEW.size+'&md5='+NEW.md5,'firmware',blob,p=>{bar.value=p;if(p===100)say(P('Przygotowuję instalację…','Preparing the installation…'))});
+    say(P('Zapisano. Panel wróci sam za ok. minutę…','Written. The panel will come back in about a minute…'),'ok');
     try{localStorage.removeItem('gmLatest')}catch(e){}
     await new Promise(r=>setTimeout(r,12000));
-    for(let i=0;i<40;i++){try{const v=await(await fetch('/api/info',{signal:AbortSignal.timeout(3000)})).json();if(v.version!==INFO.version){location.href='/';return}}catch(e){}await new Promise(r=>setTimeout(r,2000))}
+    for(let i=0;i<40;i++){try{const v=await(await fetch('/api/info',{signal:AbortSignal.timeout(3000)})).json();if(v.version!==INFO.version||v.failed){location.href='/';return}}catch(e){}await new Promise(r=>setTimeout(r,2000))}
     say(P('Urządzenie nie wróciło z nową wersją. Sprawdź jego ekran.','The device did not come back with the new version. Check its screen.'),'bad')}
   catch(x){say(P('Nie zaktualizowano: ','Not updated: ')+x.message+' '+P('Obecny firmware działa dalej.','The current firmware keeps running.'),'bad');poll();shot()}
   bar.hidden=true;b.disabled=$('upCheck').disabled=false};
+
+// ---- ochrona aktualizacji: stały bootloader, poprzednia wersja i miejsce na nią ----
+const KB=v=>Math.ceil(v/1024)+' KB',STOCK_FILES=['/image/boot.gif','/image/boot.jpg','/image/spaceman.gif','/gif/spaceman.gif'];
+function bootShow(){const i=INFO;if(!i)return;
+  $('bootSt').textContent=i.boot===2?P('włączona','on'):P('wyłączona','off');$('bootGo').hidden=i.boot===2;
+  $('oldGo').hidden=!i.old;$('oldGo').textContent=P('Przywróć wersję ','Restore version ')+i.old;
+  // Kopia działającej wersji zajmuje tyle co firmware, a obok musi się zmieścić plik nowej.
+  const lack=i.boot===2?Math.ceil((i.sketch*1.006+(NEW&&newer(NEW.version,i.version)?NEW.size:i.sketch*.72))/8192+2)*8192-i.room:0;
+  if(lack>0)photoShow(lack);else $('photoBox').hidden=true}
+async function photoShow(lack){let l;try{l=(await api('/api/photos')).slice(1).filter(f=>!STOCK_FILES.includes(f[0])).sort((a,b)=>b[1]-a[1])}catch(e){return}
+  // LittleFS przydziela miejsce blokami po 8 KB.
+  const size=f=>Math.ceil(f[1]/8192)*8192,box=$('photos');$('photoBox').hidden=false;
+  $('photoSt').textContent=P('Brakuje ','')+KB(lack)+P(', by zachować poprzednią wersję. ',' more is needed to keep the previous version. ')+(l.length?P('Możesz usunąć zdjęcia wgrane w oryginalnym firmware:','You can delete photos added in the stock firmware:'):P('Aktualizacja zadziała, ale bez poprzedniej wersji.','Updates will work, but without the previous version.'));
+  box.innerHTML=l.map((f,i)=>`<label class="check"><input type="checkbox" value="${i}">${esc(f[0].split('/').pop())}<small>&nbsp;${KB(size(f))}</small></label>`).join('');
+  const del=$('photoDel'),picked=()=>[...box.querySelectorAll(':checked')].map(c=>l[c.value]);
+  (box.onchange=()=>{const p=picked();del.hidden=!p.length;del.textContent=P('Usuń zaznaczone (','Delete selected (')+KB(p.reduce((a,f)=>a+size(f),0))+')'})();
+  del.onclick=async()=>{const p=picked();if(!confirm(P('Usunąć zdjęcia: ','Delete photos: ')+p.length+'?\n\n'+P('Tego nie można cofnąć.','This cannot be undone.')))return;
+    del.disabled=true;let bad=0;for(const f of p)try{if(!(await api('/api/photos',{n:f[0]})).ok)bad++}catch(e){bad++}
+    del.disabled=false;flash(del,bad?P('Nie usunięto: ','Not deleted: ')+bad:P('Usunięto','Deleted'),bad?'bad':'ok');loadInfo()}}
+// Czeka na powrót urządzenia po restarcie i odświeża panel.
+async function comeBack(b){clearTimeout(pollT);clearTimeout(shotT);await new Promise(r=>setTimeout(r,9000));
+  for(let i=0;i<40;i++){try{const v=await(await fetch('/api/info',{signal:AbortSignal.timeout(3000)})).json();if(v.uptime<120){location.reload();return}}catch(e){}await new Promise(r=>setTimeout(r,2000))}
+  flash(b,P('Urządzenie nie odpowiada. Sprawdź jego ekran.','The device does not answer. Check its screen.'),'bad')}
+$('bootGo').onclick=async e=>{const b=e.target;
+  if(!confirm(P('Włączyć ochronę aktualizacji?','Turn on update protection?')+'\n\n'+P('Urządzenie wymieni swój program startowy. Zapis trwa ułamek sekundy, ale gdyby właśnie wtedy zabrakło prądu, urządzenie nie wstanie bez naprawy kablem.\n\nOchrona zostaje na stałe, także po powrocie do oryginału.','The device will replace its startup program. The write takes a fraction of a second, but if the power fails at that very moment, the device will not start until it is repaired over a cable.\n\nProtection is permanent and stays even after returning to stock.')))return;
+  b.disabled=true;
+  try{flash(b,P('Pobieram…','Downloading…'));let r;for(const v of['v'+INFO.version,'main']){r=await fetch(REPO+v+'/bootloader/boot.bin',{cache:'no-store'});if(r.ok)break}
+    if(!r.ok)throw new Error('GitHub '+r.status);
+    await send('/api/boot','boot',await r.arrayBuffer());flash(b,P('Zapisano, uruchamiam ponownie…','Written, restarting…'),'ok');await comeBack(b)}
+  catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
+$('oldGo').onclick=async e=>{const b=e.target;
+  if(!confirm(b.textContent+'?\n\n'+P('Ustawienia zostają, a obecna wersja będzie czekać jako poprzednia.','Settings are kept, and the current version will be stored as the previous one.')))return;
+  b.disabled=true;flash(b,P('Przywracam…','Restoring…'));
+  try{const r=await api('/api/boot/back',{});if(!r.ok)throw new Error(r.error);flash(b,P('Panel wróci za ok. minutę…','The panel will come back in about a minute…'),'ok');await comeBack(b)}
+  catch(x){flash(b,P('Błąd: ','Error: ')+x.message,'bad')}b.disabled=false};
 
 async function loadInfo(){try{const i=INFO=await api('/api/info');upShow();const kb=v=>(v/1024).toFixed(0)+' KB';
   $('fwInfo').innerHTML=`<span>Firmware</span><span>${i.fw} ${i.version}</span><span>${P('Rozmiar','Size')}</span><span>${kb(i.sketch)}</span><span>${P('Miejsce na aktualizację','Space for updates')}</span><span>${kb(i.ota_free)}</span><span>${P('Układ flash','Flash layout')}</span><span>${i.layout_ok?P('zgodny z oryginałem','matches stock'):P('NIEZGODNY!','MISMATCH!')}</span><span>${P('Ostatni restart','Last restart')}</span><span>${esc(i.reset)}</span>`}catch(e){}}

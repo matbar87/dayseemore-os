@@ -37,6 +37,8 @@
 #include "web_auth.h"
 #include "web_form.h"
 #include "web_pages.h"
+#include "boot.h"
+#include "photos.h"
 #include "pomodoro.h"
 #include "fx.h"
 #include "netstat.h"
@@ -506,12 +508,6 @@ constexpr Route ROUTES[] PROGMEM = {
         sendOk();
         restartAt = millis() + 500;
       }},
-    {"/api/rescue", HTTP_POST, []() {
-        if (!auth()) return;
-        sendOk();
-        delay(200);
-        SafeBoot::rebootIntoRescue();
-      }},
     {"/api/factory", HTTP_POST, []() {
         if (!auth()) return;
         if (!settings.factoryReset(server.arg("keepwifi") == "1")) {
@@ -549,11 +545,14 @@ class RouteTable : public esp8266webserver::RequestHandler<WiFiServer> {
 static void setupWeb() {
   server.addHandler(new RouteTable());
   WebAuth::setup(server);
-  Ota::setup(server);
+  static const auto message = []() {
+    if (!SafeBoot::deepRescue()) Ui::message(TR("Wgrywam firmware", "Installing firmware"), TR("nie wyłączaj zasilania", "do not unplug"), nullptr);
+  };
+  Ota::setup(server, message);
   PanelFile::setup(server);
-  StockFw::setup(server, []() {
-    if (!rescueMode) Ui::message(TR("Przywracanie oryginału", "Restoring original"), TR("nie wyłączaj zasilania", "do not unplug"), nullptr);
-  });
+  StockFw::setup(server, message);
+  Boot::setup(server);
+  Photos::setup(server);
   // Captive portal (telefony sprawdzają te adresy po połączeniu z AP) i nieznane ścieżki -> strona główna.
   server.onNotFound([]() {
     server.sendHeader(F("Location"), String(F("http://")) + server.client().localIP().toString() + '/');
@@ -566,6 +565,8 @@ static void setupWeb() {
 
 void setup() {
   rescueMode = SafeBoot::begin();  // montuje też LittleFS (bez autoformatu!), chyba że tryb głęboki
+  Boot::begin();
+  if (rescueMode) Boot::giveUp();  // awarie nowej wersji: wraca poprzednia
   if (!SafeBoot::deepRescue()) {
     settings.load();
     SafeBoot::rememberAdmin(settings.adminPass);
@@ -573,7 +574,7 @@ void setup() {
     settings.adminPass = SafeBoot::rememberedAdmin();  // głęboki tryb: same wartości domyślne + hasło
   }
 
-  if (!rescueMode) {
+  if (!SafeBoot::deepRescue()) {
     Display::begin();
     Screen::style.window(settings.shiftY);
     Display::canvas().setShift(Screen::style.top);
@@ -597,6 +598,7 @@ void loop() {
   if (apMode) dns.processNextRequest();
   Ota::loop();
   SafeBoot::loop();
+  if (!rescueMode) Boot::loop();
   if (restartAt && (int32_t)(millis() - restartAt) >= 0) ESP.restart();
 
   const bool connected = WiFi.status() == WL_CONNECTED;
@@ -630,7 +632,11 @@ void loop() {
   }
   Mdns::loop();
 
-  if (rescueMode || Ota::inProgress()) return;
+  if (Ota::inProgress()) return;
+  if (rescueMode) {
+    if (!SafeBoot::deepRescue()) Ui::rescue();
+    return;
+  }
   Timers::loop();
   Pomodoro::loop();
   Weather::loop();

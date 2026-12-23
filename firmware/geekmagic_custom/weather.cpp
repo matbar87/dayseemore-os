@@ -27,7 +27,7 @@ int isoMinutes(const char* s) {
 
 void update() {
   char ll[48];
-  snprintf_P(ll, sizeof ll, PSTR("latitude=%.4f&longitude=%.4f"), settings.lat, settings.lon);
+  snprintf_P(ll, sizeof ll, PSTR("latitude=%s&longitude=%s"), NUM(settings.lat, 4), NUM(settings.lon, 4));
 
   String url = F("http://api.open-meteo.com/v1/forecast?");
   url += ll;
@@ -185,25 +185,26 @@ bool Weather::consumeChanged() {
 void Weather::toJson(String& out) {
   char b[480];
   const WeatherData& w = wx;
-  snprintf_P(b, sizeof b, PSTR("{\"valid\":%s,\"temp\":%.1f,\"feels\":%.1f,\"tmin\":%.1f,\"tmax\":%.1f,\"humidity\":%d,"
-           "\"wind\":%.1f,\"wind_dir\":%d,\"wind_dir_txt\":\"%s\",\"pressure\":%.0f,\"code\":%d,\"desc\":\"%s\","
-           "\"is_day\":%s,\"sunrise\":%d,\"sunset\":%d,\"aqi\":%d,\"aqi_txt\":\"%s\",\"pm25\":%.1f,\"pm10\":%.1f,"
-           "\"uv\":%.1f,\"pop\":%d,\"ago\":%ld,"),
-           w.valid ? "true" : "false", w.temp, w.feels, w.tmin, w.tmax, w.humidity, w.wind, w.windDir,
-           Screen::windDirection(w.windDir), w.pressure, w.code, Screen::weatherDescription(w.code),
-           w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), w.pm25, w.pm10,
-           w.uvMax, w.popToday, everOk ? (long)updatedAgoSec() : -1L);
+  snprintf_P(b, sizeof b, PSTR("{\"valid\":%s,\"temp\":%s,\"feels\":%s,\"tmin\":%s,\"tmax\":%s,\"humidity\":%d,"
+           "\"wind\":%s,\"wind_dir\":%d,\"wind_dir_txt\":\"%s\",\"pressure\":%s,\"code\":%d,\"desc\":\"%s\","
+           "\"is_day\":%s,\"sunrise\":%d,\"sunset\":%d,\"aqi\":%d,\"aqi_txt\":\"%s\",\"pm25\":%s,\"pm10\":%s,"
+           "\"uv\":%s,\"pop\":%d,\"ago\":%ld,"),
+           w.valid ? "true" : "false", NUM(w.temp, 1), NUM(w.feels, 1), NUM(w.tmin, 1), NUM(w.tmax, 1), w.humidity,
+           NUM(w.wind, 1), w.windDir,
+           Screen::windDirection(w.windDir), NUM(w.pressure, 0), w.code, Screen::weatherDescription(w.code),
+           w.isDay ? "true" : "false", w.sunrise, w.sunset, w.aqi, Screen::aqiCategory(w.aqi), NUM(w.pm25, 1), NUM(w.pm10, 1),
+           NUM(w.uvMax, 1), w.popToday, everOk ? (long)updatedAgoSec() : -1L);
   out = b;
   out += F("\"days\":[");
   for (int d = 0; d < 2; d++) {
     const DayForecast& f = w.days[d];
-    snprintf_P(b, sizeof b, PSTR("%s{\"valid\":%s,\"code\":%d,\"desc\":\"%s\",\"tmin\":%.1f,\"tmax\":%.1f,\"tday\":%s,\"pop\":%d,"
-             "\"precip\":%.1f,\"wind\":%.0f}"),
-             d ? "," : "", f.valid ? "true" : "false", f.code, Screen::weatherDescription(f.code), f.tmin, f.tmax,
-             f.hasDay ? String(f.tday, 1).c_str() : "null", f.pop, f.precip, f.windMax);
+    snprintf_P(b, sizeof b, PSTR("%s{\"valid\":%s,\"code\":%d,\"desc\":\"%s\",\"tmin\":%s,\"tmax\":%s,\"tday\":%s,\"pop\":%d,"
+             "\"precip\":%s,\"wind\":%s}"),
+             d ? "," : "", f.valid ? "true" : "false", f.code, Screen::weatherDescription(f.code), NUM(f.tmin, 1), NUM(f.tmax, 1),
+             f.hasDay ? NUM(f.tday, 1) : "null", f.pop, NUM(f.precip, 1), NUM(f.windMax, 0));
     out += b;
   }
-  snprintf_P(b, sizeof b, PSTR("],\"no2\":%.1f,\"o3\":%.1f,\"best_h\":%d,\"best_aqi\":%d,\"aqi_next\":["), w.no2, w.o3,
+  snprintf_P(b, sizeof b, PSTR("],\"no2\":%s,\"o3\":%s,\"best_h\":%d,\"best_aqi\":%d,\"aqi_next\":["), NUM(w.no2, 1), NUM(w.o3, 1),
              w.bestHour, w.bestAqi);
   out += b;
   for (int i = 0; i < WeatherData::AQ_HOURS; i++) {

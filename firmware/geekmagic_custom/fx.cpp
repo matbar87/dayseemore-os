@@ -178,8 +178,8 @@ void Fx::toJson(String& out) {
   char b[96];
   for (int i = 0; i < fx.count; i++) {
     const FxItem& it = fx.it[i];
-    snprintf_P(b, sizeof b, PSTR("%s{\"c\":\"%s\",\"r\":%.4f,\"p\":%.4f,\"lo\":%.4f,\"hi\":%.4f,\"d\":\"%s\",\"h\":["), i ? "," : "",
-               it.code, it.rate, it.prev, it.lo, it.hi, it.date);
+    snprintf_P(b, sizeof b, PSTR("%s{\"c\":\"%s\",\"r\":%s,\"p\":%s,\"lo\":%s,\"hi\":%s,\"d\":\"%s\",\"h\":["), i ? "," : "",
+               it.code, NUM(it.rate, 4), NUM(it.prev, 4), NUM(it.lo, 4), NUM(it.hi, 4), it.date);
     out += b;
     for (int k = 0; k < it.n; k++) {
       if (k) out += ',';

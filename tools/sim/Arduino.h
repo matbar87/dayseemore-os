@@ -13,3 +13,8 @@
 #define strlen_P strlen
 #define memcpy_P memcpy
 #define snprintf_P snprintf
+#define strcat_P strcat
+inline char* dtostrf(double v, int width, unsigned char prec, char* out) {
+  sprintf(out, "%*.*f", width, prec, v);
+  return out;
+}

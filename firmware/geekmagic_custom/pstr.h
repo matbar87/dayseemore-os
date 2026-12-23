@@ -21,4 +21,7 @@ inline const char* ramStr(PGM_P p) {
   return b;
 }
 
+// Liczba zmiennoprzecinkowa jako argument %s, ważna do końca wyrażenia. Zmiennoprzecinkowy printf dołącza 6,6 KB biblioteki C.
+#define NUM(value, decimals) String(value, decimals).c_str()
+
 #define RS(s) ([] { static_assert(sizeof(s) <= 64, "RS: napis za długi"); }(), ramStr(PSTR(s)))

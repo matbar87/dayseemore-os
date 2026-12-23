@@ -43,6 +43,7 @@ bool alarmShown = false;
 bool alarmPhase = false;
 uint32_t alarmToggleMs = 0;
 
+bool rescueView = false;
 int qrStep = 0;  // kod QR na ekranie: 1 = dołącz do sieci urządzenia, 2 = panel w tej sieci, 3 = panel w domowej sieci
 
 int previewPct = -1;
@@ -224,8 +225,10 @@ int wantQr(int net) {
 void drawQr(Canvas& c, const char* ip) {
   char url[32];
   snprintf_P(url, sizeof url, PSTR("http://%s/"), ip);
-  if (qrStep == 1) Screen::drawQr(c, TR("Zeskanuj, by połączyć Wi-Fi", "Scan to join the Wi-Fi"), RS("WIFI:T:nopass;S:" FALLBACK_AP_SSID ";;"), RS(FALLBACK_AP_SSID), settings.theme);
-  else Screen::drawQr(c, TR("Zeskanuj, by otworzyć panel", "Scan to open the panel"), url, ip, settings.theme);
+  const String title = rescueView ? TR("Tryb ratunkowy – zeskanuj", "Rescue mode – scan")
+                       : qrStep == 1 ? TR("Zeskanuj, by połączyć Wi-Fi", "Scan to join the Wi-Fi") : TR("Zeskanuj, by otworzyć panel", "Scan to open the panel");
+  if (qrStep == 1) Screen::drawQr(c, title.c_str(), RS("WIFI:T:nopass;S:" FALLBACK_AP_SSID ";;"), RS(FALLBACK_AP_SSID), settings.theme);
+  else Screen::drawQr(c, title.c_str(), url, ip, settings.theme);
 }
 
 void applyStyle() {
@@ -296,6 +299,17 @@ int Ui::targetBrightness() { return nightAdjusted(); }
 void Ui::message(const char* title, const char* line1, const char* line2) {
   Display::message(title, line1, line2, settings.theme);
   needFull = true;
+}
+
+void Ui::rescue() {
+  const int step = WiFi.status() == WL_CONNECTED ? 3 : WiFi.softAPgetStationNum() ? 2 : 1;
+  if (step == qrStep && !needFull) return;
+  rescueView = true;
+  qrStep = step;
+  needFull = false;
+  ScreenState s;
+  buildState(s);
+  drawQr(Display::canvas(), s.ip);
 }
 
 static void renderScreen(Canvas& c) {

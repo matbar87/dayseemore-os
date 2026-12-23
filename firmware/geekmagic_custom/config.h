@@ -2,7 +2,7 @@
 #pragma once
 
 #define FW_NAME    "Dayseemore OS"
-#define FW_VERSION "0.8.4"
+#define FW_VERSION "0.9.0"
 
 // --- Sprzęt (potwierdzone w konfiguracji ESPHome dla "geekmagic-ultra") ---
 // Wyświetlacz ST7789V 240x240, SPI sprzętowe, bez linii CS, SPI mode 3.
@@ -14,7 +14,8 @@
 // --- Układ pamięci flash: MUSI być identyczny jak w firmware producenta (eagle.flash.4m3m.ld) ---
 //   0x000000 - 0x0FFFFF : szkic (firmware) + miejsce na OTA (razem 1 MB!)
 //   0x100000 - 0x3F9FFF : LittleFS (pliki stocku: CSS/JS panelu, zdjęcia, GIF-y, *.json z ustawieniami)
-//   0x3FA000 - 0x3FFFFF : EEPROM, kalibracja RF, parametry SDK (m.in. zapisane WiFi)
+//   0x3FA000 - 0x3FAFFF : zadanie dla stałego bootloadera (boot_job.h); w oryginale nieużywany sektor
+//   0x3FB000 - 0x3FFFFF : EEPROM, kalibracja RF, parametry SDK (m.in. zapisane WiFi)
 #define EXPECTED_FS_START 0x40300000UL
 #define EXPECTED_FS_END   0x405FA000UL
 

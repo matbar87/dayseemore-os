@@ -6,6 +6,9 @@
 #include <WiFiUdp.h>
 #include <flash_hal.h>
 #include <memory>
+#include <LittleFS.h>
+#include <MD5Builder.h>
+#include "boot.h"
 #include "image_check.h"
 #include "lang.h"
 #include "mdns.h"
@@ -31,6 +34,7 @@
 
 namespace {
 ESP8266WebServer* srv = nullptr;
+void (*hookBeforeFlash)() = nullptr;
 bool updating = false;
 bool restartPending = false;
 uint32_t restartAt = 0;
@@ -42,6 +46,9 @@ bool gzipped = false;
 bool committed = false;  // true dopiero gdy Update.end() zlecil kopiowanie obrazu
 uint32_t expected = 0, received = 0;
 String md5;
+File file;
+bool toFile = false;     // nowa wersja idzie do pliku w LittleFS (ze stałym bootloaderem) zamiast do Updatera
+MD5Builder fileMd5;
 uint8_t tail[4];         // ostatnie 4 bajty strumienia (dla gzip: rozmiar po rozpakowaniu)
 
 const uint32_t SKETCH_AREA = FS_start - 0x40200000;  // 1 MB: firmware + miejsce na OTA
@@ -88,6 +95,11 @@ void pushTail(const uint8_t* d, size_t n) {
 
 // Porzuca aktualizację tak, żeby na pewno NIC nie zostało zlecone bootloaderowi.
 void abortUpdate() {
+  if (toFile) {
+    toFile = false;
+    file.close();
+    Boot::dropNew();
+  }
   if (!Update.isRunning()) return;
   if (Update.isFinished()) {
     // Komplet danych: end() by je zatwierdził - celowo błędne MD5 blokuje zlecenie kopii.
@@ -127,7 +139,7 @@ void handleUpload() {
     gzipped = false;
     received = 0;
     memset(tail, 0, sizeof tail);
-    if (Update.isRunning()) abortUpdate();  // pozostałość po wcześniejszym nieudanym podejściu
+    if (toFile || Update.isRunning()) abortUpdate();  // pozostałość po wcześniejszym nieudanym podejściu
     if (!WebAuth::check(*srv)) {
       lastError = F("Brak autoryzacji");
       return;
@@ -150,7 +162,7 @@ void handleUpload() {
       lastError = F("Brak rozmiaru lub sumy MD5 pliku - uzyj strony /update albo podaj ?size=N&md5=... (lub force=1)");
       return;
     }
-    const uint32_t maxSpace = Ota::freeOtaSpace();
+    const uint32_t maxSpace = Ota::maxFile();
     if (exactSize) {
       expected = srv->arg("size").toInt();
     } else {
@@ -179,9 +191,15 @@ void handleUpload() {
         if (!err.length() && exactSize) err = returnPathError(expected);
       }
       if (err.length() && !forced) return fail(err);
-      // Updater startuje dopiero po sprawdzeniu nagłówka: odrzucony plik niczego nie zapisuje.
-      if (!Update.begin(expected, U_FLASH)) return fail(Update.getErrorString());
-      if (md5.length()) Update.setMD5(md5.c_str());
+      // Zapis startuje dopiero po sprawdzeniu nagłówka: odrzucony plik niczego nie zmienia.
+      if (hookBeforeFlash) hookBeforeFlash();
+      if (gzipped && exactSize && md5.length() && Boot::room() >= expected) {
+        file = Boot::newFile(expected);
+        toFile = file;
+        fileMd5.begin();
+      }
+      if (!toFile && !Update.begin(expected, U_FLASH)) return fail(Update.getErrorString());
+      if (!toFile && md5.length()) Update.setMD5(md5.c_str());
     }
     if (received + up.currentSize > expected) return fail(LF("Plik wiekszy niz zapowiedziany", "File larger than declared"));
     pushTail(up.buf, up.currentSize);
@@ -194,14 +212,30 @@ void handleUpload() {
       const String err = returnPathError(ImageCheck::gzipIsize(tail));
       if (err.length() && !forced) return fail(err);
     }
-    if (Update.write(up.buf, up.currentSize) != up.currentSize) return fail(Update.getErrorString());
+    if (toFile) {
+      if (file.write(up.buf, up.currentSize) != up.currentSize) return fail(LF("Blad zapisu", "Write error"));
+      fileMd5.add(up.buf, up.currentSize);
+    } else if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+      return fail(Update.getErrorString());
+    }
     received += up.currentSize;
   } else if (up.status == UPLOAD_FILE_END) {
-    if (lastError.length() || Update.hasError() || !Update.isRunning()) return fail(LF("Nie odebrano pliku", "No file received"));
+    if (lastError.length() || (!toFile && (Update.hasError() || !Update.isRunning()))) return fail(LF("Nie odebrano pliku", "No file received"));
     if (exactSize && received != expected) return fail(LF("Niekompletny plik", "Incomplete file"));
     if (gzipped && !exactSize) {  // force bez ?size: stopkę sprawdzamy tutaj, przed zatwierdzeniem
       const String hard = gzipSizeError();
       if (hard.length()) return fail(hard);
+    }
+    if (toFile) {
+      file.close();
+      fileMd5.calculate();
+      if (fileMd5.toString() != md5) return fail(F("MD5"));
+      // confirm=1: obraz umie potwierdzić, że działa (nasz od 0.9.0); inny nie może czekać na potwierdzenie.
+      PGM_P e = Boot::start(srv->arg("confirm") == "1");
+      if (e) return fail(FPSTR(e));
+      toFile = false;
+      committed = true;
+      return;
     }
     // Przy znanym rozmiarze wymagamy kompletu (end(false)); MD5 sprawdza Updater przed zleceniem kopii.
     if (Update.end(!exactSize)) {
@@ -219,7 +253,7 @@ void handleUpload() {
 
 void handleInfo() {
   String j;
-  j.reserve(640);
+  j.reserve(720);
   j += F("{\"fw\":\"" FW_NAME "\",\"version\":\"" FW_VERSION "\"");
   j += F(",\"core\":\"");     j += ESP.getCoreVersion();
   j += F("\",\"sdk\":\"");    j += ESP.getSdkVersion();
@@ -227,7 +261,7 @@ void handleInfo() {
   j += F("\",\"flash_real\":"); j += ESP.getFlashChipRealSize();
   j += F(",\"flash_cfg\":");   j += ESP.getFlashChipSize();
   j += F(",\"sketch\":");      j += ESP.getSketchSize();
-  j += F(",\"ota_free\":");    j += Ota::freeOtaSpace();
+  j += F(",\"ota_free\":");    j += Ota::maxFile();
   j += F(",\"fs_start\":");    j += (uint32_t)(FS_start - 0x40200000);
   j += F(",\"fs_size\":");     j += (uint32_t)(FS_end - FS_start);
   j += Lang::pl ? F(",\"lang\":\"pl\"") : F(",\"lang\":\"en\"");
@@ -239,6 +273,7 @@ void handleInfo() {
   j += F(",\"reset\":\"");     j += ESP.getResetReason();
   j += F("\",\"ip\":\"");      j += WiFi.localIP().toString();
   j += F("\",\"rssi\":");      j += WiFi.RSSI();
+  Boot::info(j);
   j += '}';
   srv->send(200, F("application/json"), j);
 }
@@ -269,6 +304,8 @@ uint32_t Ota::freeOtaSpace() {
   return ESP.getFreeSketchSpace();
 }
 
+uint32_t Ota::maxFile() { return std::max(freeOtaSpace(), Boot::room()); }
+
 bool Ota::inProgress() { return updating; }
 
 void Ota::restartSoon() {
@@ -282,8 +319,9 @@ void Ota::sendPage() {
   srv->send_P(200, PSTR("text/html; charset=utf-8"), reinterpret_cast<PGM_P>(UPDATE_GZ), UPDATE_GZ_LEN);
 }
 
-void Ota::setup(ESP8266WebServer& server) {
+void Ota::setup(ESP8266WebServer& server, void (*beforeFlash)()) {
   srv = &server;
+  hookBeforeFlash = beforeFlash;
   server.on(F("/update"), HTTP_GET, []() {
     if (!WebAuth::check(*srv)) return WebAuth::request(*srv);
     sendPage();

@@ -19,9 +19,9 @@ void update() {
   char url[224];
   // Wartość z godziny T to opad z 15 minut przed T (tak samo śnieg, w cm).
   snprintf_P(url, sizeof url,
-             PSTR("http://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+             PSTR("http://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
                   "&minutely_15=precipitation,snowfall&forecast_minutely_15=12&timeformat=unixtime"),
-             settings.lat, settings.lon);
+             NUM(settings.lat, 4), NUM(settings.lon, 4));
   JsonDocument filter, doc;
   filter["minutely_15"] = true;
   err = httpJson(url, doc, filter);

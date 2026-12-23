@@ -163,14 +163,14 @@ void Screen::drawFx(Canvas& c, const ScreenState& s, const FxData& fx, const The
       py = qy;
     }
     c.fillCircle(px, py, 3.4f, k.text, k.bg);
-    snprintf_P(buf, sizeof buf, gold ? PSTR("%.2f") : PSTR("%.4f"), it.rate);
+    dtostrf(it.rate, 1, gold ? 2 : 4, buf);
     plDecimal(buf);
     put(c, buf, x1, my + 2, FONT_VALUE, k.text, k, RIGHT);
     const float pct = it.prev > 0 ? (it.rate - it.prev) / it.prev * 100 : 0;
     const bool up = pct > 0.005f, down = pct < -0.005f;
     // Jak temperatury: wzrost = ciepły, spadek = zimny.
     const uint16_t cc = up ? k.warm : down ? k.cold : k.muted;
-    snprintf_P(buf, sizeof buf, PSTR("%.2f%%"), fabsf(pct));
+    strcat_P(dtostrf(fabsf(pct), 1, 2, buf), PSTR("%"));
     plDecimal(buf);
     put(c, buf, x1, my + 17, FONT_SMALL, cc, k, RIGHT);
     if (up || down) triangle(c, x1 - c.textWidth(buf, FONT_SMALL) - 13, my + 15, up, cc);

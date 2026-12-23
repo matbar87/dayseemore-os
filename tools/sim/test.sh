@@ -19,6 +19,7 @@ wait %1; wait %2; wait %3; wait %4; wait %5
 "$T/proto"
 "$T/ui"
 "$T/ui" wifi
+"$T/ui" rescue
 pids=()
 for v in 0 1 2 3; do "$T/matrix" $v & pids+=($!); done
 for v in {0..15}; do "$T/redraw" $v & pids+=($!); done

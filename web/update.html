@@ -18,14 +18,12 @@
 <p><a href="/update"><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span> &rarr;</a></p></div>
 <div id="fw" hidden>
 <h1><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span></h1>
-<p class="en">A <code>.bin</code> or <code>.bin.gz</code> file: a newer version of this firmware, the <b>stock GeekMagic firmware</b> (<code>FW-Smalltv-Ultra-V9.x.bin</code>, unpacked from the .zip) or another Arduino ESP8266 image (e.g. ESPHome).</p>
-<p class="pl">Plik <code>.bin</code> lub <code>.bin.gz</code>: nowsza wersja tego firmware, <b>oryginalny firmware GeekMagic</b> (<code>FW-Smalltv-Ultra-V9.x.bin</code>, wypakowany z .zip) albo inny obraz Arduino ESP8266 (np. ESPHome).</p>
+<p class="en">A <code>.bin</code> or <code>.bin.gz</code> file: a newer version of this firmware, the <b>stock GeekMagic firmware</b> (the manufacturer’s <code>.zip</code>) or another Arduino ESP8266 image (e.g. ESPHome).</p>
+<p class="pl">Plik <code>.bin</code> lub <code>.bin.gz</code>: nowsza wersja tego firmware, <b>oryginalny firmware GeekMagic</b> (<code>.zip</code> producenta) albo inny obraz Arduino ESP8266 (np. ESPHome).</p>
 <fieldset>
-<p><span class="en">1. Choose a file. It is only checked, nothing is flashed yet.</span><span class="pl">1. Wybierz plik. Zostanie tylko sprawdzony, nic się jeszcze nie wgra.</span></p>
-<input type="file" id="f" accept=".bin,.gz" onchange="check()"><br>
+<p><span class="en">Choose a file. It is only checked, nothing is flashed yet.</span><span class="pl">Wybierz plik. Zostanie tylko sprawdzony, nic się jeszcze nie wgra.</span></p>
+<input type="file" id="f" accept=".bin,.gz,.zip" onchange="check()"><br>
 <label><input type="checkbox" id="force" onchange="check()"> <span class="en">Force (skip the safety checks &ndash; only if you know what you are doing)</span><span class="pl">Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</span></label>
-<p><span class="en">2. Choose what to do with the file:</span><span class="pl">2. Wybierz, co zrobić z plikiem:</span></p>
-<button id="keep" onclick="keepCopy()" disabled></button>
 <button id="btn" onclick="flash()" disabled></button>
 <progress id="p" max="100" value="0" style="width:100%"></progress>
 <pre id="log"></pre></fieldset>
@@ -36,7 +34,7 @@ let LANG=(()=>{try{return localStorage.getItem('gmLang')}catch(e){}})()||'en';
 const P=(pl,en)=>LANG==='pl'?pl:en;
 const BTN=()=>P('Wgraj jako firmware','Flash as firmware');
 function lang(l){if(l==='pl'||l==='en')LANG=l;document.body.classList.toggle('pl',LANG==='pl');document.documentElement.lang=LANG;
- document.title='Dayseemore OS – '+P('aktualizacja','firmware update');keep.textContent=P('Zapisz jako kopię oryginału (obecny firmware zostaje)','Save as stock copy (the current firmware stays)');
+ document.title='Dayseemore OS – '+P('aktualizacja','firmware update');
  if(!ready)btn.textContent=BTN();sb.textContent=P('Szukaj sieci','Scan networks');wb.textContent=P('Połącz','Connect');gb.textContent=P('Zainstaluj panel','Install the panel')}
 const L=(m,c,o=log)=>{o.innerHTML+=`<span class="${c||''}">${m}</span>\n`};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -67,30 +65,6 @@ function checkFw(d,info){
  if(after<RET)e.push(P(`Po wgraniu zostałoby tylko ${kb(after)} na OTA, a powrót do oryginału wymaga ${kb(RET)}. To byłaby droga w jedną stronę!`,`After flashing only ${kb(after)} would remain for OTA, but returning to stock needs ${kb(RET)}. That would be a one-way trip!`));
  return e;
 }
-let stock=null;
-const crc32=d=>{let c=~0;for(let i=0;i<d.length;i++){c^=d[i];for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return (~c)>>>0};
-const same=(a,b)=>{if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
-// Kopia oryginału w pamięci urządzenia: do przywracania jednym kliknięciem z panelu.
-async function prepStock(raw,ver,orig){
- // Mniejsza z wersji: plik .gz od użytkownika (np. release/stock, gzip -9) albo kompresja przeglądarki.
- let gz=await pipe(raw,new CompressionStream('gzip'));if(orig&&orig.length<=gz.length)gz=orig;
- if(gz.length>RET)throw new Error(P(`spakowany oryginał ma ${kb(gz.length)}, więcej niż zapas na powrót (${kb(RET)})`,`the packed stock image is ${kb(gz.length)}, more than the return reserve (${kb(RET)})`));
- if(!same(await pipe(gz,new DecompressionStream('gzip')),raw))throw new Error(P('kompresja nie zgadza się z oryginałem','compression does not match the original'));
- stock={gz,ver,crc:crc32(gz)};keep.disabled=false;
- L(P('Ten oryginał można zapisać na urządzeniu (','This stock image can be saved on the device (')+kb(gz.length)+P('), żeby wracać do niego jednym kliknięciem w panelu (Urządzenie → Powrót do oryginału).','), to return to it with one click in the panel (Device → Return to the stock firmware).'),'ok');
-}
-async function keepCopy(){
- if(!stock)return;keep.disabled=true;
- const fd=new FormData();fd.append('stock',new Blob([stock.gz]),'stock.gz');
- const x=new XMLHttpRequest();
- x.open('POST','/api/stockfw?size='+stock.gz.length+'&crc='+stock.crc.toString(16).padStart(8,'0')+'&name='+encodeURIComponent(stock.ver));
- x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
- x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){}
-  if(r.ok)L(P('Zapisano kopię oryginału (','Saved the stock copy (')+stock.ver+P(') na urządzeniu. Obecny firmware działa dalej bez zmian. Możesz zamknąć tę stronę.',') on the device. The current firmware keeps running unchanged. You can close this page.'),'ok');
-  else{L(P('Nie zapisano kopii: ','Copy not saved: ')+(r.error||x.status),'bad');keep.disabled=false}};
- x.onerror=()=>{L(P('Błąd połączenia przy zapisie kopii.','Connection error while saving the copy.'),'bad');keep.disabled=false};
- x.send(fd);
-}
 const OUR=n=>n==='Dayseemore OS'||n==='GeekMagic-Custom';
 function describe(d){
  if(find(d,'Dayseemore OS')>=0||find(d,'GeekMagic-Custom')>=0)return 'Dayseemore OS';
@@ -102,10 +76,13 @@ function describe(d){
 }
 let ready=null,seq=0;
 async function check(){
- const my=++seq;log.innerHTML='';p.value=0;ready=null;stock=null;btn.disabled=keep.disabled=true;btn.textContent=BTN();
+ const my=++seq;log.innerHTML='';p.value=0;ready=null;btn.disabled=true;btn.textContent=BTN();
  const file=f.files[0];if(!file)return;
  const info=await (await fetch('/api/info')).json();lang(info.lang);
  let data=new Uint8Array(await file.arrayBuffer()),raw=data;
+ // .zip producenta: pierwszy plik ma tę samą skompresowaną treść co .gz, inne są tylko nagłówki.
+ if(u32(data,0)===0x04034b50&&data[8]===8){const n=u32(data,26),at=30+(n&65535)+(n>>>16),z=new Blob([new Uint8Array([31,139,8,0,0,0,0,0,0,3]),data.subarray(at,at+u32(data,18)),data.subarray(14,18),data.subarray(22,26)]);
+  raw=data=new Uint8Array(await z.arrayBuffer())}
  const gz=data[0]===0x1F&&data[1]===0x8B;
  if(gz){try{raw=await pipe(data,new DecompressionStream('gzip'))}catch(e){return L(P('Uszkodzony plik .gz','Corrupted .gz file'),'bad')}}
  if(my!==seq)return;
@@ -115,9 +92,8 @@ async function check(){
  const ver=(what.match(/Ultra-V9\.\d+\.\d+/)||[])[0];
  if(/INNEGO|ANOTHER/.test(what))errs.push(P('Wygląda na firmware innego modelu GeekMagic - producent ostrzega, że może nie działać.','Looks like firmware for another GeekMagic model - the manufacturer warns it may not work.'));
  errs=errs.concat(checkFw(raw,info));
- if(data.length>info.ota_free&&!gz){L(P(`Za duży na OTA (${kb(data.length)} > ${kb(info.ota_free)}), kompresuję gzip...`,`Too big for OTA (${kb(data.length)} > ${kb(info.ota_free)}), compressing with gzip...`),'warn');data=await pipe(raw,new CompressionStream('gzip'));L(P('Po kompresji: ','After compression: ')+kb(data.length))}
+ if(!gz&&(info.boot>1||data.length>info.ota_free)){L(P('Kompresuję (gzip)...','Compressing (gzip)...'));data=await pipe(raw,new CompressionStream('gzip'));L(P('Po kompresji: ','After compression: ')+kb(data.length))}
  if(data.length>info.ota_free){tooBig=true;errs.push(P(`Nie zmieści się obok działającego firmware: ${kb(data.length)} > wolne ${kb(info.ota_free)}.`,`It will not fit next to the running firmware: ${kb(data.length)} > free ${kb(info.ota_free)}.`))}
- if(ver&&!errs.length&&OUR(info.fw)){try{await prepStock(raw,ver,gz?data:null)}catch(e){L(P('Kopii nie da się przygotować: ','The copy cannot be prepared: ')+e.message,'warn')}}
  if(my!==seq)return;
  errs.forEach(e=>L(e,'bad'));
  if(tooBig&&OUR(info.fw)){
@@ -128,25 +104,24 @@ async function check(){
   return L(P('Nie można wgrać tego pliku tutaj. Obecny firmware pozostaje bez zmian.','This file cannot be flashed here. The current firmware stays unchanged.'),'bad');
  }
  if(errs.length&&!force.checked)return L(P('Nie można wgrać tego pliku. Obecny firmware pozostaje bez zmian.','This file cannot be flashed. The current firmware stays unchanged.'),'bad');
- ready={data,name:file.name,ver};btn.disabled=false;
+ // Od 0.9.0 firmware potwierdza, że działa; innego nie wolno po kilku startach cofnąć.
+ ready={data,name:file.name,ver,ok:find(raw,'DMBOOT1')>=0};btn.disabled=false;
  if(ver){btn.textContent=P('Wgraj oryginał teraz (zastąpi ten firmware)','Flash stock now (replaces this firmware)');btn.className='danger'}else btn.className='';
- L(ver?P('Plik gotowy. „Zapisz jako kopię” tylko przechowa oryginał na później; „Wgraj oryginał teraz” od razu przełączy urządzenie na firmware producenta.',
-        'File ready. “Save as stock copy” only stores the stock image for later; “Flash stock now” switches the device to the manufacturer firmware right away.')
-      :P('Plik gotowy do wgrania. Kliknij „Wgraj jako firmware”.','File ready. Click “Flash as firmware”.'),'ok');
+ L(P('Plik gotowy do wgrania.','File ready to flash.'),'ok');
 }
 function flash(){
- if(!ready)return;const {data,name,ver}=ready;
+ if(!ready)return;const {data,name,ver,ok}=ready;
  if(!confirm(ver?P('Wgrać ORYGINALNY firmware producenta zamiast tego? Urządzenie przełączy się na oryginał. Nie odłączaj zasilania przez ok. 1 minutę.',
                   'Flash the manufacturer’s STOCK firmware instead of this one? The device will switch to stock. Do not unplug it for about 1 minute.')
                 :P('Wgrać? Nie odłączaj zasilania przez ok. 1 minutę.','Flash it? Do not unplug the device for about 1 minute.')))return;
  L(P('Liczę sumę MD5...','Computing MD5...'));const sum=md5(data);
  const fd=new FormData();fd.append('firmware',new Blob([data]),name);
  const x=new XMLHttpRequest();
- x.open('POST','/update?size='+data.length+'&md5='+sum+(force.checked?'&force=1':''));
+ x.open('POST','/update?size='+data.length+'&md5='+sum+(ok?'&confirm=1':'')+(force.checked?'&force=1':''));
  x.upload.onprogress=e=>p.value=e.loaded/e.total*100;
  x.onload=()=>{L(x.responseText.replace(/<[^>]*>/g,''),x.status==200?'ok':'bad');if(x.status==200)back();else btn.disabled=false};
  x.onerror=()=>{L(P('Błąd połączenia - jeśli nie było komunikatu OK, firmware nie został zmieniony.','Connection error - unless you saw an OK message, the firmware was not changed.'),'bad');btn.disabled=false};
- btn.disabled=keep.disabled=true;f.disabled=true;x.send(fd);
+ btn.disabled=true;f.disabled=true;x.send(fd);
 }
 // Po wgraniu: poczekaj na restart i otwórz stronę główną (panel albo jego instalacja).
 async function back(){L(P('Urządzenie się restartuje, strona otworzy się sama za ok. pół minuty…','The device is restarting; the page will open by itself in about half a minute…'));

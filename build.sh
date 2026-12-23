@@ -13,11 +13,15 @@ CXX_FLAGS="-DARDUINOJSON_USE_DOUBLE=0 -DNO_GLOBAL_SPIFFS"
 
 python3 -I "$ROOT/tools/make_web.py"   # panel WWW -> web_panel.h (gzip)
 mkdir -p "$ROOT/build"
-# build.float: bez obsługi %f w scanf (nieużywana, ok. 3 KB); printf jej potrzebuje.
+# build.float: bez %f w printf i scanf (razem ok. 10 KB); liczby formatuje NUM() z pstr.h.
+if grep -nE '%[-+0-9.*]*l?[fge][^a-z]' "$ROOT"/firmware/geekmagic_custom/*.{cpp,h} | grep -E 'printf|PSTR'; then
+  echo "BŁĄD: %f w printf nic nie wypisze - użyj NUM() z pstr.h" >&2
+  exit 1
+fi
 ARDUINO_DIRECTORIES_USER="$SDK" ARDUINO_DIRECTORIES_DATA="$SDK/data" \
 "$SDK/arduino-cli" compile --fqbn "$FQBN" \
   --build-property "build.extra_flags=$CXX_FLAGS" \
-  --build-property "build.float=-u _printf_float" \
+  --build-property "build.float=" \
   --build-property "runtime.tools.ctags.path=${CTAGS_DIR:-$(dirname "$(command -v ctags)")}" \
   --output-dir "$ROOT/build" "$ROOT/firmware/geekmagic_custom" "$@"
 

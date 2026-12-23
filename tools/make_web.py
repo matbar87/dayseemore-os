@@ -69,7 +69,22 @@ def write_panel(html: str) -> None:
     print(f"panel.gz: {len(raw)} B -> {len(gz)} B gzip")
 
 
+def write_boot(out: pathlib.Path = FW / "boot_md5.h") -> None:
+    """MD5 bootloadera (bootloader/boot.bin): tylko taki plik urządzenie zapisze w sektorze 0."""
+    md5 = ",".join(f"0x{b:02x}" for b in hashlib.md5((ROOT / "bootloader" / "boot.bin").read_bytes()).digest())
+    out.write_text(
+        "// WYGENEROWANE przez tools/make_web.py z bootloader/boot.bin - nie edytować ręcznie.\n"
+        "#pragma once\n#include <Arduino.h>\n\n"
+        f"static const uint8_t BOOT_MD5[16] PROGMEM = {{{md5}}};\n",
+        encoding="utf-8",
+    )
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--boot":  # tools/test_boot
+        write_boot(pathlib.Path(sys.argv[2]))
+        return 0
+    write_boot()
     html = (ROOT / "web" / "panel.html").read_text(encoding="utf-8")
     # Skrypt Apps Script dla kalendarza: wstawiany do panelu, który podstawia w nim token.
     script = (ROOT / "web" / "calendar_apps_script.gs").read_text(encoding="utf-8")

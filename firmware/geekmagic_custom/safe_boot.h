@@ -22,8 +22,8 @@ namespace SafeBoot {
   String rememberedAdmin();
   // Wywoływać w loop(): po STABLE_UPTIME_MS uznaje start za udany i zeruje liczniki.
   void loop();
-  // Zażądaj trybu ratunkowego przy następnym starcie (np. z panelu WWW) i zrestartuj.
-  void rebootIntoRescue();
+  // Zeruje liczniki awarii i włączeń (przed powrotem do poprzedniej wersji).
+  void forget();
   const char* reason();
 
   void markRisky(Risk r);

@@ -7,6 +7,7 @@
 #pragma once
 #include <ESP8266WebServer.h>
 #include <ESP8266WiFi.h>
+#include <base64.h>
 #include "safe_boot.h"
 #include "settings.h"
 
@@ -46,7 +47,10 @@ namespace WebAuth {
   inline bool check(ESP8266WebServer& s) {
     if (!sameOrigin(s)) return false;
     if (SafeBoot::noPassword()) return true;
-    return settings.adminPass.length() == 0 || s.authenticate("admin", settings.adminPass.c_str());
+    if (settings.adminPass.length() == 0) return true;
+    // Własne porównanie zamiast s.authenticate(), które dołącza nieużywane logowanie Digest (2 KB).
+    const String& got = s.header(F("Authorization"));
+    return got.startsWith(F("Basic ")) && got.substring(6).equalsConstantTime(base64::encode(String(F("admin:")) + settings.adminPass, false));
   }
 
   inline void request(ESP8266WebServer& s) {

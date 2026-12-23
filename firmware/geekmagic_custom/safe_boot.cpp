@@ -13,7 +13,6 @@ static const uint32_t RTC_MAGIC = 0x6E6B4D47;  // "GMkn"
 struct RtcState {
   uint32_t magic;
   uint32_t crashCount;
-  uint32_t forceRescue;
   uint32_t risky;  // SafeBoot::Risk trwającej operacji
   uint32_t riskCrashes;  // awarie z rzędu w ryzykownej operacji (zerowane po udanej operacji)
   uint32_t adminLen;
@@ -86,11 +85,7 @@ bool SafeBoot::begin() {
   rtc.risky = 0;
 
   bool rescue = false;
-  if (rtc.forceRescue) {
-    rescue = true;
-    rescueReason = "na zadanie uzytkownika";
-    rtc.forceRescue = 0;
-  } else if (rtc.crashCount >= RESCUE_DEEP_THRESHOLD) {
+  if (rtc.crashCount >= RESCUE_DEEP_THRESHOLD) {
     // Awarie trwają mimo trybu ratunkowego: przyczyną może być system plików albo ustawienia.
     rescue = true;
     deep = true;
@@ -126,16 +121,13 @@ bool SafeBoot::begin() {
 void SafeBoot::loop() {
   if (stableMarked || millis() < STABLE_UPTIME_MS) return;
   stableMarked = true;
-  rtc.crashCount = 0;
-  rtcSave();
-  if (fsOk && readPowerCycles() != 0) writePowerCycles(0);
+  if (rtc.crashCount || readPowerCycles()) forget();
 }
 
-void SafeBoot::rebootIntoRescue() {
-  rtc.forceRescue = 1;
+void SafeBoot::forget() {
+  rtc.crashCount = 0;
   rtcSave();
-  delay(100);
-  ESP.restart();
+  writePowerCycles(0);
 }
 
 const char* SafeBoot::reason() { return rescueReason; }

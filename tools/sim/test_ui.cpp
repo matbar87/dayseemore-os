@@ -216,15 +216,31 @@ void network() {
   run(1);
   qr(0, "wyłączony QR panelu");
 }
+
+// Tryb ratunkowy: działa tylko Ui::rescue(), a na ekranie jest zawsze kod QR do kolejnego kroku.
+void rescue() {
+  const struct { bool connected, ap; int phones, want; } STEPS[] = {{false, true, 0, 1}, {false, true, 1, 2}, {true, true, 1, 3}, {true, false, 0, 3}, {false, true, 0, 1}};
+  Screen::style.window(settings.shiftY);  // jak w setup()
+  Display::canvas().setShift(Screen::style.top);
+  for (const auto& s : STEPS) {
+    wifi(s.connected, s.ap, s.phones);
+    Ui::rescue();
+    qr(s.want, "QR w trybie ratunkowym");
+  }
+  Ui::message("Wgrywam firmware", "", nullptr);
+  memset(matrix, 0, sizeof matrix);
+  Ui::rescue();
+  qr(1, "QR wraca po komunikacie");
+}
 }  // namespace
 
-// Argument "wifi": test kodów QR (osobno, bo liczy się czas od włączenia).
-int main(int argc, char**) {
+// Argument "wifi" albo "rescue": test kodów QR (osobno, bo liczy się czas od włączenia).
+int main(int argc, char** argv) {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
   Lang::pl = true;
   if (argc > 1) {
-    network();
+    *argv[1] == 'w' ? network() : rescue();
     printf("kod QR: %d sprawdzeń, błędów: %d\n", checks, failures);
     return failures ? 1 : 0;
   }
