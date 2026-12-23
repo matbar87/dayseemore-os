@@ -100,8 +100,8 @@ Strona `/update` oryginału odejmuje dodatkowo 4 KB.
 | Oryginał 9.0.50 (`.bin`) | 505 200 |
 | Oryginał 9.0.50 po `gzip -9` | 363 845 |
 | **Maks. plik wgrywany ze strony `/update` oryginału 9.0.50** | **536 576** (`.bin` lub `.bin.gz`) |
-| Nasz firmware 0.8.0 | ≈610 000 (`.gz`: ≈428 000) |
-| Wolne na OTA, gdy działa nasz firmware 0.8.0 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
+| Nasz firmware 0.8.1 | ≈610 000 (`.gz`: ≈428 000) |
+| Wolne na OTA, gdy działa nasz firmware 0.8.1 | 438 272 → następna wersja wgrywa się bezpośrednio, a oryginał wraca jako `.bin.gz` (363 816, kopia z przeglądarki ≈370 000) |
 | Wymagany zapas na powrót (`RETURN_PATH_BYTES`, `check_image.py`) | 376 832 |
 | **Maks. rozmiar naszego firmware z zachowaną drogą powrotu** | 671 744 |
 
@@ -172,6 +172,9 @@ Gotowe i sprawdzone w tym środowisku:
   (`tools/sim/`) – podglądy w `docs/img/`,
 * odświeżanie ekranów (od 0.8.0): w obu stylach, obu układach pogody i obu językach rysowanie samej zmiany zostawia
   dokładnie te same piksele, co narysowanie całości (`tools/sim/test_redraw.cpp`),
+* położenie obrazu (od 0.8.1): kod ekranu z urządzenia (`canvas_tft.cpp`) na udawanym ST7789, dla każdej wartości
+  suwaka – podgląd jest równy widocznej części ekranu piksel w piksel, pierścień ma 3 px od każdej krawędzi, a pierścień
+  i treść nawzajem się nie zamazują (`tools/sim/test_matrix.cpp`),
 * terminy z cyklicznością (`schedule.cpp`), mDNS, pakiety MQTT i wyliczanie deszczu: testy jednostkowe (`tools/sim/test.sh`),
 * karty, powiadomienia, deszcz, MQTT (prawdziwy broker Mosquitto): właściwy kod firmware uruchomiony na PC w emulatorze
   rdzenia ESP8266,
@@ -189,6 +192,7 @@ Nie sprawdzone (wymaga urządzenia). Najlepiej sprawdzić to przy pierwszym uruc
 * wersja 0.7.0: nowy sterownik ekranu (`st7789.cpp`, te same rejestry co wcześniej), nazwa `.local`, MQTT z Home Assistant,
 * wersja 0.7.1: wgranie firmware, panelu i kopii oryginału przez nowe czytanie formularzy (`web_form.cpp`),
 * wersja 0.8.0: wygląd nowych ekranów na prawdziwej matrycy, zwłaszcza cienki pierścień przy krawędzi obudowy,
+* wersja 0.8.1: ile linii naprawdę zasłania obudowa (suwak położenia obrazu),
 * kolory i orientacja ekranu (rejestry w `st7789.cpp`),
 * polaryzacja podświetlenia,
 * faktyczny format i zawartość `/wifi.json` (czy hasło jest jawne od wersji 9.0.32),

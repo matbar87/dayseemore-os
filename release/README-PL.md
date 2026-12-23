@@ -6,7 +6,7 @@
 
 | Plik | Co to jest | Kiedy go użyć |
 |---|---|---|
-| **`dayseemore-os-v0.8.0.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
+| **`dayseemore-os-v0.8.1.bin.gz`** | Dayseemore OS, aktualna wersja | **instalacja / aktualizacja** – wgraj go przez `http://<IP urządzenia>/update` |
 | `panel.gz` | panel WWW tej wersji, trzymany w pamięci plików urządzenia | przeglądarka instaluje go sama; ręcznie tylko, gdy nie ma ona internetu |
 | `latest.json` | wersja, rozmiar i MD5 | czyta go panel przy sprawdzaniu aktualizacji |
 | `SHA256SUMS.txt` | sumy SHA-256 firmware i panelu | sprawdzenie pobranego pliku (`sha256sum -c SHA256SUMS.txt`) |
@@ -27,7 +27,7 @@ strona `/update` Dayseemore OS w razie potrzeby sama go skompresuje. Oczekiwana 
 
 1. Ustal adres IP urządzenia (oryginał pokazuje go na ekranie; jest też na liście klientów w routerze).
 2. Otwórz w przeglądarce `http://<IP urządzenia>/update` (strona aktualizacji oryginału).
-3. Wybierz **`dayseemore-os-v0.8.0.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
+3. Wybierz **`dayseemore-os-v0.8.1.bin.gz`** i uruchom aktualizację. Nie odłączaj zasilania – po mniej więcej
    minucie urządzenie uruchomi się ponownie z Dayseemore OS.
 4. Otwórz `http://<IP urządzenia>/` (albo `http://geekmagic.local/`). Przeglądarka pobierze panel z GitHuba i zapisze go
    na urządzeniu; bez internetu w przeglądarce wskaż plik `panel.gz`. Jeśli urządzenie nie połączy się z Wi-Fi,

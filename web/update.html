@@ -10,22 +10,18 @@
 <button id="wb" onclick="wifi()"></button><pre id="wl"></pre></fieldset>
 <fieldset>
 <p><b><span class="en">Install the control panel</span><span class="pl">Zainstaluj panel sterowania</span></b></p>
-<p class="en">The panel of this version is not on the device yet. Your browser downloads it from the project's GitHub (about 40 KB) and saves it on the device.</p>
-<p class="pl">Panelu tej wersji nie ma jeszcze na urządzeniu. Przeglądarka pobierze go z GitHuba projektu (ok. 40 KB) i zapisze na urządzeniu.</p>
+<p class="en">Your browser downloads the panel from GitHub (about 40 KB) and saves it on the device.</p>
+<p class="pl">Przeglądarka pobierze panel z GitHuba (ok. 40 KB) i zapisze go na urządzeniu.</p>
 <button id="gb" onclick="getPanel()"></button>
 <p><span class="en">No internet in this browser? Choose <code>panel.gz</code> of this version:</span><span class="pl">Brak internetu w tej przeglądarce? Wybierz plik <code>panel.gz</code> tej wersji:</span></p>
 <input type="file" id="pf" accept=".gz" onchange="pf.files[0]&&install(async()=>pf.files[0])"><pre id="pl"></pre></fieldset>
 <p><a href="/update"><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span> &rarr;</a></p></div>
 <div id="fw" hidden>
 <h1><span class="en">Firmware update</span><span class="pl">Aktualizacja firmware</span></h1>
-<p class="en">You can flash: this firmware (a newer version; if it does not fit next to the current one, the page will suggest the route through stock), the <b>stock GeekMagic firmware</b>
-(file <code>FW-Smalltv-Ultra-V9.x.bin</code> from the manufacturer's repository, unpacked from the .zip) or another
-Arduino ESP8266 image (e.g. ESPHome). Files <code>.bin</code> and <code>.bin.gz</code>.</p>
-<p class="pl">Można wgrać: ten firmware (nowszą wersję; jeśli nie zmieści się obok obecnego, strona podpowie drogę przez oryginał), <b>oryginalny firmware GeekMagic</b>
-(plik <code>FW-Smalltv-Ultra-V9.x.bin</code> z repozytorium producenta, wypakowany z .zip) lub inny obraz
-Arduino ESP8266 (np. ESPHome). Pliki <code>.bin</code> i <code>.bin.gz</code>.</p>
+<p class="en">A <code>.bin</code> or <code>.bin.gz</code> file: a newer version of this firmware, the <b>stock GeekMagic firmware</b> (<code>FW-Smalltv-Ultra-V9.x.bin</code>, unpacked from the .zip) or another Arduino ESP8266 image (e.g. ESPHome).</p>
+<p class="pl">Plik <code>.bin</code> lub <code>.bin.gz</code>: nowsza wersja tego firmware, <b>oryginalny firmware GeekMagic</b> (<code>FW-Smalltv-Ultra-V9.x.bin</code>, wypakowany z .zip) albo inny obraz Arduino ESP8266 (np. ESPHome).</p>
 <fieldset>
-<p><span class="en">1. Choose a file &ndash; it is checked right away (nothing is flashed yet).</span><span class="pl">1. Wybierz plik &ndash; zostanie od razu sprawdzony (nic jeszcze nie jest wgrywane).</span></p>
+<p><span class="en">1. Choose a file. It is only checked, nothing is flashed yet.</span><span class="pl">1. Wybierz plik. Zostanie tylko sprawdzony, nic się jeszcze nie wgra.</span></p>
 <input type="file" id="f" accept=".bin,.gz" onchange="check()"><br>
 <label><input type="checkbox" id="force" onchange="check()"> <span class="en">Force (skip the safety checks &ndash; only if you know what you are doing)</span><span class="pl">Wymuś (pomiń blokady &ndash; tylko jeśli wiesz, co robisz)</span></label>
 <p><span class="en">2. Choose what to do with the file:</span><span class="pl">2. Wybierz, co zrobić z plikiem:</span></p>

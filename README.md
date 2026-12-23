@@ -9,9 +9,9 @@ The key principle: **it can always be replaced over Wi-Fi, and you can always go
 
 Detailed analysis of the stock firmware, flash map, size budget and risks: **[docs/ANALYSIS.md](docs/ANALYSIS.md)**.
 
-> Status: version 0.8.0. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
+> Status: version 0.8.1. Language: **English by default**, Polish selectable in the panel (Device → Język / Language).
 >
-> **Install:** take `release/dayseemore-os-v0.8.0.bin.gz` and follow [release/README.md](release/README.md).
+> **Install:** take `release/dayseemore-os-v0.8.1.bin.gz` and follow [release/README.md](release/README.md).
 
 Every screen comes in two styles, **Ring** (default) and **Field**, selectable in the panel:
 
@@ -64,7 +64,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
 * **internet status**: ping (ICMP) to the router and 1.1.1.1 every 20 s, losses, Wi-Fi signal, 10-minute history,
 * switching screens from the panel and automatic rotation (time per screen, custom order,
   time windows – e.g. Pomodoro only 8:00–17:00),
-* image shifted up (8 px by default, panel → Appearance), because the case hides the bottom lines of the panel,
+* image position (panel → Appearance): the case hides the bottom lines of the display (8 px by default), so the image
+  is laid out only on the visible part; the preview in the panel and the app shows exactly that part,
 * **one-click return to stock**: a copy of the original firmware stored on the device
   (checked with CRC32 + MD5 before flashing); the stock file comes from [the vendor's repository](https://github.com/GeekMagicClock/smalltv-ultra/tree/main/Ultra-V9.0.50),
 * **web panel in English or Polish** (also works on phones from 360 px wide): live screen preview, city search,
@@ -120,7 +121,7 @@ It copies only an image that `check_image.py` rates as safe ("BEZPIECZNY").
 1. Check the image:
 
    ```bash
-   python3 tools/check_image.py release/dayseemore-os-v0.8.0.bin.gz
+   python3 tools/check_image.py release/dayseemore-os-v0.8.1.bin.gz
    ```
 
 2. Open `http://<device IP>/update` (the stock firmware's page) and upload **`release/dayseemore-os-v<version>.bin.gz`**
