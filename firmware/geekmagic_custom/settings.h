@@ -38,6 +38,7 @@ struct Settings {
   // Wygląd
   int scrStyle = 0;           // 0 = "Obwód" (pierścień), 1 = "Pole" (płaszczyzna koloru)
   int wxLayout = 0;           // ekran pogody: 0 = duży zegar i trzy strony danych, 1 = wszystko naraz
+  int wxCycle = 2;            // co ile sekund (1-6) zmienia się strona danych pogody (0 = stale pierwsza)
   String themeName = "Granat";
   Theme theme;
   // Ekrany i rotacja

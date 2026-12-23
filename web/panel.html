@@ -522,8 +522,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <select id="scr_style"><option value="0">Obwód – pierścień wokół ekranu</option><option value="1">Pole – płaszczyzna koloru</option></select>
     <label>Ekran pogody</label>
     <select id="wx_layout"><option value="0">Duży zegar i trzy strony danych</option><option value="1">Wszystkie dane naraz</option></select>
-    <p class="note">Oba style pokazują te same dane. Obwód: przy krawędzi ekranu widać postęp odliczania, a na ekranie pogody porę dnia. Pole: góra ekranu jest w kolorze motywu, a odliczania to poziom, który opada razem z czasem. Strony danych pogody zmieniają się co 6 sekund.</p>
-    <div class="btns"><button class="pri" data-save="scr_style,wx_layout">Zapisz</button><button data-show="0">Pokaż na ekranie</button><span class="msg"></span></div>
+    <label>Następna strona danych pogody co</label>
+    <select id="wx_cycle"><option value="0">nie przełączaj</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="4">4 s</option><option value="5">5 s</option><option value="6">6 s</option></select>
+    <p class="note">Oba style pokazują te same dane. Obwód: przy krawędzi ekranu widać postęp odliczania, a na ekranie pogody porę dnia. Pole: góra ekranu jest w kolorze motywu, a odliczania to poziom, który opada razem z czasem. Przy „nie przełączaj” na ekranie pogody zostaje pierwsza strona (wilgotność, opady, wiatr), a w układzie ze wszystkimi danymi sama jakość powietrza, bez indeksu UV.</p>
+    <div class="btns"><button class="pri" data-save="scr_style,wx_layout,wx_cycle">Zapisz</button><button data-show="0">Pokaż na ekranie</button><span class="msg"></span></div>
   </div>
   <div class="card">
     <h2>Motyw</h2>
@@ -723,8 +725,8 @@ const EN={'Przegląd':'Overview','Pogoda':'Weather','Zegar':'Clock','Minutnik':'
 'Który ekran jest widoczny i jak długo, gdy włączone jest automatyczne przełączanie.':'Which screens are shown and for how long when automatic switching is on.','Przełączaj ekrany automatycznie':'Switch screens automatically',
 'Ekran (kolejność)':'Screen (order)','Czas (s)':'Time (s)','Pogoda i zegar':'Weather and clock','Pokaż':'Show','Wyżej':'Up','Niżej':'Down','Prognoza (jutro, pojutrze)':'Forecast (next two days)',
 'Styl ekranów, kolory i jasność. Zmiany widać od razu na urządzeniu – zapisz, aby je zachować.':'Screen style, colors and brightness. Changes show on the device right away – save to keep them.',
-'Styl ekranów':'Screen style','Kierunek':'Direction','Obwód – pierścień wokół ekranu':'Ring – around the edge of the screen','Pole – płaszczyzna koloru':'Field – a plane of color','Ekran pogody':'Weather screen','Duży zegar i trzy strony danych':'Big clock and three pages of data','Wszystkie dane naraz':'All data at once',
-'Oba style pokazują te same dane. Obwód: przy krawędzi ekranu widać postęp odliczania, a na ekranie pogody porę dnia. Pole: góra ekranu jest w kolorze motywu, a odliczania to poziom, który opada razem z czasem. Strony danych pogody zmieniają się co 6 sekund.':'Both styles show the same data. Ring: the edge of the screen shows countdown progress and, on the weather screen, the time of day. Field: the top of the screen is in the theme color and countdowns are a level that drops with time. The weather data pages change every 6 seconds.',
+'Styl ekranów':'Screen style','Kierunek':'Direction','Obwód – pierścień wokół ekranu':'Ring – around the edge of the screen','Pole – płaszczyzna koloru':'Field – a plane of color','Ekran pogody':'Weather screen','Duży zegar i trzy strony danych':'Big clock and three pages of data','Wszystkie dane naraz':'All data at once','Następna strona danych pogody co':'Next page of weather data every',
+'Oba style pokazują te same dane. Obwód: przy krawędzi ekranu widać postęp odliczania, a na ekranie pogody porę dnia. Pole: góra ekranu jest w kolorze motywu, a odliczania to poziom, który opada razem z czasem. Przy „nie przełączaj” na ekranie pogody zostaje pierwsza strona (wilgotność, opady, wiatr), a w układzie ze wszystkimi danymi sama jakość powietrza, bez indeksu UV.':'Both styles show the same data. Ring: the edge of the screen shows countdown progress and, on the weather screen, the time of day. Field: the top of the screen is in the theme color and countdowns are a level that drops with time. With “don’t switch” the weather screen stays on the first page (humidity, rain, wind) and, in the all-data layout, on air quality without the UV index.',
 'Motyw':'Theme','Kolory':'Colors','Tło':'Background','Linie i pierścień':'Lines and ring','Tekst':'Text','Etykiety':'Labels','Zegar / akcent':'Clock / accent','Zimno / min.':'Cold / min.','Ciepło / max.':'Warm / max.',
 'Cofnij zmiany':'Undo changes','Jasność i tryb nocny':'Brightness and night mode','Jasność dzienna':'Day brightness','Tryb nocny (przyciemnij ekran w nocy)':'Night mode (dim the screen at night)',
 'Od':'From','Do':'To','Jasność nocna':'Night brightness','Zgodność kolorów':'Color accuracy',
@@ -894,7 +896,7 @@ function brt(v){clearTimeout(bt);bt=setTimeout(()=>api('/api/brightness',{v}),80
 $('brtQuick').oninput=e=>{$('brightness').value=e.target.value;marks();brt(e.target.value)};
 $('colorTest').onclick=async()=>{await api('/api/colortest',{});setTimeout(shot,400)};
 $('lcd_gamma').onchange=e=>api('/api/settings',{nosave:1,lcd_gamma:e.target.value});
-['scr_style','wx_layout'].forEach(k=>$(k).onchange=async e=>{await api('/api/settings',{nosave:1,[k]:e.target.value});setTimeout(shot,400)});
+['scr_style','wx_layout','wx_cycle'].forEach(k=>$(k).onchange=async e=>{await api('/api/settings',{nosave:1,[k]:e.target.value});setTimeout(shot,400)});
 let shT;$('shift_y').oninput=()=>{marks();clearTimeout(shT);shT=setTimeout(()=>api('/api/settings',{nosave:1,shift_y:$('shift_y').value}),150)};
 $('brtQuick').onchange=e=>api('/api/settings',{brightness:e.target.value}).then(loadSettings);
 $('brightness').oninput=e=>{marks();brt(e.target.value)};

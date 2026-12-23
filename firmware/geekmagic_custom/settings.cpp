@@ -60,6 +60,7 @@ constexpr Field FIELDS[] PROGMEM = {
     {"wx_int", T_INT, 0, &settings.wxInterval, 5, 180},
     {"scr_style", T_INT, 0, &settings.scrStyle, 0, 1},
     {"wx_layout", T_INT, 0, &settings.wxLayout, 0, 1},
+    {"wx_cycle", T_INT, 0, &settings.wxCycle, 0, 6},
     {"theme", T_STR, 0, &settings.themeName, 0, 0},
     {"c_bg", T_COLOR, 0, &settings.theme.bg, 0, 0},
     {"c_card", T_COLOR, 0, &settings.theme.card, 0, 0},

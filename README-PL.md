@@ -26,8 +26,8 @@ Każdy ekran ma dwa style do wyboru w panelu, **Obwód** (domyślny) i **Pole**:
   który opada razem z czasem,
 * **ekran pogody**: zegar, data na zmianę z adresem panelu, temperatura teraz i odczuwalna, min/max dziś, ikona,
   wilgotność, szansa opadów, wiatr z kierunkiem, wschód i zachód słońca, indeks UV, ciśnienie i jakość powietrza
-  (European AQI). Dwa układy do wyboru: duży zegar i trzy strony danych (zmieniają się co 6 s, domyślny) albo
-  wszystko naraz. Dane: Open-Meteo, bez klucza API,
+  (European AQI). Dwa układy do wyboru: duży zegar i trzy strony danych (domyślny; następna strona co 1–6 s,
+  na początek co 2 s) albo wszystko naraz. Dane: Open-Meteo, bez klucza API,
 * **minutnik**: odliczanie g:m:s albo do wskazanego terminu z cyklicznością (jednorazowo, codziennie,
   dni robocze, co tydzień, co miesiąc, co roku); alarm = miganie całego ekranu na pełnej jasności,
 * **stoper**: ręczny (start/pauza w panelu) albo liczony od terminu z cyklicznością,

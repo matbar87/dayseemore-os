@@ -73,7 +73,7 @@ void buildState(ScreenState& s) {
   s.apSsid = net == 2 ? FALLBACK_AP_SSID : nullptr;
   // IP przez 4 s co 12 s (w trybie AP zawsze - inaczej nie da się trafić do panelu)
   s.showIp = ipBuf[0] && (settings.showIp || net == 2) && (millis() / 1000) % 12 >= 8;
-  s.page = (millis() - shownSinceMs) / 6000 % 3;  // dane na ekranie pogody: trzy strony po 6 s
+  if (settings.wxCycle > 0) s.page = (millis() - shownSinceMs) / (settings.wxCycle * 1000UL) % 3;
   s.city = settings.city.c_str();
   s.locationSet = settings.locationSet();
   s.wx = &Weather::data();

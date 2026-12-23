@@ -26,8 +26,8 @@ Every screen comes in two styles, **Ring** (default) and **Field**, selectable i
   a level that drops with time,
 * **weather screen**: clock, date alternating with the panel address, current and feels-like temperature, today's
   min/max, icon, humidity, chance of rain, wind with direction, sunrise and sunset, UV index, pressure and air quality
-  (European AQI). Two layouts to choose from: a big clock with three pages of data (changing every 6 s, default) or
-  everything at once. Data: Open-Meteo, no API key,
+  (European AQI). Two layouts to choose from: a big clock with three pages of data (default; a new page every
+  1–6 s, 2 s to start with) or everything at once. Data: Open-Meteo, no API key,
 * **timer**: count down h:m:s or to a given date with repetition (once, daily, workdays, weekly, monthly,
   yearly); the alarm flashes the whole screen at full brightness,
 * **stopwatch**: manual (start/pause in the panel) or counted from a date with repetition,
